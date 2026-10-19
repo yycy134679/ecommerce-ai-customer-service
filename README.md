@@ -30,7 +30,7 @@ uv run python -m app.db.seed
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-浏览器打开 http://127.0.0.1:8000/ 。演示数据里已有订单 1001 和 12 条常见问题。
+浏览器打开 http://127.0.0.1:8000/ 。订单、商品和物流工具可按编号查询演示数据（例如订单 1001），FAQ 表有 12 条常见问题。
 
 检查服务：
 
@@ -173,6 +173,7 @@ tests/
 docs/
 dev-notes/
 .scratch/ch01/   # 第一章 spec、计划、任务卡
+.scratch/ch01-web/   # 第一章聊天页 spec、计划
 .scratch/ch02/   # 第二章 spec、计划、任务卡
 ```
 
@@ -191,5 +192,7 @@ dev-notes/
 - [第二章实现计划](.scratch/ch02/plan.md)
 - [第二章开发记录](dev-notes/ch02.md)
 - [第一章需求规范](.scratch/ch01/spec.md)
+- [第一章聊天页需求规范](.scratch/ch01-web/spec.md)
+- [第一章聊天页实现计划](.scratch/ch01-web/plan.md)
 - [第一章开发记录](dev-notes/ch01.md)
 
