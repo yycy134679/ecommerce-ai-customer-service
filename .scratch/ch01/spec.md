@@ -1,5 +1,7 @@
 # 第一章：纯对话客服 · Spec
 
+> 验收后追加了聊天演示页，见 [聊天页 Spec](../ch01-web/spec.md)。它不改动本章接口契约。
+
 ## 问题陈述
 
 MewHelp 最终要做成"答得出处、答不了就认"的电商售后客服，但在接入检索、工具和 Agent 之前，最底层的对话能力还没有：没有一个能流式回复的对话接口，客服的角色和行为边界没有落成可维护的提示词，多轮对话接不上上文，用户用大白话描述的售后问题也无法变成系统能处理的字段。
@@ -172,7 +174,7 @@ Python + FastAPI + LangChain（langchain-core、langchain-openai），pydantic-s
 - 会话持久化（MySQL、LangGraph checkpointer），多实例共享会话
 - 历史摘要压缩等比"按 token 裁剪"更复杂的记忆策略
 - 用户认证与限流
-- 前端界面、Langfuse 观测与评测
+- Langfuse 观测与评测
 - 真正的转人工工单（本章只在话术上告知）
 
 ## 补充说明

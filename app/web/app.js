@@ -1,0 +1,424 @@
+(() => {
+  "use strict";
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const timeFormatter = new Intl.DateTimeFormat("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  const elements = {
+    messages: document.querySelector("#messages"),
+    emptyState: document.querySelector("#empty-state"),
+    composer: document.querySelector("#composer"),
+    input: document.querySelector("#message"),
+    send: document.querySelector("#send"),
+    newChat: document.querySelector("#new-chat"),
+    sessionLabel: document.querySelector("#session-label"),
+    announcer: document.querySelector("#announcer"),
+  };
+
+  let sessionId = "";
+  let activeController = null;
+  let busy = false;
+  let followOutput = true;
+
+  updateSessionLabel();
+  resizeInput();
+
+  elements.messages.addEventListener("scroll", () => {
+    const distance = elements.messages.scrollHeight - elements.messages.scrollTop - elements.messages.clientHeight;
+    followOutput = distance < 96;
+  });
+
+  elements.composer.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const text = elements.input.value.trim();
+    if (!text) {
+      elements.input.focus();
+      return;
+    }
+    elements.input.value = "";
+    resizeInput();
+    void sendMessage(text);
+  });
+
+  elements.input.addEventListener("input", resizeInput);
+  elements.input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    elements.composer.requestSubmit();
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (busy) return;
+      const prompt = button.dataset.prompt || "";
+      if (!prompt) return;
+      elements.input.value = prompt;
+      resizeInput();
+      elements.composer.requestSubmit();
+    });
+  });
+
+  elements.newChat.addEventListener("click", () => {
+    if (activeController) activeController.abort();
+    activeController = null;
+    setBusy(false);
+    sessionId = "";
+    updateSessionLabel();
+    clearConversation();
+    elements.input.value = "";
+    resizeInput();
+    elements.announcer.textContent = "已开始新对话";
+    elements.input.focus();
+  });
+
+  async function sendMessage(text) {
+    followOutput = true;
+    elements.emptyState.hidden = true;
+    appendUserMessage(text);
+    const assistant = appendAssistantMessage();
+    const typewriter = new Typewriter(assistant.text, assistant.cursor);
+    const controller = new AbortController();
+    activeController = controller;
+    setBusy(true);
+    scrollToBottom("smooth");
+
+    let completed = false;
+    let receivedText = false;
+    let streamError = "";
+
+    try {
+      const response = await fetch("/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, session_id: sessionId || null }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        if (response.status === 422) {
+          throw new Error("消息为空或格式不正确，请修改后再试。");
+        }
+        throw new Error(`服务暂时没有响应（HTTP ${response.status}），请稍后重试。`);
+      }
+      if (!response.body) {
+        throw new Error("浏览器没有收到可读取的回复流，请换一个浏览器再试。");
+      }
+
+      await readEventStream(response.body, ({ event, data }) => {
+        if (event === "session" && typeof data.session_id === "string") {
+          sessionId = data.session_id;
+          updateSessionLabel();
+          return;
+        }
+
+        if (event === "token" && typeof data.content === "string" && data.content) {
+          if (!receivedText) {
+            receivedText = true;
+            assistant.typing.hidden = true;
+          }
+          typewriter.push(data.content);
+          return;
+        }
+
+        if (event === "done") {
+          completed = true;
+          return;
+        }
+
+        if (event === "error") {
+          streamError = data.message || "模型服务暂时不可用，请稍后重试。";
+        }
+      });
+
+      await typewriter.drain();
+      assistant.typing.hidden = true;
+
+      if (streamError) {
+        assistant.showError(streamError);
+        announce(streamError);
+      } else if (!completed) {
+        assistant.showError("连接提前结束，请再发一次或重试。");
+        announce("连接提前结束，请再试一次。");
+      } else {
+        if (!receivedText) {
+          assistant.text.textContent = "这轮没有收到文字回复，请再试一次。";
+        }
+        announce(assistant.text.textContent || "客服回复完成。");
+      }
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      assistant.typing.hidden = true;
+      await typewriter.drain();
+      const message = error instanceof Error ? error.message : "连接中断，请稍后再试。";
+      assistant.showError(message);
+      announce(message);
+    } finally {
+      typewriter.finish();
+      if (activeController === controller) {
+        activeController = null;
+        setBusy(false);
+        elements.input.focus();
+      }
+    }
+  }
+
+  function appendUserMessage(text) {
+    const article = document.createElement("article");
+    article.className = "message message--user";
+
+    const head = document.createElement("div");
+    head.className = "message-head";
+    const time = document.createElement("time");
+    time.textContent = timeFormatter.format(new Date());
+    head.append(time);
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble bubble--user";
+    const body = document.createElement("p");
+    body.className = "bubble-text";
+    body.textContent = text;
+    bubble.append(body);
+    article.append(head, bubble);
+    elements.messages.append(article);
+    return article;
+  }
+
+  function appendAssistantMessage() {
+    const article = document.createElement("article");
+    article.className = "message message--assistant";
+
+    const head = document.createElement("div");
+    head.className = "message-head";
+    const mark = document.createElement("span");
+    mark.className = "mini-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "M";
+    const author = document.createElement("span");
+    author.className = "author";
+    author.textContent = "MewHelp";
+    const time = document.createElement("time");
+    time.textContent = timeFormatter.format(new Date());
+    head.append(mark, author, time);
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble bubble--assistant";
+    const textBox = document.createElement("p");
+    textBox.className = "bubble-text";
+    const text = document.createTextNode("");
+    textBox.append(text);
+    const typing = document.createElement("span");
+    typing.className = "typing";
+    typing.setAttribute("aria-label", "客服正在输入");
+    typing.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    cursor.setAttribute("aria-hidden", "true");
+    bubble.append(textBox, typing, cursor);
+    article.append(head, bubble);
+    elements.messages.append(article);
+
+    return {
+      text,
+      cursor,
+      typing,
+      showError(message) {
+        bubble.classList.add("bubble--error");
+        this.typing.hidden = true;
+        const note = document.createElement("p");
+        note.className = "message-error";
+        note.textContent = message;
+        bubble.append(note);
+      },
+    };
+  }
+
+  class Typewriter {
+    constructor(textNode, cursor) {
+      this.textNode = textNode;
+      this.cursor = cursor;
+      this.queue = "";
+      this.timer = null;
+      this.waiters = [];
+    }
+
+    push(text) {
+      if (!text) return;
+      this.queue += text;
+      if (this.timer === null) this.tick();
+    }
+
+    tick = () => {
+      this.timer = null;
+      if (!this.queue) {
+        this.cursor.classList.remove("is-live");
+        this.resolveWaiters();
+        return;
+      }
+
+      if (reduceMotion) {
+        this.textNode.appendData(this.queue);
+        this.queue = "";
+        this.cursor.classList.remove("is-live");
+        scrollIfFollowing();
+        this.resolveWaiters();
+        return;
+      }
+
+      const next = this.takeCharacter();
+      this.textNode.appendData(next);
+      this.cursor.classList.add("is-live");
+      scrollIfFollowing();
+
+      if (this.queue) {
+        this.timer = window.setTimeout(this.tick, 17);
+      } else {
+        this.cursor.classList.remove("is-live");
+        this.resolveWaiters();
+      }
+    };
+
+    takeCharacter() {
+      const first = this.queue[0];
+      const code = first.charCodeAt(0);
+      const length = code >= 0xd800 && code <= 0xdbff && this.queue.length > 1 ? 2 : 1;
+      const character = this.queue.slice(0, length);
+      this.queue = this.queue.slice(length);
+      return character;
+    }
+
+    drain() {
+      if (!this.queue && this.timer === null) return Promise.resolve();
+      return new Promise((resolve) => this.waiters.push(resolve));
+    }
+
+    finish() {
+      if (this.timer !== null) window.clearTimeout(this.timer);
+      this.timer = null;
+      this.queue = "";
+      this.cursor.classList.remove("is-live");
+      this.resolveWaiters();
+    }
+
+    resolveWaiters() {
+      const waiters = this.waiters;
+      this.waiters = [];
+      waiters.forEach((resolve) => resolve());
+    }
+  }
+
+  async function readEventStream(stream, onEvent) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) {
+          buffer += decoder.decode();
+          break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        buffer = consumeBlocks(buffer, onEvent);
+      }
+      buffer = consumeBlocks(buffer, onEvent);
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  function consumeBlocks(buffer, onEvent) {
+    buffer = buffer.replace(/\r\n/g, "\n");
+    let boundary = buffer.indexOf("\n\n");
+    while (boundary !== -1) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      if (block.trim()) onEvent(parseEventBlock(block));
+      boundary = buffer.indexOf("\n\n");
+    }
+    return buffer;
+  }
+
+  function parseEventBlock(block) {
+    let event = "message";
+    const dataLines = [];
+    for (const line of block.split("\n")) {
+      if (!line || line.startsWith(":")) continue;
+      const separator = line.indexOf(":");
+      const field = separator === -1 ? line : line.slice(0, separator);
+      let value = separator === -1 ? "" : line.slice(separator + 1);
+      if (value.startsWith(" ")) value = value.slice(1);
+      if (field === "event") event = value;
+      if (field === "data") dataLines.push(value);
+    }
+
+    let data = {};
+    if (dataLines.length) {
+      try {
+        data = JSON.parse(dataLines.join("\n"));
+      } catch {
+        throw new Error("回复数据格式不正确，请稍后重试。");
+      }
+    }
+    return { event, data };
+  }
+
+  function setBusy(value) {
+    busy = value;
+    elements.send.disabled = value;
+    elements.composer.setAttribute("aria-busy", String(value));
+    const label = elements.send.querySelector("span");
+    if (label) label.textContent = value ? "生成中" : "发送";
+    document.querySelectorAll("[data-prompt]").forEach((button) => {
+      button.disabled = value;
+    });
+  }
+
+  function resizeInput() {
+    elements.input.style.height = "auto";
+    elements.input.style.height = `${Math.min(elements.input.scrollHeight, 160)}px`;
+  }
+
+  function scrollIfFollowing() {
+    if (!followOutput) return;
+    elements.messages.scrollTop = elements.messages.scrollHeight;
+  }
+
+  function scrollToBottom(behavior) {
+    elements.messages.scrollTo({
+      top: elements.messages.scrollHeight,
+      behavior: reduceMotion ? "auto" : behavior,
+    });
+  }
+
+  function clearConversation() {
+    elements.messages.querySelectorAll(".message").forEach((node) => node.remove());
+    elements.emptyState.hidden = false;
+    elements.messages.scrollTop = 0;
+    followOutput = true;
+  }
+
+  function announce(message) {
+    elements.announcer.textContent = "";
+    window.setTimeout(() => {
+      elements.announcer.textContent = message;
+    }, 30);
+  }
+
+  function updateSessionLabel() {
+    if (!sessionId) {
+      elements.sessionLabel.textContent = "尚未开始";
+      elements.sessionLabel.title = "尚未开始";
+      return;
+    }
+    const compact = sessionId.length > 13 ? `${sessionId.slice(0, 8)}…${sessionId.slice(-4)}` : sessionId;
+    elements.sessionLabel.textContent = compact;
+    elements.sessionLabel.title = sessionId;
+  }
+
+})();

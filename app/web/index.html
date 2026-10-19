@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f2f5f0" />
+    <title>MewHelp 售后对话</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page">
+      <aside class="ticket" aria-label="会话信息">
+        <div class="ticket-top">
+          <a class="brand" href="/" aria-label="MewHelp 售后对话首页">
+            <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M9 19 7.5 7.5 17 13h14l9.5-5.5L39 19a16 16 0 1 1-30 0Z" />
+              <path d="M14 30c4 3.5 16 3.5 20 0" />
+              <circle cx="18.5" cy="24" r="1.6" />
+              <circle cx="29.5" cy="24" r="1.6" />
+            </svg>
+            <span class="brand-copy">
+              <strong>MewHelp</strong>
+              <small>售后值班台</small>
+            </span>
+          </a>
+          <p class="online"><span aria-hidden="true"></span>客服在线</p>
+        </div>
+
+        <p class="rail-lede"><span>退货、换货、退款</span><span>不用绕弯子。</span></p>
+        <p class="rail-copy">先说清楚商品和问题，缺信息我会追问。</p>
+
+        <section class="prompts" aria-labelledby="prompt-title">
+          <h2 id="prompt-title">可以这样问</h2>
+          <div class="prompt-list">
+            <button class="prompt-button" type="button" data-prompt="我买的卫衣小了，想换大一码，需要怎么操作？">卫衣买小了，想换大一码</button>
+            <button class="prompt-button" type="button" data-prompt="订单一直显示待发货，我可以怎么处理？">订单一直没发货怎么办</button>
+            <button class="prompt-button" type="button" data-prompt="我想申请退款，需要准备哪些信息？">想申请退款，要准备什么</button>
+          </div>
+        </section>
+
+        <div class="rail-bottom">
+          <section class="case-card" aria-label="当前会话">
+            <div class="case-meta">
+              <span class="case-label">本次会话</span>
+              <code id="session-label" title="尚未开始">尚未开始</code>
+            </div>
+            <button class="new-chat" id="new-chat" type="button">
+              开新对话
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 10h11M11 6l4 4-4 4" />
+              </svg>
+            </button>
+          </section>
+          <p class="rail-note">
+            当前版本还不能查询物流和订单状态。涉及金额与时限，以店铺规则或人工客服确认为准。
+          </p>
+        </div>
+        <span class="ticket-seam" aria-hidden="true"></span>
+      </aside>
+
+      <main class="room">
+        <header class="room-head">
+          <div>
+            <p class="status-line"><span aria-hidden="true"></span>在线接待</p>
+            <h1>售后对话</h1>
+          </div>
+          <p class="room-caption">不用先准备订单号，想到什么就说什么。</p>
+        </header>
+
+        <section class="messages" id="messages" role="log" aria-label="对话记录">
+          <div class="empty-state" id="empty-state">
+            <span class="empty-rule" aria-hidden="true"></span>
+            <h2>把麻烦留在这里。</h2>
+            <p>退货、换货、退款或商品问题，先说给我听。信息不全会追问，不会替你猜。</p>
+            <div class="empty-prompts" aria-label="问题示例">
+              <button type="button" data-prompt="我买的卫衣小了，想换大一码，需要怎么操作？">卫衣买小了</button>
+              <button type="button" data-prompt="订单一直显示待发货，我可以怎么处理？">一直没发货</button>
+              <button type="button" data-prompt="我想申请退款，需要准备哪些信息？">想申请退款</button>
+            </div>
+          </div>
+        </section>
+
+        <form class="composer" id="composer">
+          <label class="sr-only" for="message">输入售后问题</label>
+          <div class="input-frame">
+            <textarea
+              id="message"
+              name="message"
+              rows="1"
+              maxlength="2000"
+              placeholder="描述你的订单或商品问题…"
+              autocomplete="off"
+            ></textarea>
+            <button class="send" id="send" type="submit">
+              <span>发送</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 15V5M6 9l4-4 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="composer-foot">
+            <span class="key-hint"><kbd>Enter</kbd> 发送 <i aria-hidden="true"></i> <kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</span>
+            <span>回复由 AI 生成，处理结果以店铺规则为准</span>
+          </div>
+        </form>
+      </main>
+    </div>
+    <p class="sr-only" id="announcer" aria-live="polite"></p>
+  </body>
+</html>

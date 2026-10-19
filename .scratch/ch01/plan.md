@@ -2,7 +2,7 @@
 
 依据：[第一章需求规范](spec.md)
 
-**当前状态：** 01–05 已完成；19 个自动化测试通过，真实模型的三条验收通过。结果见 [05：验收与演示](issues/05-acceptance.md) 和 [dev-notes/ch01.md](../../dev-notes/ch01.md)。
+**当前状态：** 01–05 已完成；19 个自动化测试通过，真实模型的三条验收通过。验收后追加了[聊天演示页](../ch01-web/spec.md)。结果见 [05：验收与演示](issues/05-acceptance.md) 和 [dev-notes/ch01.md](../../dev-notes/ch01.md)。
 
 按 tracer bullet 拆成 5 张 ticket：第 01 张先把"配置 → 模型 → 提示词 → SSE → 测试"整条链路打通，后面每张在这条链路上加一项能力，每张做完都能用 curl 或测试看到效果。
 
