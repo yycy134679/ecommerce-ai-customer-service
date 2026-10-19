@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = Field(min_length=1)
     llm_model: str = Field(min_length=1)
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
+    llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     history_max_tokens: int = Field(default=2000, gt=0)
     structured_output_method: Literal[
         "function_calling", "json_schema", "json_mode"

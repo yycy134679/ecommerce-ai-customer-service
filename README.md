@@ -61,6 +61,8 @@ curl -s http://127.0.0.1:8000/health
 
 这里的 `function_calling` 只用于让模型按 schema 返回字段，不接入任何业务工具，也不是 Agent 循环。
 
+推理强度通过 `LLM_REASONING_EFFORT` 设置，可选 `low`、`medium`、`high`，默认 `medium`。应用会把它作为 `reasoning_effort` 随 Chat Completions 请求发送，让支持推理的模型使用中等思考预算；上游是否接受该字段以兼容接口能力为准。
+
 ## 三条验收命令
 
 以下命令假设服务运行在本机 `8000` 端口。

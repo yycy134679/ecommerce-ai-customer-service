@@ -1,0 +1,21 @@
+from app.config import Settings
+from app.model import build_chat_model
+
+
+def _settings(**overrides):
+    values = {
+        "llm_base_url": "http://upstream.test/v1",
+        "llm_api_key": "test-key",
+        "llm_model": "test-model",
+    }
+    values.update(overrides)
+    return Settings(**values)
+
+
+def test_reasoning_effort_defaults_to_medium():
+    assert _settings().llm_reasoning_effort == "medium"
+
+
+def test_reasoning_effort_is_passed_to_chat_model():
+    model = build_chat_model(_settings(llm_reasoning_effort="high"))
+    assert model.reasoning_effort == "high"

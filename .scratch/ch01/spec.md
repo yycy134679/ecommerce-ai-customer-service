@@ -94,6 +94,7 @@ MewHelp 最终要做成"答得出处、答不了就认"的电商售后客服，�
 - **配置模块**：从 .env 读取并校验配置，启动时失败即报错。配置项：
   - `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`：必填。Ollama 不校验密钥，填任意非空值
   - `LLM_TEMPERATURE`：可选
+  - `LLM_REASONING_EFFORT`：`low` / `medium` / `high`，默认 `medium`，作为 `reasoning_effort` 发送给上游
   - `HISTORY_MAX_TOKENS`：历史 token 预算，可选，给一个适合常见模型的默认值
   - `STRUCTURED_OUTPUT_METHOD`：`function_calling` / `json_schema` / `json_mode`，默认 `function_calling`
   - `SHOP_NAME`：注入 System Prompt 的店铺名，默认 MewHelp
