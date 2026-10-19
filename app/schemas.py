@@ -1,0 +1,51 @@
+from enum import Enum
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(max_length=8000)
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("消息不能为空")
+        return value
+
+
+class AftersalesRequest(BaseModel):
+    text: str = Field(max_length=8000)
+
+    @field_validator("text")
+    @classmethod
+    def text_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("售后描述不能为空")
+        return value
+
+
+class RequestType(str, Enum):
+    RETURN_REFUND = "退货退款"
+    REFUND_ONLY = "仅退款"
+    EXCHANGE = "换货"
+    RESHIP = "补发"
+    REPAIR = "维修"
+    COMPLAINT = "投诉"
+    CONSULT = "咨询"
+    OTHER = "其他"
+
+
+class AftersalesOrder(BaseModel):
+    order_id: str | None = Field(
+        default=None,
+        description="顾客原话中明确出现的订单号，没有提到时填 null",
+    )
+    request_type: RequestType = Field(
+        description="顾客的诉求类型，无法归类时选“其他”",
+    )
+    expected_solution: str | None = Field(
+        default=None,
+        description="用一句简短中文概括顾客期望的结果，没有表达时填 null",
+    )

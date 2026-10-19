@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """应用配置。环境变量名与字段名大小写不敏感地对应。"""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    llm_base_url: str = Field(min_length=1)
+    llm_api_key: SecretStr = Field(min_length=1)
+    llm_model: str = Field(min_length=1)
+    llm_temperature: float = Field(default=0.3, ge=0, le=2)
+    history_max_tokens: int = Field(default=2000, gt=0)
+    structured_output_method: Literal[
+        "function_calling", "json_schema", "json_mode"
+    ] = "function_calling"
+    shop_name: str = "MewHelp"
+
+    @field_validator("llm_api_key")
+    @classmethod
+    def api_key_must_not_be_blank(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("LLM_API_KEY 不能为空")
+        return value
+
+    @property
+    def api_key(self) -> str:
+        return self.llm_api_key.get_secret_value()
+
+
+def load_settings(env_file: str | None = ".env") -> Settings:
+    """读取配置；缺少必填项时给出可以直接照做的错误信息。"""
+
+    try:
+        return Settings(_env_file=env_file)
+    except ValidationError as exc:
+        invalid = [
+            str(item["loc"][0]).upper()
+            for item in exc.errors()
+            if item["type"] in {"missing", "string_too_short", "too_short"}
+            or (
+                item["type"] == "value_error"
+                and str(item["loc"][0]) == "llm_api_key"
+            )
+        ]
+        if invalid:
+            raise RuntimeError(
+                f"缺少必填配置或值为空：{', '.join(invalid)}。"
+                "请复制 .env.example 为 .env 并填写。"
+            ) from None
+        raise

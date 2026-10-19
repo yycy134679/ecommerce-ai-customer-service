@@ -1,0 +1,21 @@
+[project]
+name = "mewhelp-ai-customer-service"
+version = "0.1.0"
+description = "MewHelp 电商售后智能客服"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.146.0",
+    "langchain-core==1.6.12",
+    "langchain-openai==1.7.2",
+    "pydantic-settings==2.16.0",
+    "uvicorn[standard]==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx==0.28.1",
+    "pytest==9.1.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -4,8 +4,10 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+.pytest_cache/
 .env
 .env.*
+!.env.example
 
 # 数据与模型缓存
 data/
