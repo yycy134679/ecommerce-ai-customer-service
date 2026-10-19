@@ -1,11 +1,9 @@
-from langchain_core.messages import AIMessage, HumanMessage
-
 from tests.fakes import FakeChatModel
-from tests.helpers import chat
+from tests.helpers import chat, message_rows
 
 
 def test_second_turn_uses_first_turn_context(make_app):
-    model = FakeChatModel(replies=["第一轮回答", "第二轮回答"])
+    model = FakeChatModel(turns=[{"text": "第一轮回答"}, {"text": "第二轮回答"}])
     app = make_app(model)
     first = chat(app, "我买的卫衣小了")
     session_id = first[0][1]["session_id"]
@@ -22,7 +20,7 @@ def test_second_turn_uses_first_turn_context(make_app):
 
 
 def test_sessions_are_isolated(make_app):
-    model = FakeChatModel(replies=["A 的回答", "B 的回答"])
+    model = FakeChatModel(turns=[{"text": "A 的回答"}, {"text": "B 的回答"}])
     app = make_app(model)
     a = chat(app, "A 的问题")
     b = chat(app, "B 的问题")
@@ -40,18 +38,40 @@ def test_failed_turn_is_not_saved(make_app):
     first = chat(app, "这一轮会失败")
     session_id = first[0][1]["session_id"]
     model.fail = False
+    model.turns = [{"text": "重新开始"}]
     chat(app, "重新开始", session_id=session_id)
 
+    rows = message_rows(app, session_id)
+    assert [row[0] for row in rows] == ["user", "assistant"]
+    assert rows[0][1] == "重新开始"
     messages = [message.content for message in model.seen[1]]
     assert "这一轮会失败" not in messages
 
 
 def test_history_is_stored_as_messages(make_app):
-    model = FakeChatModel(replies=["收到"])
+    model = FakeChatModel(turns=[{"text": "收到"}])
     app = make_app(model)
     events = chat(app, "查询订单")
     session_id = events[0][1]["session_id"]
-    history = app.state.sessions.history(session_id)
-    assert [type(message) for message in history] == [HumanMessage, AIMessage]
-    assert history[0].content == "查询订单"
-    assert history[1].content == "收到"
+    rows = message_rows(app, session_id)
+    assert [(role, content) for role, content, _, _ in rows] == [
+        ("user", "查询订单"),
+        ("assistant", "收到"),
+    ]
+
+
+def test_history_survives_new_app_instance(make_app, tmp_path):
+    database_url = f"sqlite+pysqlite:///{tmp_path}/restart.sqlite"
+    first_model = FakeChatModel(turns=[{"text": "第一轮回答"}])
+    first_app = make_app(first_model, database_url=database_url)
+    events = chat(first_app, "我买的卫衣小了")
+    session_id = events[0][1]["session_id"]
+
+    second_model = FakeChatModel(turns=[{"text": "第二轮回答"}])
+    second_app = make_app(second_model, database_url=database_url)
+    chat(second_app, "那怎么换货", session_id=session_id)
+
+    contents = [message.content for message in second_model.seen[0]]
+    assert "我买的卫衣小了" in contents
+    assert "第一轮回答" in contents
+    assert second_model.seen[0][-1].content == "那怎么换货"

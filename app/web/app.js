@@ -125,6 +125,16 @@
           return;
         }
 
+        if (event === "tool_start" && typeof data.id === "string") {
+          assistant.addToolStart(data);
+          return;
+        }
+
+        if (event === "tool_end" && typeof data.id === "string") {
+          assistant.finishTool(data);
+          return;
+        }
+
         if (event === "done") {
           completed = true;
           return;
@@ -207,6 +217,10 @@
 
     const bubble = document.createElement("div");
     bubble.className = "bubble bubble--assistant";
+    const badges = document.createElement("div");
+    badges.className = "tool-badges";
+    badges.hidden = true;
+    badges.setAttribute("aria-label", "本轮调用的工具");
     const textBox = document.createElement("p");
     textBox.className = "bubble-text";
     const text = document.createTextNode("");
@@ -218,14 +232,43 @@
     const cursor = document.createElement("span");
     cursor.className = "cursor";
     cursor.setAttribute("aria-hidden", "true");
-    bubble.append(textBox, typing, cursor);
+    bubble.append(badges, textBox, typing, cursor);
     article.append(head, bubble);
     elements.messages.append(article);
+    const toolNodes = new Map();
 
     return {
       text,
       cursor,
       typing,
+      addToolStart(data) {
+        const label = data.label || data.name || "工具";
+        const summary = toolSummary(data.name, data.args);
+        const badge = document.createElement("span");
+        badge.className = "tool-badge is-running";
+        badge.dataset.toolId = data.id;
+        badge.textContent = `正在${label}…`;
+        badges.hidden = false;
+        badges.append(badge);
+        toolNodes.set(data.id, { badge, label, summary, name: data.name });
+        announce(`正在${label}`);
+      },
+      finishTool(data) {
+        const item = toolNodes.get(data.id);
+        if (!item) return;
+        item.badge.classList.remove("is-running");
+        if (data.ok) {
+          item.badge.textContent = item.summary
+            ? `${item.label} · ${item.summary}`
+            : item.label;
+          return;
+        }
+        item.badge.classList.add("is-error");
+        item.badge.textContent = item.summary
+          ? `${item.label} · ${item.summary} · 查询失败`
+          : `${item.label} · 查询失败`;
+        announce(`${item.label}失败`);
+      },
       showError(message) {
         bubble.classList.add("bubble--error");
         this.typing.hidden = true;
@@ -235,6 +278,15 @@
         bubble.append(note);
       },
     };
+  }
+
+  function toolSummary(name, args) {
+    if (!args || typeof args !== "object") return "";
+    if (name === "create_ticket") return String(args.ticket_type || "");
+    const first = Object.values(args)[0];
+    if (first === undefined || first === null) return "";
+    const text = String(first);
+    return text.length > 24 ? `${text.slice(0, 24)}…` : text;
   }
 
   class Typewriter {

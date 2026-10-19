@@ -5,7 +5,7 @@ from tests.helpers import chat, parse_sse
 
 
 def test_stream_events_and_joined_reply(make_app):
-    model = FakeChatModel(replies=["你好，我是售后客服。"])
+    model = FakeChatModel(turns=[{"text": "你好，我是售后客服。"}])
     app = make_app(model)
     events = chat(app, "你好")
 
@@ -45,7 +45,7 @@ def test_health(make_app):
 
 
 def test_sse_response_content_type(make_app):
-    app = make_app(FakeChatModel(replies=["好的"]))
+    app = make_app(FakeChatModel(turns=[{"text": "好的"}]))
     with TestClient(app) as client:
         with client.stream("POST", "/chat/stream", json={"message": "测试"}) as response:
             assert response.status_code == 200

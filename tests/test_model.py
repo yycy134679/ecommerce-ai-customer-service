@@ -7,6 +7,7 @@ def _settings(**overrides):
         "llm_base_url": "http://upstream.test/v1",
         "llm_api_key": "test-key",
         "llm_model": "test-model",
+        "database_url": "sqlite+pysqlite:///:memory:",
     }
     values.update(overrides)
     return Settings(**values)

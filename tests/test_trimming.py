@@ -1,19 +1,33 @@
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import ToolMessage
 from langchain_core.messages.utils import count_tokens_approximately
 
+from app.db.models import Conversation, Message
 from tests.fakes import FakeChatModel
-from tests.helpers import chat
+from tests.helpers import chat, message_rows
 
 
 def test_history_is_trimmed_to_budget_and_keeps_newest(make_app):
-    model = FakeChatModel(replies=["最新回答"])
+    model = FakeChatModel(turns=[{"text": "最新回答"}])
     app = make_app(model, history_max_tokens=120)
     session_id = "long-session"
-    history = []
-    for index in range(12):
-        history.append(HumanMessage(content=f"旧问题{index}" + "详细描述" * 30))
-        history.append(AIMessage(content=f"旧回答{index}" + "补充说明" * 30))
-    app.state.sessions._histories[session_id] = history
+    with app.state.database.session() as session:
+        session.add(Conversation(id=session_id, user_id="guest", status="进行中"))
+        for index in range(12):
+            session.add(
+                Message(
+                    conversation_id=session_id,
+                    role="user",
+                    content=f"旧问题{index}" + "详细描述" * 30,
+                )
+            )
+            session.add(
+                Message(
+                    conversation_id=session_id,
+                    role="assistant",
+                    content=f"旧回答{index}" + "补充说明" * 30,
+                )
+            )
+        session.commit()
 
     chat(app, "最新问题", session_id=session_id)
 
@@ -29,15 +43,94 @@ def test_history_is_trimmed_to_budget_and_keeps_newest(make_app):
 
 
 def test_full_history_is_not_lost(make_app):
-    model = FakeChatModel(replies=["回答"])
+    model = FakeChatModel(turns=[{"text": "回答"}])
     app = make_app(model, history_max_tokens=120)
     session_id = "keep-all"
-    history = [
-        HumanMessage(content="旧问题" + "很多字" * 80),
-        AIMessage(content="旧回答" + "很多字" * 80),
-    ]
-    app.state.sessions._histories[session_id] = history
+    with app.state.database.session() as session:
+        session.add(Conversation(id=session_id, user_id="guest", status="进行中"))
+        session.add(
+            Message(
+                conversation_id=session_id,
+                role="user",
+                content="旧问题" + "很多字" * 80,
+            )
+        )
+        session.add(
+            Message(
+                conversation_id=session_id,
+                role="assistant",
+                content="旧回答" + "很多字" * 80,
+            )
+        )
+        session.commit()
     chat(app, "新问题", session_id=session_id)
-    stored = app.state.sessions.history(session_id)
+    stored = message_rows(app, session_id)
     assert len(stored) == 4
-    assert stored[0].content.startswith("旧问题")
+    assert stored[0][1].startswith("旧问题")
+
+
+def test_trimming_keeps_tool_call_pairs(make_app):
+    model = FakeChatModel(turns=[{"text": "最新回答"}])
+    app = make_app(model, history_max_tokens=140)
+    session_id = "tool-history"
+    with app.state.database.session() as session:
+        session.add(Conversation(id=session_id, user_id="guest", status="进行中"))
+        for index in range(8):
+            session.add(
+                Message(
+                    conversation_id=session_id,
+                    role="user",
+                    content=f"旧问题{index}" + "详细描述" * 20,
+                )
+            )
+            session.add(
+                Message(
+                    conversation_id=session_id,
+                    role="assistant",
+                    content=f"旧回答{index}" + "补充说明" * 20,
+                )
+            )
+        session.add_all(
+            [
+                Message(
+                    conversation_id=session_id,
+                    role="user",
+                    content="订单 1001 的物流到哪了",
+                ),
+                Message(
+                    conversation_id=session_id,
+                    role="assistant",
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "call_old",
+                            "name": "query_logistics",
+                            "args": {"order_id": "1001"},
+                        }
+                    ],
+                ),
+                Message(
+                    conversation_id=session_id,
+                    role="tool",
+                    content='{"ok": true, "data": {"status": "运输中"}}',
+                    tool_call_id="call_old",
+                ),
+                Message(
+                    conversation_id=session_id,
+                    role="assistant",
+                    content="订单 1001 正在运输中。",
+                ),
+            ]
+        )
+        session.commit()
+
+    chat(app, "最新问题", session_id=session_id)
+
+    sent = model.seen[0][1:-1]
+    call_ids = set()
+    for message in sent:
+        if message.type == "ai":
+            call_ids.update(call["id"] for call in message.tool_calls)
+        if isinstance(message, ToolMessage):
+            assert message.tool_call_id in call_ids
+    assert sent[0].type == "human"

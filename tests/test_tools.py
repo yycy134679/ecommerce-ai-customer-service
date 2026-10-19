@@ -1,0 +1,369 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+
+from langchain_core.tools import tool
+from langchain_core.utils.function_calling import convert_to_openai_tool
+
+from app.db.seed import seed
+from app.repositories.conversations import ensure_conversation
+from app.repositories.tickets import create_ticket
+from app.routes import get_tool_registry_dep
+from app.tools.business import (
+    create_ticket_tool,
+    query_faq,
+    query_logistics,
+    query_order,
+    query_product,
+)
+from app.tools.registry import ToolRegistry, ToolSpec
+from tests.fakes import FakeChatModel
+from tests.helpers import (
+    chat,
+    conversation_status,
+    faq_rows,
+    message_rows,
+    ticket_rows,
+)
+
+
+def test_demo_tools_are_deterministic_and_consistent():
+    first = query_order.invoke({"order_id": "1001"})
+    second = query_order.invoke({"order_id": "1001"})
+    assert first == second
+    assert first["status"] == "已发货"
+
+    product = query_product.invoke({"product_id": first["product_id"]})
+    assert product["name"] == first["product_name"]
+    assert product["price"] * first["quantity"] == first["amount"]
+
+    logistics = query_logistics.invoke({"order_id": "1001"})
+    assert logistics["status"] == "运输中"
+    assert logistics["traces"]
+
+
+def test_faq_tool_uses_like_and_supports_miss(make_app):
+    app = make_app(FakeChatModel())
+    with app.state.database.session() as session:
+        from app.db.models import Faq
+
+        session.add(Faq(question="退货政策是什么？", answer="七天内可退。", category="退货"))
+        session.add(Faq(question="运费怎么计算？", answer="满 99 元包邮。", category="运费"))
+        session.commit()
+    hits = query_faq.invoke(
+        {"keyword": "退货政策", "database": app.state.database}
+    )
+    assert len(hits) == 1
+    assert hits[0]["answer"] == "七天内可退。"
+    assert query_faq.invoke({"keyword": "邮费", "database": app.state.database}) == []
+
+
+def test_create_ticket_schema_excludes_injected_fields():
+    parameters = convert_to_openai_tool(create_ticket_tool)["function"]["parameters"]
+    assert set(parameters["properties"]) == {"description", "ticket_type"}
+
+
+def test_ticket_repository_sequence_and_status(make_app):
+    app = make_app(FakeChatModel())
+    ensure_conversation(app.state.database, "ticket-session")
+    first = create_ticket(app.state.database, "ticket-session", "需要人工", "咨询")
+    second = create_ticket(app.state.database, "ticket-session", "再次需要人工", "投诉")
+    assert re.fullmatch(r"TK\d{8}000001", first["ticket_no"])
+    assert re.fullmatch(r"TK\d{8}000002", second["ticket_no"])
+    assert conversation_status(app, "ticket-session") == "已转人工"
+
+
+def test_seed_is_idempotent_and_contains_no_postage_synonym(make_app):
+    app = make_app(FakeChatModel())
+    first = seed(app.state.database)
+    second = seed(app.state.database)
+    assert first == second
+    assert first["faq"] == 12
+    assert first["conversations"] == 1
+    assert first["messages"] == 4
+    for row in faq_rows(app):
+        for value in (row.question, row.answer, row.category):
+            assert "邮费" not in value
+    assert any("退货政策" in row.question for row in faq_rows(app))
+
+
+def test_tool_turn_events_persistence_and_history(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {
+                        "id": "call_logistics",
+                        "name": "query_logistics",
+                        "args": {"order_id": "1001"},
+                    }
+                ]
+            },
+            {"text": "订单 1001 正在运输中，预计明天送达。"},
+        ]
+    )
+    app = make_app(model)
+    events = chat(app, "订单 1001 的物流到哪了")
+    session_id = events[0][1]["session_id"]
+
+    names = [name for name, _ in events]
+    assert names[0] == "session"
+    assert names[1] == "tool_start"
+    assert names[2] == "tool_end"
+    assert names[-1] == "done"
+    start = events[1][1]
+    assert start["label"] == "查物流"
+    assert start["args"] == {"order_id": "1001"}
+    end = events[2][1]
+    assert end["ok"] is True and end["attempts"] == 1
+
+    rows = message_rows(app, session_id)
+    assert [row[0] for row in rows] == ["user", "assistant", "tool", "assistant"]
+    assert rows[1][2][0]["id"] == "call_logistics"
+    assert rows[2][3] == "call_logistics"
+    assert json.loads(rows[2][1])["ok"] is True
+
+    assert len(model.bind_calls) == 1
+    assert "query_logistics" in model.bind_calls[0]["names"]
+    second_call_text = "\n".join(message.content for message in model.seen[1])
+    assert "query_logistics" in second_call_text
+    assert "运输中" in second_call_text
+
+
+def test_multiple_tools_run_in_request_order(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {"id": "c1", "name": "query_order", "args": {"order_id": "1001"}},
+                    {
+                        "id": "c2",
+                        "name": "query_logistics",
+                        "args": {"order_id": "1001"},
+                    },
+                    {
+                        "id": "c3",
+                        "name": "query_product",
+                        "args": {"product_id": "P1001"},
+                    },
+                ]
+            },
+            {"text": "订单和物流都在这里。"},
+        ]
+    )
+    app = make_app(model)
+    events = chat(app, "订单 1001 的状态和物流")
+    ends = [data for name, data in events if name == "tool_end"]
+    assert [item["name"] for item in ends] == [
+        "query_order",
+        "query_logistics",
+        "query_product",
+    ]
+
+
+def test_more_than_three_calls_are_rejected_without_breaking_turn(make_app):
+    calls = [
+        {"id": f"c{index}", "name": "query_order", "args": {"order_id": str(index)}}
+        for index in range(4)
+    ]
+    model = FakeChatModel(turns=[{"tool_calls": calls}, {"text": "查完了。"}])
+    app = make_app(model)
+    events = chat(app, "一次查四单")
+    ends = [data for name, data in events if name == "tool_end"]
+    assert len(ends) == 4
+    assert ends[-1]["ok"] is False
+    assert ends[-1]["attempts"] == 0
+    assert events[-1][0] == "done"
+
+
+def test_unknown_tool_returns_error_to_model(make_app):
+    model = FakeChatModel(
+        turns=[
+            {"tool_calls": [{"id": "c1", "name": "refund_now", "args": {}}]},
+            {"text": "这项操作暂时做不了，可以帮你转人工。"},
+        ]
+    )
+    app = make_app(model)
+    events = chat(app, "直接给我退款")
+    end = next(data for name, data in events if name == "tool_end")
+    assert end["ok"] is False
+    second_call_text = "\n".join(message.content for message in model.seen[1])
+    assert "没有这个工具" in second_call_text
+
+
+def test_invalid_arguments_are_rejected_before_execution(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "query_logistics",
+                        "args": {"order_id": "1001 号"},
+                    }
+                ]
+            },
+            {"text": "订单号格式不对，请再确认一下。"},
+        ]
+    )
+    app = make_app(model)
+    events = chat(app, "查这个单号")
+    end = next(data for name, data in events if name == "tool_end")
+    assert end["ok"] is False
+    assert end["attempts"] == 0
+    second_call_text = "\n".join(message.content for message in model.seen[1])
+    assert "参数不合法" in second_call_text
+
+
+def test_readonly_tool_retries_after_timeout(make_app):
+    calls: list[str] = []
+
+    @tool("flaky_query")
+    def flaky_query(item: str) -> dict[str, str]:
+        """第一次很慢，之后正常返回。"""
+
+        calls.append(item)
+        if len(calls) == 1:
+            time.sleep(0.2)
+        return {"item": item}
+
+    registry = ToolRegistry([ToolSpec(flaky_query, "慢查询", retryable=True)])
+    model = FakeChatModel(
+        turns=[
+            {"tool_calls": [{"id": "c1", "name": "flaky_query", "args": {"item": "x"}}]},
+            {"text": "查到了。"},
+        ]
+    )
+    app = make_app(
+        model, tool_timeout_seconds=0.05, tool_max_retries=1
+    )
+    app.dependency_overrides[get_tool_registry_dep] = lambda: registry
+    events = chat(app, "查一下")
+    end = next(data for name, data in events if name == "tool_end")
+    assert end["ok"] is True
+    assert end["attempts"] == 2
+    assert len(calls) == 2
+
+
+def test_non_retryable_tool_runs_once(make_app):
+    calls: list[str] = []
+
+    @tool("never_retry")
+    def never_retry(item: str) -> dict[str, str]:
+        """总是失败。"""
+
+        calls.append(item)
+        raise RuntimeError("boom")
+
+    registry = ToolRegistry([ToolSpec(never_retry, "建工单", retryable=False)])
+    model = FakeChatModel(
+        turns=[
+            {"tool_calls": [{"id": "c1", "name": "never_retry", "args": {"item": "x"}}]},
+            {"text": "这次没成功。"},
+        ]
+    )
+    app = make_app(model, tool_max_retries=2)
+    app.dependency_overrides[get_tool_registry_dep] = lambda: registry
+    events = chat(app, "试一下")
+    end = next(data for name, data in events if name == "tool_end")
+    assert end["ok"] is False
+    assert end["attempts"] == 1
+    assert len(calls) == 1
+
+
+def test_faq_round_hit_and_miss(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "query_faq",
+                        "args": {"keyword": "退货政策"},
+                    }
+                ]
+            },
+            {"text": "签收后 7 天内可以退货。"},
+            {
+                "tool_calls": [
+                    {"id": "c2", "name": "query_faq", "args": {"keyword": "邮费"}}
+                ]
+            },
+            {"text": "没找到相关规定，建议转人工确认。"},
+        ]
+    )
+    app = make_app(model)
+    with app.state.database.session() as session:
+        from app.db.models import Faq
+
+        session.add(
+            Faq(question="退货政策是什么？", answer="签收后 7 天内可以退货。", category="退货")
+        )
+        session.commit()
+
+    first = chat(app, "退货政策是什么")
+    start = next(data for name, data in first if name == "tool_start")
+    assert start["args"]["keyword"] == "退货政策"
+    assert next(data for name, data in first if name == "tool_end")["ok"] is True
+
+    second = chat(app, "邮费是多少")
+    end = next(data for name, data in second if name == "tool_end")
+    assert end["ok"] is True
+    second_text = "\n".join(message.content for message in model.seen[3])
+    assert '"ok": true, "data": []' in second_text
+
+
+def test_create_ticket_round_creates_ticket_and_updates_conversation(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "create_ticket",
+                        "args": {
+                            "description": "顾客要求人工处理退款",
+                            "ticket_type": "仅退款",
+                        },
+                    }
+                ]
+            },
+            {"text": "已为你创建工单，稍后人工客服会联系你。"},
+        ]
+    )
+    app = make_app(model)
+    events = chat(app, "转人工")
+    session_id = events[0][1]["session_id"]
+    assert events[-1][0] == "done"
+    rows = ticket_rows(app)
+    assert len(rows) == 1
+    assert rows[0].conversation_id == session_id
+    assert rows[0].ticket_type == "仅退款"
+    assert rows[0].status == "待处理"
+    assert conversation_status(app, session_id) == "已转人工"
+
+
+def test_failure_after_ticket_keeps_ticket_but_writes_no_messages(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "create_ticket",
+                        "args": {"description": "需要人工", "ticket_type": "咨询"},
+                    }
+                ]
+            },
+            {"fail": True},
+        ]
+    )
+    app = make_app(model)
+    events = chat(app, "转人工")
+    session_id = events[0][1]["session_id"]
+    assert events[-1][0] == "error"
+    assert message_rows(app, session_id) == []
+    assert len(ticket_rows(app)) == 1
+    assert conversation_status(app, session_id) == "已转人工"

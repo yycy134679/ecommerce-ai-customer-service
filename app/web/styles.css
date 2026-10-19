@@ -625,6 +625,65 @@ textarea:focus-visible {
   line-height: 1.7;
 }
 
+.tool-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tool-badges[hidden] {
+  display: none;
+}
+
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  color: var(--pine);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  background: rgba(223, 236, 227, 0.55);
+  border: 1px solid rgba(31, 90, 72, 0.22);
+  border-radius: 999px;
+}
+
+.tool-badge::before {
+  width: 5px;
+  height: 5px;
+  content: "";
+  background: var(--pine);
+  border-radius: 50%;
+}
+
+.tool-badge.is-running::before {
+  animation: badge-pulse 900ms ease-in-out infinite;
+}
+
+.tool-badge.is-error {
+  color: #a33c21;
+  background: #fff8f5;
+  border-color: rgba(210, 90, 55, 0.32);
+}
+
+.tool-badge.is-error::before {
+  background: var(--orange);
+}
+
+@keyframes badge-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
 .cursor {
   display: none;
   width: 2px;

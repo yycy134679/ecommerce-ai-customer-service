@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
     llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     history_max_tokens: int = Field(default=2000, gt=0)
+    database_url: str = Field(min_length=1)
+    tool_timeout_seconds: float = Field(default=3.0, gt=0)
+    tool_max_retries: int = Field(default=2, ge=0, le=5)
     structured_output_method: Literal[
         "function_calling", "json_schema", "json_mode"
     ] = "function_calling"
@@ -60,3 +63,26 @@ def load_settings(env_file: str | None = ".env") -> Settings:
                 "请复制 .env.example 为 .env 并填写。"
             ) from None
         raise
+
+
+class DatabaseSettings(BaseSettings):
+    """只读取数据库地址，供 Alembic 等不加载模型配置的入口使用。"""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    database_url: str = Field(min_length=1)
+
+
+def load_database_url(env_file: str | None = ".env") -> str:
+    try:
+        return DatabaseSettings(_env_file=env_file).database_url
+    except ValidationError:
+        raise RuntimeError(
+            "缺少必填配置或值为空：DATABASE_URL。"
+            "请复制 .env.example 为 .env 并填写。"
+        ) from None

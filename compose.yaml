@@ -1,0 +1,29 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: mewhelp-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: mewhelp
+      MYSQL_USER: mewhelp
+      MYSQL_PASSWORD: mewhelp
+      MYSQL_ROOT_PASSWORD: mewhelp-root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mewhelp-mysql-data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mewhelp-mysql-data:
