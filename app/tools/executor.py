@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,6 +14,7 @@ from ..db.database import Database
 from .registry import ToolRegistry, ToolSpec
 
 
+logger = logging.getLogger(__name__)
 MAX_TOOL_CALLS_PER_TURN = 3
 
 
@@ -69,18 +73,34 @@ async def execute_tool(
     timeout: float,
     max_retries: int,
 ) -> ToolOutcome:
+    started = time.monotonic()
     call_id = str(call.get("id") or "")
     name = str(call.get("name") or "")
     args = call.get("args") or {}
+
+    def finish(outcome: ToolOutcome) -> ToolOutcome:
+        logger.info(
+            "tool=%s ok=%s attempts=%d elapsed_ms=%d",
+            outcome.name or "unknown",
+            outcome.ok,
+            outcome.attempts,
+            int((time.monotonic() - started) * 1000),
+        )
+        return outcome
+
     spec = registry.get(name)
     if spec is None:
-        return ToolOutcome(call_id, name, False, 0, error="没有这个工具")
+        return finish(ToolOutcome(call_id, name, False, 0, error="没有这个工具"))
     if not isinstance(args, dict):
-        return ToolOutcome(call_id, name, False, 0, error="参数不合法：参数必须是对象")
+        return finish(
+            ToolOutcome(call_id, name, False, 0, error="参数不合法：参数必须是对象")
+        )
     try:
         payload = _payload(spec, args, context)
     except ValidationError as exc:
-        return ToolOutcome(call_id, name, False, 0, error=_validation_error(exc))
+        return finish(
+            ToolOutcome(call_id, name, False, 0, error=_validation_error(exc))
+        )
 
     attempts = 0
     while True:
@@ -89,16 +109,20 @@ async def execute_tool(
             data = await asyncio.wait_for(
                 asyncio.to_thread(spec.tool.invoke, payload), timeout=timeout
             )
-            return ToolOutcome(call_id, name, True, attempts, data=data)
+            return finish(ToolOutcome(call_id, name, True, attempts, data=data))
         except TimeoutError:
             transient_error = "查询超时"
         except OperationalError:
             transient_error = "系统暂时不可用"
         except Exception:
-            return ToolOutcome(call_id, name, False, attempts, error="执行失败")
+            return finish(
+                ToolOutcome(call_id, name, False, attempts, error="执行失败")
+            )
 
         if not spec.retryable or attempts > max_retries:
-            return ToolOutcome(call_id, name, False, attempts, error=transient_error)
+            return finish(
+                ToolOutcome(call_id, name, False, attempts, error=transient_error)
+            )
         await asyncio.sleep(min(0.05 * attempts, 0.2))
 
 
@@ -108,22 +132,28 @@ async def execute_calls(
     context: ToolContext,
     timeout: float,
     max_retries: int,
-) -> list[ToolOutcome]:
+) -> AsyncIterator[ToolOutcome]:
+    """按完成顺序产出结果，让页面能立刻更新每个工具的状态。"""
+
     runnable = calls[:MAX_TOOL_CALLS_PER_TURN]
-    outcomes = await asyncio.gather(
-        *[
+    tasks = [
+        asyncio.create_task(
             execute_tool(registry, call, context, timeout, max_retries)
-            for call in runnable
-        ]
-    )
-    for call in calls[MAX_TOOL_CALLS_PER_TURN:]:
-        outcomes.append(
-            ToolOutcome(
-                str(call.get("id") or ""),
-                str(call.get("name") or ""),
-                False,
-                0,
-                error="本轮最多调用 3 个工具，未执行",
-            )
         )
-    return list(outcomes)
+        for call in runnable
+    ]
+    try:
+        for completed in asyncio.as_completed(tasks):
+            yield await completed
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+    for call in calls[MAX_TOOL_CALLS_PER_TURN:]:
+        yield ToolOutcome(
+            str(call.get("id") or ""),
+            str(call.get("name") or ""),
+            False,
+            0,
+            error="本轮最多调用 3 个工具，未执行",
+        )

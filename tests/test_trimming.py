@@ -128,9 +128,12 @@ def test_trimming_keeps_tool_call_pairs(make_app):
 
     sent = model.seen[0][1:-1]
     call_ids = set()
+    tool_ids = set()
     for message in sent:
         if message.type == "ai":
             call_ids.update(call["id"] for call in message.tool_calls)
         if isinstance(message, ToolMessage):
-            assert message.tool_call_id in call_ids
+            tool_ids.add(message.tool_call_id)
+    assert tool_ids <= call_ids
+    assert call_ids == tool_ids
     assert sent[0].type == "human"

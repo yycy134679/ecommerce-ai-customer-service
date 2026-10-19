@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 
 from ..config import load_settings
+from ..repositories.tickets import next_ticket_no
 from ..tools.business import _logistics_for_id
 from .database import Database
 from .models import Conversation, Faq, Message, Ticket
@@ -93,14 +94,9 @@ def seed(database: Database) -> dict[str, int]:
         )
         if ticket is None:
             prefix = "TK" + datetime.now(timezone.utc).strftime("%Y%m%d")
-            count = session.scalar(
-                select(func.count())
-                .select_from(Ticket)
-                .where(Ticket.ticket_no.like(prefix + "%"))
-            )
             session.add(
                 Ticket(
-                    ticket_no=f"{prefix}{(count or 0) + 1:06d}",
+                    ticket_no=next_ticket_no(session, prefix),
                     conversation_id="demo-1001",
                     description="演示工单：顾客查询订单 1001 的物流后希望人工跟进",
                     ticket_type="咨询",

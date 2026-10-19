@@ -173,14 +173,15 @@ async def stream_turn(
         )
 
     context = ToolContext(database=database, conversation_id=session_id)
-    outcomes = await execute_calls(
+    outcomes_by_id: dict[str, Any] = {}
+    async for outcome in execute_calls(
         registry,
         calls,
         context,
         timeout=settings.tool_timeout_seconds,
         max_retries=settings.tool_max_retries,
-    )
-    for outcome in outcomes:
+    ):
+        outcomes_by_id[outcome.call_id] = outcome
         yield ChatEvent(
             "tool_end",
             {
@@ -190,6 +191,7 @@ async def stream_turn(
                 "attempts": outcome.attempts,
             },
         )
+    outcomes = [outcomes_by_id[call["id"]] for call in calls]
 
     context_message = SystemMessage(
         content=_tool_context(calls, outcomes, registry)

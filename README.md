@@ -24,7 +24,7 @@ cp .env.example .env
 # 编辑 .env：填入 LLM_BASE_URL、LLM_API_KEY、LLM_MODEL，
 # 并确认 DATABASE_URL 与下面的 compose 配置一致
 
-docker compose up -d
+docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m app.db.seed
 uv run uvicorn app.main:app --reload --port 8000
@@ -52,7 +52,7 @@ curl -s http://127.0.0.1:8000/health
 
 推理强度通过 `LLM_REASONING_EFFORT` 设置，可选 `low`、`medium`、`high`，默认 `medium`。
 
-## 三条验收
+## 验收命令
 
 以下命令假设服务运行在本机 `8000` 端口，并已写入演示数据。
 

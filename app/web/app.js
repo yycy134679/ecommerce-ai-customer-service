@@ -272,6 +272,12 @@
       showError(message) {
         bubble.classList.add("bubble--error");
         this.typing.hidden = true;
+        toolNodes.forEach((item) => {
+          if (!item.badge.classList.contains("is-running")) return;
+          item.badge.classList.remove("is-running");
+          item.badge.classList.add("is-error");
+          item.badge.textContent = `${item.label} · 查询失败`;
+        });
         const note = document.createElement("p");
         note.className = "message-error";
         note.textContent = message;

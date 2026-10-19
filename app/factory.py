@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,6 +15,13 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
+    app_logger = logging.getLogger("app")
+    app_logger.setLevel(logging.INFO)
+    if not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
+        app_logger.addHandler(handler)
+    app_logger.propagate = False
     app = FastAPI(title="MewHelp 售后客服")
     app.state.settings = settings
     app.state.chat_model = build_chat_model(settings)

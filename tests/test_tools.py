@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
 
 from langchain_core.tools import tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
+from sqlalchemy.exc import OperationalError
 
 from app.db.seed import seed
 from app.repositories.conversations import ensure_conversation
@@ -19,6 +21,7 @@ from app.tools.business import (
     query_product,
 )
 from app.tools.registry import ToolRegistry, ToolSpec
+from app.tools.executor import ToolContext, execute_calls
 from tests.fakes import FakeChatModel
 from tests.helpers import (
     chat,
@@ -42,6 +45,7 @@ def test_demo_tools_are_deterministic_and_consistent():
     logistics = query_logistics.invoke({"order_id": "1001"})
     assert logistics["status"] == "运输中"
     assert logistics["traces"]
+    assert logistics["traces"][0]["description"] == "运输中，正在派送"
 
 
 def test_faq_tool_uses_like_and_supports_miss(make_app):
@@ -73,6 +77,21 @@ def test_ticket_repository_sequence_and_status(make_app):
     assert re.fullmatch(r"TK\d{8}000001", first["ticket_no"])
     assert re.fullmatch(r"TK\d{8}000002", second["ticket_no"])
     assert conversation_status(app, "ticket-session") == "已转人工"
+
+
+def test_ticket_number_uses_max_after_gap(make_app):
+    app = make_app(FakeChatModel())
+    ensure_conversation(app.state.database, "gap-session")
+    first = create_ticket(app.state.database, "gap-session", "第一张", "咨询")
+    second = create_ticket(app.state.database, "gap-session", "第二张", "咨询")
+    with app.state.database.session() as session:
+        from app.db.models import Ticket
+
+        session.delete(session.get(Ticket, first["ticket_no"]))
+        session.commit()
+    third = create_ticket(app.state.database, "gap-session", "第三张", "咨询")
+    assert third["ticket_no"].endswith("000003")
+    assert second["ticket_no"].endswith("000002")
 
 
 def test_seed_is_idempotent_and_contains_no_postage_synonym(make_app):
@@ -156,11 +175,50 @@ def test_multiple_tools_run_in_request_order(make_app):
     app = make_app(model)
     events = chat(app, "订单 1001 的状态和物流")
     ends = [data for name, data in events if name == "tool_end"]
-    assert [item["name"] for item in ends] == [
+    assert {item["name"] for item in ends} == {
         "query_order",
         "query_logistics",
         "query_product",
-    ]
+    }
+    assert {item["id"] for item in ends} == {"c1", "c2", "c3"}
+
+
+def test_two_slow_tools_run_concurrently(make_app):
+    @tool("slow_a")
+    def slow_a(item: str) -> dict[str, str]:
+        """慢工具 A。"""
+
+        time.sleep(0.3)
+        return {"item": item}
+
+    @tool("slow_b")
+    def slow_b(item: str) -> dict[str, str]:
+        """慢工具 B。"""
+
+        time.sleep(0.3)
+        return {"item": item}
+
+    registry = ToolRegistry(
+        [ToolSpec(slow_a, "慢 A"), ToolSpec(slow_b, "慢 B")]
+    )
+    model = FakeChatModel(
+        turns=[
+            {
+                "tool_calls": [
+                    {"id": "a", "name": "slow_a", "args": {"item": "a"}},
+                    {"id": "b", "name": "slow_b", "args": {"item": "b"}},
+                ]
+            },
+            {"text": "两个都查完了。"},
+        ]
+    )
+    app = make_app(model, tool_timeout_seconds=2)
+    app.dependency_overrides[get_tool_registry_dep] = lambda: registry
+    started = time.monotonic()
+    events = chat(app, "同时查两个")
+    elapsed = time.monotonic() - started
+    assert events[-1][0] == "done"
+    assert elapsed < 0.55
 
 
 def test_more_than_three_calls_are_rejected_without_breaking_turn(make_app):
@@ -273,6 +331,92 @@ def test_non_retryable_tool_runs_once(make_app):
     assert len(calls) == 1
 
 
+def test_timeout_after_retries_returns_error_and_finishes_turn(make_app):
+    @tool("always_slow")
+    def always_slow(item: str) -> dict[str, str]:
+        """总是超过超时时间。"""
+
+        time.sleep(0.2)
+        return {"item": item}
+
+    registry = ToolRegistry([ToolSpec(always_slow, "慢查询", retryable=True)])
+    model = FakeChatModel(
+        turns=[
+            {"tool_calls": [{"id": "c1", "name": "always_slow", "args": {"item": "x"}}]},
+            {"text": "暂时查不到，请稍后再试。"},
+        ]
+    )
+    app = make_app(model, tool_timeout_seconds=0.05, tool_max_retries=1)
+    app.dependency_overrides[get_tool_registry_dep] = lambda: registry
+    events = chat(app, "查一下")
+    end = next(data for name, data in events if name == "tool_end")
+    assert end["ok"] is False
+    assert end["attempts"] == 2
+    assert events[-1][0] == "done"
+
+
+def test_transient_database_error_is_retried(make_app):
+    attempts: list[int] = []
+
+    @tool("db_flaky")
+    def db_flaky(item: str) -> dict[str, str]:
+        """模拟数据库连接临时失败。"""
+
+        attempts.append(1)
+        raise OperationalError("SELECT 1", {}, Exception("connection lost"))
+
+    registry = ToolRegistry([ToolSpec(db_flaky, "查库存", retryable=True)])
+    model = FakeChatModel(
+        turns=[
+            {"tool_calls": [{"id": "c1", "name": "db_flaky", "args": {"item": "x"}}]},
+            {"text": "系统暂时不可用。"},
+        ]
+    )
+    app = make_app(model, tool_max_retries=1)
+    app.dependency_overrides[get_tool_registry_dep] = lambda: registry
+    events = chat(app, "查一下")
+    end = next(data for name, data in events if name == "tool_end")
+    assert end["ok"] is False
+    assert end["attempts"] == 2
+    assert len(attempts) == 2
+
+
+def test_tool_end_is_yielded_as_each_tool_finishes(make_app):
+    @tool("fast_tool")
+    def fast_tool(item: str) -> dict[str, str]:
+        """很快。"""
+
+        time.sleep(0.02)
+        return {"item": item}
+
+    @tool("slow_tool")
+    def slow_tool(item: str) -> dict[str, str]:
+        """较慢。"""
+
+        time.sleep(0.2)
+        return {"item": item}
+
+    app = make_app(FakeChatModel())
+    registry = ToolRegistry(
+        [ToolSpec(fast_tool, "快"), ToolSpec(slow_tool, "慢")]
+    )
+    calls = [
+        {"id": "fast", "name": "fast_tool", "args": {"item": "f"}},
+        {"id": "slow", "name": "slow_tool", "args": {"item": "s"}},
+    ]
+    context = ToolContext(app.state.database, "order-session")
+
+    async def collect():
+        order = []
+        async for outcome in execute_calls(
+            registry, calls, context, timeout=2, max_retries=0
+        ):
+            order.append(outcome.call_id)
+        return order
+
+    assert asyncio.run(collect()) == ["fast", "slow"]
+
+
 def test_faq_round_hit_and_miss(make_app):
     model = FakeChatModel(
         turns=[
@@ -326,6 +470,7 @@ def test_create_ticket_round_creates_ticket_and_updates_conversation(make_app):
                         "args": {
                             "description": "顾客要求人工处理退款",
                             "ticket_type": "仅退款",
+                            "conversation_id": "forged-session",
                         },
                     }
                 ]
@@ -340,6 +485,7 @@ def test_create_ticket_round_creates_ticket_and_updates_conversation(make_app):
     rows = ticket_rows(app)
     assert len(rows) == 1
     assert rows[0].conversation_id == session_id
+    assert rows[0].conversation_id != "forged-session"
     assert rows[0].ticket_type == "仅退款"
     assert rows[0].status == "待处理"
     assert conversation_status(app, session_id) == "已转人工"

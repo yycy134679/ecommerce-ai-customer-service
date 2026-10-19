@@ -172,16 +172,17 @@ def _logistics_for_id(order_id: str) -> dict[str, object]:
                 "description": "已签收，签收人：本人",
             }
         )
+    latest_location = traces[-1]["location"]
     return {
         "order_id": order_id,
         "carrier": carrier,
         "tracking_no": tracking_no,
         "status": "已签收" if status == "已签收" else "运输中",
-        "current_location": traces[-1]["location"],
+        "current_location": latest_location,
         "estimated_delivery": (
             "已签收" if status == "已签收" else (base + timedelta(days=1)).strftime("%Y-%m-%d")
         ),
-        "traces": traces,
+        "traces": list(reversed(traces)),
     }
 
 
