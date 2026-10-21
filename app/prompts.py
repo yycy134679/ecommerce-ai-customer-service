@@ -41,3 +41,26 @@ extraction_prompt = ChatPromptTemplate.from_messages(
         ("human", "{text}"),
     ]
 )
+
+
+MINING_SYSTEM_PROMPT = """你从人工客服与顾客的真实对话中抽取可复用的店铺规则问答，只输出符合给定结构的结果。
+
+规则：
+- 只抽取人工客服明确给出的、对其他顾客通用的店铺规则，例如退换货条件、运费、退款时效、发票和售后流程。
+- 跳过寒暄、道谢、个人订单状态、物流单号、商品推荐，以及客服不确定或让顾客自行查看页面的回答。
+- conversation_id 必须原样使用输入里的值，不要编造。
+- question 保留顾客当时的真实问法，写成一句完整的中文问题。
+- answer 用人工客服的原意改写为简洁、完整、可直接对外的中文回答，不添加对话中没有的承诺。
+- category 必须从给定分类中选择最贴近的一项：{categories}。
+- 没有可抽取的内容时返回空的 items。"""
+
+
+mining_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", MINING_SYSTEM_PROMPT),
+        (
+            "human",
+            "待抽取的会话如下，每项包含 conversation_id 和 messages：\n{conversations}",
+        ),
+    ]
+)

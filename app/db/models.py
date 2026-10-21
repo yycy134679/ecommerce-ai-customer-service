@@ -3,7 +3,19 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    CHAR,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -44,13 +56,87 @@ class Message(Base):
     )
 
 
-class Faq(Base):
-    __tablename__ = "faq"
+def _bigint_id_type():
+    """MySQL 使用无符号 BIGINT，SQLite 使用可自增的 INTEGER。"""
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    question: Mapped[str] = mapped_column(String(255), nullable=False)
+    return (
+        BigInteger()
+        .with_variant(mysql.BIGINT(unsigned=True), "mysql")
+        .with_variant(Integer(), "sqlite")
+    )
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[int] = mapped_column(
+        _bigint_id_type(), primary_key=True, autoincrement=True
+    )
+    category: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    questions: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(
+        CHAR(64), nullable=False, unique=True
+    )
+    section_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    content_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_key_clause: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    prev_chunk_id: Mapped[int | None] = mapped_column(
+        _bigint_id_type(),
+        ForeignKey("knowledge_chunks.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    next_chunk_id: Mapped[int | None] = mapped_column(
+        _bigint_id_type(),
+        ForeignKey("knowledge_chunks.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    vector_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    vectorize_status: Mapped[str] = mapped_column(
+        Enum(
+            "pending",
+            "done",
+            name="knowledge_vectorize_status",
+            create_constraint=True,
+        ),
+        nullable=False,
+        default="pending",
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utc_now, onupdate=utc_now
+    )
+
+
+class QaExtractionStaging(Base):
+    __tablename__ = "qa_extraction_staging"
+
+    id: Mapped[int] = mapped_column(
+        _bigint_id_type(), primary_key=True, autoincrement=True
+    )
+    batch_no: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    source_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
     answer: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        Enum(
+            "extracted",
+            "kept",
+            "discarded",
+            name="qa_staging_status",
+            create_constraint=True,
+        ),
+        nullable=False,
+        default="extracted",
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utc_now
+    )
 
 
 class Ticket(Base):

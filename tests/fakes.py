@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import math
+import zlib
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
@@ -18,7 +21,9 @@ class FakeChatModel(BaseChatModel):
     turns: list[dict[str, Any]] = Field(default_factory=list)
     fail: bool = False
     structured_args: dict[str, Any] | None = None
+    structured_queue: list[Any] = Field(default_factory=list)
     structured_method: str | None = None
+    structured_calls: int = 0
     seen: list[list[BaseMessage]] = Field(default_factory=list)
     bind_calls: list[dict[str, Any]] = Field(default_factory=list)
 
@@ -101,6 +106,57 @@ class FakeChatModel(BaseChatModel):
         async def run(_: Any) -> Any:
             if self.fail:
                 raise RuntimeError("fake upstream failure")
-            return schema.model_validate(self.structured_args or {})
+            self.structured_calls += 1
+            item = (
+                self.structured_queue.pop(0)
+                if self.structured_queue
+                else (self.structured_args or {})
+            )
+            if isinstance(item, schema):
+                return item
+            if hasattr(item, "model_dump"):
+                item = item.model_dump()
+            return schema.model_validate(item)
 
         return RunnableLambda(run)
+
+
+class FakeEmbeddings(Embeddings):
+    """按字符二元组散列出的确定性假向量，不访问网络。"""
+
+    def __init__(
+        self,
+        dimension: int = 4096,
+        fail_on_document_call: int | None = None,
+    ) -> None:
+        self.dimension = dimension
+        self.document_calls = 0
+        self.query_calls = 0
+        self.fail_on_document_call = fail_on_document_call
+        self.embedded_texts: list[str] = []
+
+    def _embed(self, text: str) -> list[float]:
+        cleaned = "".join(text.split())
+        vector = [0.0] * self.dimension
+        if not cleaned:
+            return vector
+        if len(cleaned) == 1:
+            grams = [cleaned]
+        else:
+            grams = [cleaned[index : index + 2] for index in range(len(cleaned) - 1)]
+        for gram in grams:
+            seed = zlib.crc32(gram.encode("utf-8"))
+            vector[seed % self.dimension] += 1.0
+        norm = math.sqrt(sum(value * value for value in vector))
+        return [value / norm for value in vector] if norm else vector
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        self.document_calls += 1
+        if self.fail_on_document_call == self.document_calls:
+            raise RuntimeError("fake embedding failure")
+        self.embedded_texts.extend(texts)
+        return [self._embed(text) for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        self.query_calls += 1
+        return self._embed(text)

@@ -10,6 +10,7 @@ dependencies = [
     "langchain-core==1.6.12",
     "langchain-openai==1.7.2",
     "pydantic-settings==2.16.0",
+    "pymilvus==2.6.17",
     "pymysql==1.1.3",
     "sqlalchemy==2.0.55",
     "uvicorn[standard]==0.54.0",

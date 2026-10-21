@@ -1,0 +1,183 @@
+{
+  "日期": "2026-10-21",
+  "聊天模型": "command-code/deepseek/deepseek-v4.1-flash-fast",
+  "嵌入模型": "BAAI/bge-m3",
+  "迁移版本": "0004",
+  "知识状态": [
+    [
+      "manual",
+      "done",
+      5
+    ],
+    [
+      "faq",
+      "done",
+      12
+    ],
+    [
+      "policy",
+      "done",
+      8
+    ],
+    [
+      "qa_mined",
+      "done",
+      13
+    ]
+  ],
+  "暂存状态": [
+    [
+      "kept",
+      13
+    ],
+    [
+      "discarded",
+      10
+    ]
+  ],
+  "会话": [
+    {
+      "id": "46cff8325eae43dfaee3bc0c6e432591",
+      "状态": "进行中",
+      "消息": [
+        {
+          "role": "user",
+          "content": "邮费是多少？",
+          "tool_calls": "null",
+          "tool_call_id": null
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": "[{\"id\": \"call_00_MKv0gndEDnXaN9vggc5E0087\", \"args\": {\"keyword\": \"邮费\"}, \"name\": \"query_faq\"}]",
+          "tool_call_id": null
+        },
+        {
+          "role": "tool",
+          "content": "{\"ok\": true, \"data\": [{\"question\": \"运费怎么计算？\", \"answer\": \"单笔订单满 99 元包邮，未满 99 元收取 8 元运费。偏远地区运费以结算页显示为准。\", \"category\": \"商品常见问题 > 运费\"}, {\"question\": \"地区运费\", \"answer\": \"下表列出不同地区的运费标准。满 99 元包邮的订单不收取首重运费，偏远地区以结算页最终金额为准。\", \"category\": \"退货政策\"}, {\"question\": \"地区运费\", \"answer\": \"| 地区 | 首重运费 | 续重运费 | 预计时效 |\\n| --- | --- | --- | --- |\\n| 江浙沪 | 8 元 | 2 元/公斤 | 次日达 |\\n| 北京 | 10 元 | 3 元/公斤 | 1 到 2 天 |\\n| 天津 | 10 元 | 3 元/公斤 | 1 到 2 天 |\\n| 广东 | 10 元 | 3 元/公斤 | 2 到 3 天 |\\n| 福建 | 10 元 | 3 元/公斤 | 2 到 3 天 |\\n| 山东 | 10 元 | 3 元/公斤 | 2 到 3 天 |\\n| 河南 | 12 元 | 4 元/公斤 | 2 到 3 天 |\\n| 湖北 | 12 元 | 4 元/公斤 | 2 到 3 天 |\\n| 湖南 | 12 元 | 4 元/公斤 | 3 到 4 天 |\\n| 四川 | 15 元 | 5 元/公斤 | 3 到 4 天 |\", \"category\": \"退货政策\"}]}",
+          "tool_calls": "null",
+          "tool_call_id": "call_00_MKv0gndEDnXaN9vggc5E0087"
+        },
+        {
+          "role": "assistant",
+          "content": "我们的运费规则如下：\n\n- 单笔订单**满 99 元包邮**；未满 99 元收取 **8 元**运费。\n- 部分地区运费标准不同，例如北京、天津、广东、福建、山东为 10 元起，河南、湖北、湖南为 12 元起，四川为 15 元起，续重另计。\n- 偏远地区的运费以**结算页显示的最终金额**为准。\n\n您可以在结算页面看到该订单实际应收的运费。如果您方便告知收货地区和订单金额，我也可以帮您进一步核对。",
+          "tool_calls": "null",
+          "tool_call_id": null
+        }
+      ]
+    },
+    {
+      "id": "9bea0684282e4a7da2afeabfde211e53",
+      "状态": "进行中",
+      "消息": [
+        {
+          "role": "user",
+          "content": "订单 1001 的物流到哪了？",
+          "tool_calls": "null",
+          "tool_call_id": null
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": "[{\"id\": \"call_00_LT9wGeqqVn9jUQNOGLrC6597\", \"args\": {\"order_id\": \"1001\"}, \"name\": \"query_logistics\"}]",
+          "tool_call_id": null
+        },
+        {
+          "role": "tool",
+          "content": "{\"ok\": true, \"data\": {\"order_id\": \"1001\", \"carrier\": \"京东物流\", \"tracking_no\": \"京东445079232182\", \"status\": \"运输中\", \"current_location\": \"成都市\", \"estimated_delivery\": \"2026-10-19\", \"traces\": [{\"time\": \"10-18 03:00\", \"location\": \"成都市\", \"description\": \"运输中，正在派送\"}, {\"time\": \"10-17 13:00\", \"location\": \"成都分拨中心\", \"description\": \"到达分拨中心\"}, {\"time\": \"10-16 21:00\", \"location\": \"杭州转运中心\", \"description\": \"快件已发出\"}]}}",
+          "tool_calls": "null",
+          "tool_call_id": "call_00_LT9wGeqqVn9jUQNOGLrC6597"
+        },
+        {
+          "role": "assistant",
+          "content": "您的订单 1001 由京东物流承运，运单号是 京东445079232182。目前状态是“运输中”，快件在成都市，预计 2026-10-19 送达。\n\n最新物流动态：\n- 10-18 03:00 成都市：运输中，正在派送\n- 10-17 13:00 成都分拨中心：到达分拨中心\n- 10-16 21:00 杭州转运中心：快件已发出\n\n请保持电话畅通，方便快递员联系您。还有其他问题可以随时问我。",
+          "tool_calls": "null",
+          "tool_call_id": null
+        }
+      ]
+    },
+    {
+      "id": "88b1c4d812c4467d9648b90d043a1c83",
+      "状态": "进行中",
+      "消息": [
+        {
+          "role": "user",
+          "content": "退货政策是什么？",
+          "tool_calls": "null",
+          "tool_call_id": null
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": "[{\"id\": \"call_00_RotExKCnhNT22FyzT1C28382\", \"args\": {\"keyword\": \"退货政策\"}, \"name\": \"query_faq\"}]",
+          "tool_call_id": null
+        },
+        {
+          "role": "tool",
+          "content": "{\"ok\": true, \"data\": [{\"question\": \"退货政策是什么？\", \"answer\": \"签收后 7 天内，商品不影响二次销售即可申请退货。贴身衣物、定制商品和已拆封的食品不支持无理由退货。\", \"category\": \"商品常见问题 > 退货\"}, {\"question\": \"适用范围\", \"answer\": \"本政策适用于在本店购买实物商品的顾客。虚拟商品、定制商品和已拆封的食品按商品页说明执行。\", \"category\": \"退货政策\"}, {\"question\": \"不支持无理由退货的商品\", \"answer\": \"贴身衣物、定制商品、已拆封的食品和个人护理用品不支持无理由退货。商品本身存在质量问题的，按售后流程处理。\", \"category\": \"退货政策\"}]}",
+          "tool_calls": "null",
+          "tool_call_id": "call_00_RotExKCnhNT22FyzT1C28382"
+        },
+        {
+          "role": "assistant",
+          "content": "您好，本店退货政策如下：\n\n- 签收后 **7 天内**，商品**不影响二次销售**即可申请退货。\n- **不支持无理由退货**的商品包括：贴身衣物、定制商品、已拆封的食品，以及个人护理用品。\n- 虚拟商品、定制商品和已拆封的食品，按商品页说明执行。\n- 如果商品本身存在**质量问题**，则不按无理由退货处理，会按售后流程为您处理。\n\n如需申请退货或有具体商品想确认，可以把订单号发给我，我帮您查看。",
+          "tool_calls": "null",
+          "tool_call_id": null
+        }
+      ]
+    },
+    {
+      "id": "1a231c10441c4520883ebe14c4dc7dba",
+      "状态": "已转人工",
+      "消息": [
+        {
+          "role": "user",
+          "content": "我要转人工，订单 1001 的退款一直没处理",
+          "tool_calls": "null",
+          "tool_call_id": null
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": "[{\"id\": \"call_00_iSNlALw796F2G9yOxInr2182\", \"args\": {\"order_id\": \"1001\"}, \"name\": \"query_order\"}, {\"id\": \"call_01_9fj97a9twS7N8mMw09AX3695\", \"args\": {\"description\": \"顾客要求转人工。订单 1001 的退款一直未处理，顾客希望尽快核实退款进度并处理退款。\", \"ticket_type\": \"退货退款\"}, \"name\": \"create_ticket\"}]",
+          "tool_call_id": null
+        },
+        {
+          "role": "tool",
+          "content": "{\"ok\": true, \"data\": {\"order_id\": \"1001\", \"status\": \"已发货\", \"created_at\": \"2026-10-11 23:30\", \"amount\": 459.0, \"currency\": \"CNY\", \"product_id\": \"P1001\", \"product_name\": \"轻羽冲锋衣\", \"spec\": \"雾灰 / L\", \"quantity\": 1, \"shipping_city\": \"成都\"}}",
+          "tool_calls": "null",
+          "tool_call_id": "call_00_iSNlALw796F2G9yOxInr2182"
+        },
+        {
+          "role": "tool",
+          "content": "{\"ok\": true, \"data\": {\"ticket_no\": \"TK20261021000001\", \"ticket_type\": \"退货退款\", \"status\": \"待处理\"}}",
+          "tool_calls": "null",
+          "tool_call_id": "call_01_9fj97a9twS7N8mMw09AX3695"
+        },
+        {
+          "role": "assistant",
+          "content": "已为您转人工，并创建了退货退款工单。\n\n- 工单号：TK20261021000001\n- 状态：待处理\n- 订单：1001，轻羽冲锋衣（雾灰 / L，1件），实付 459 元，当前状态为“已发货”\n\n人工客服会进一步核实退款一直未处理的原因和进度，请留意后续处理结果。",
+          "tool_calls": "null",
+          "tool_call_id": null
+        }
+      ]
+    }
+  ],
+  "工单": {
+    "ticket_no": "TK20261021000001",
+    "conversation_id": "1a231c10441c4520883ebe14c4dc7dba",
+    "ticket_type": "退货退款",
+    "status": "待处理"
+  },
+  "Milvus实体数": 38,
+  "向量索引": {
+    "index_type": "AUTOINDEX",
+    "metric_type": "COSINE",
+    "field_name": "vector",
+    "index_name": "vector",
+    "total_rows": 0,
+    "indexed_rows": 0,
+    "pending_index_rows": 0,
+    "state": "Finished"
+  }
+}

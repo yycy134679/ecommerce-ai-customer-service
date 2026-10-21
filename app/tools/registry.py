@@ -53,7 +53,7 @@ def build_registry(database: Database) -> ToolRegistry:
             ToolSpec(query_order, "查订单"),
             ToolSpec(query_product, "查商品"),
             ToolSpec(query_logistics, "查物流"),
-            ToolSpec(query_faq, "查常见问题", requires=frozenset({"database"})),
+            ToolSpec(query_faq, "查常见问题", requires=frozenset({"knowledge"})),
             ToolSpec(
                 create_ticket_tool,
                 "建工单",

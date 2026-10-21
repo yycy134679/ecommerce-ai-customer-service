@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
 
 from ..db.database import Database
+from ..knowledge.errors import KnowledgeUnavailable
 from .registry import ToolRegistry, ToolSpec
 
 
@@ -22,6 +23,7 @@ MAX_TOOL_CALLS_PER_TURN = 3
 class ToolContext:
     database: Database
     conversation_id: str
+    knowledge: Any = None
 
 
 @dataclass
@@ -55,6 +57,8 @@ def _payload(spec: ToolSpec, args: dict[str, Any], context: ToolContext) -> dict
         values["database"] = context.database
     if "conversation_id" in spec.requires:
         values["conversation_id"] = context.conversation_id
+    if "knowledge" in spec.requires:
+        values["knowledge"] = context.knowledge
     return values
 
 
@@ -112,6 +116,8 @@ async def execute_tool(
             return finish(ToolOutcome(call_id, name, True, attempts, data=data))
         except TimeoutError:
             transient_error = "查询超时"
+        except KnowledgeUnavailable:
+            transient_error = "系统暂时不可用"
         except OperationalError:
             transient_error = "系统暂时不可用"
         except Exception:

@@ -3,7 +3,10 @@ import json
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.db.models import Conversation, Faq, Message, Ticket
+from app.db.models import Conversation, KnowledgeChunk, Message, Ticket
+from app.knowledge.text import content_hash
+from app.knowledge.vectorize import vectorize_pending
+from app.repositories import knowledge as knowledge_repo
 
 
 def parse_sse(body: str) -> list[tuple[str | None, dict]]:
@@ -63,11 +66,39 @@ def ticket_rows(app) -> list[Ticket]:
         return list(rows)
 
 
-def faq_rows(app) -> list[Faq]:
+def index_chunks(app, chunks: list[dict]) -> list[int]:
+    """写入知识块并完成向量化，返回主键。"""
+
     with app.state.database.session() as session:
-        rows = session.scalars(select(Faq).order_by(Faq.id)).all()
-        session.expunge_all()
-        return list(rows)
+        rows = []
+        for chunk in chunks:
+            row = KnowledgeChunk(
+                category=chunk["category"],
+                questions=chunk["questions"],
+                answer=chunk["answer"],
+                content_hash=content_hash(
+                    chunk["category"], chunk["questions"], chunk["answer"]
+                ),
+                section_path=chunk.get("section_path"),
+                content_type=chunk.get("content_type", "faq"),
+                is_key_clause=bool(chunk.get("is_key_clause", False)),
+                vectorize_status="pending",
+            )
+            session.add(row)
+            rows.append(row)
+        session.flush()
+        ids = [row.id for row in rows]
+        session.commit()
+    vectorize_pending(app.state.database, app.state.vector_store, app.state.embeddings)
+    return ids
+
+
+def knowledge_rows(app):
+    return knowledge_repo.list_chunk_rows(app.state.database)
+
+
+def staging_rows(app):
+    return knowledge_repo.list_staging(app.state.database)
 
 
 def add_history(app, session_id: str, messages: list[tuple[str, str]]) -> None:

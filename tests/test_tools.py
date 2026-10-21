@@ -4,12 +4,15 @@ import asyncio
 import json
 import re
 import time
+from pathlib import Path
 
 from langchain_core.tools import tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
+from sqlalchemy import inspect
 from sqlalchemy.exc import OperationalError
 
 from app.db.seed import seed
+from app.knowledge.chunking import load_documents
 from app.repositories.conversations import ensure_conversation
 from app.repositories.tickets import create_ticket
 from app.routes import get_tool_registry_dep
@@ -26,7 +29,7 @@ from tests.fakes import FakeChatModel
 from tests.helpers import (
     chat,
     conversation_status,
-    faq_rows,
+    index_chunks,
     message_rows,
     ticket_rows,
 )
@@ -48,20 +51,34 @@ def test_demo_tools_are_deterministic_and_consistent():
     assert logistics["traces"][0]["description"] == "运输中，正在派送"
 
 
-def test_faq_tool_uses_like_and_supports_miss(make_app):
-    app = make_app(FakeChatModel())
-    with app.state.database.session() as session:
-        from app.db.models import Faq
-
-        session.add(Faq(question="退货政策是什么？", answer="七天内可退。", category="退货"))
-        session.add(Faq(question="运费怎么计算？", answer="满 99 元包邮。", category="运费"))
-        session.commit()
+def test_faq_tool_uses_vector_search_and_supports_miss(make_app):
+    app = make_app(FakeChatModel(), retrieval_min_score=0.1)
+    index_chunks(
+        app,
+        [
+            {
+                "category": "商品常见问题 > 退货",
+                "questions": "退货政策是什么？",
+                "answer": "七天内可退。",
+            },
+            {
+                "category": "商品常见问题 > 运费",
+                "questions": "运费怎么计算？",
+                "answer": "满 99 元包邮。",
+            },
+        ],
+    )
     hits = query_faq.invoke(
-        {"keyword": "退货政策", "database": app.state.database}
+        {"keyword": "退货政策", "knowledge": app.state.knowledge}
     )
     assert len(hits) == 1
     assert hits[0]["answer"] == "七天内可退。"
-    assert query_faq.invoke({"keyword": "邮费", "database": app.state.database}) == []
+    assert (
+        query_faq.invoke(
+            {"keyword": "今天天气", "knowledge": app.state.knowledge}
+        )
+        == []
+    )
 
 
 def test_create_ticket_schema_excludes_injected_fields():
@@ -94,18 +111,20 @@ def test_ticket_number_uses_max_after_gap(make_app):
     assert second["ticket_no"].endswith("000002")
 
 
-def test_seed_is_idempotent_and_contains_no_postage_synonym(make_app):
+def test_seed_is_idempotent_and_knowledge_docs_avoid_postage_synonym(make_app):
     app = make_app(FakeChatModel())
     first = seed(app.state.database)
     second = seed(app.state.database)
     assert first == second
-    assert first["faq"] == 12
     assert first["conversations"] == 1
     assert first["messages"] == 4
-    for row in faq_rows(app):
-        for value in (row.question, row.answer, row.category):
+    assert "faq" not in first
+    assert "faq" not in inspect(app.state.database.engine).get_table_names()
+    drafts = load_documents(Path("knowledge"))
+    for row in drafts:
+        for value in (row.questions, row.answer, row.category):
             assert "邮费" not in value
-    assert any("退货政策" in row.question for row in faq_rows(app))
+    assert any("退货政策" in row.questions for row in drafts)
 
 
 def test_tool_turn_events_persistence_and_history(make_app):
@@ -438,14 +457,17 @@ def test_faq_round_hit_and_miss(make_app):
             {"text": "没找到相关规定，建议转人工确认。"},
         ]
     )
-    app = make_app(model)
-    with app.state.database.session() as session:
-        from app.db.models import Faq
-
-        session.add(
-            Faq(question="退货政策是什么？", answer="签收后 7 天内可以退货。", category="退货")
-        )
-        session.commit()
+    app = make_app(model, retrieval_min_score=0.1)
+    index_chunks(
+        app,
+        [
+            {
+                "category": "商品常见问题 > 退货",
+                "questions": "退货政策是什么？",
+                "answer": "签收后 7 天内可以退货。",
+            }
+        ],
+    )
 
     first = chat(app, "退货政策是什么")
     start = next(data for name, data in first if name == "tool_start")

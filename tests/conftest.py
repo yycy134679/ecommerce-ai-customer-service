@@ -8,8 +8,10 @@ from app.config import Settings
 from app.db import models  # noqa: F401  注册所有表
 from app.db.base import Base
 from app.factory import create_app
+from app.knowledge.retrieval import KnowledgeBase
+from app.knowledge.vector_store import InMemoryVectorStore
 from app.routes import get_model_dep
-from tests.fakes import FakeChatModel
+from tests.fakes import FakeChatModel, FakeEmbeddings
 
 
 @pytest.fixture
@@ -22,6 +24,7 @@ def make_app(tmp_path):
             "llm_base_url": "http://upstream.test/v1",
             "llm_api_key": "test-key",
             "llm_model": "test-model",
+            "embedding_api_key": "test-embedding-key",
             "history_max_tokens": 120,
             "shop_name": "测试店铺",
             "database_url": (
@@ -31,6 +34,17 @@ def make_app(tmp_path):
         values.update(overrides)
         app = create_app(Settings(**values))
         Base.metadata.create_all(app.state.database.engine)
+        store = InMemoryVectorStore()
+        embeddings = FakeEmbeddings()
+        app.state.vector_store = store
+        app.state.embeddings = embeddings
+        app.state.knowledge = KnowledgeBase(
+            database=app.state.database,
+            store=store,
+            embeddings=embeddings,
+            top_k=app.state.settings.retrieval_top_k,
+            min_score=app.state.settings.retrieval_min_score,
+        )
         app.dependency_overrides[get_model_dep] = lambda: model
         return app
 

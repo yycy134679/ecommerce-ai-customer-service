@@ -23,6 +23,17 @@ class Settings(BaseSettings):
     llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     history_max_tokens: int = Field(default=2000, gt=0)
     database_url: str = Field(min_length=1)
+    embedding_api_key: SecretStr = Field(min_length=1)
+    embedding_base_url: str = Field(
+        default="https://api.siliconflow.cn/v1", min_length=1
+    )
+    embedding_model: str = Field(default="BAAI/bge-m3", min_length=1)
+    milvus_uri: str = Field(default="http://127.0.0.1:19530", min_length=1)
+    milvus_collection: str = Field(default="knowledge", min_length=1)
+    retrieval_top_k: int = Field(default=3, gt=0, le=20)
+    retrieval_min_score: float = Field(default=0.55, ge=-1, le=1)
+    mining_batch_size: int = Field(default=20, gt=0)
+    dedupe_threshold: float = Field(default=0.92, ge=-1, le=1)
     tool_timeout_seconds: float = Field(default=3.0, gt=0)
     tool_max_retries: int = Field(default=2, ge=0, le=5)
     structured_output_method: Literal[
@@ -30,16 +41,20 @@ class Settings(BaseSettings):
     ] = "function_calling"
     shop_name: str = "MewHelp"
 
-    @field_validator("llm_api_key")
+    @field_validator("llm_api_key", "embedding_api_key")
     @classmethod
     def api_key_must_not_be_blank(cls, value: SecretStr) -> SecretStr:
         if not value.get_secret_value().strip():
-            raise ValueError("LLM_API_KEY 不能为空")
+            raise ValueError("API Key 不能为空")
         return value
 
     @property
     def api_key(self) -> str:
         return self.llm_api_key.get_secret_value()
+
+    @property
+    def embedding_key(self) -> str:
+        return self.embedding_api_key.get_secret_value()
 
 
 def load_settings(env_file: str | None = ".env") -> Settings:
@@ -48,13 +63,14 @@ def load_settings(env_file: str | None = ".env") -> Settings:
     try:
         return Settings(_env_file=env_file)
     except ValidationError as exc:
+        key_fields = {"llm_api_key", "embedding_api_key"}
         invalid = [
             str(item["loc"][0]).upper()
             for item in exc.errors()
             if item["type"] in {"missing", "string_too_short", "too_short"}
             or (
                 item["type"] == "value_error"
-                and str(item["loc"][0]) == "llm_api_key"
+                and str(item["loc"][0]) in key_fields
             )
         ]
         if invalid:

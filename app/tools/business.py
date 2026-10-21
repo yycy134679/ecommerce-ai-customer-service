@@ -9,7 +9,7 @@ from langchain_core.tools import InjectedToolArg, tool
 from pydantic import BaseModel, Field
 
 from ..db.database import Database
-from ..repositories.faq import search_faq
+from ..knowledge.retrieval import KnowledgeBase
 from ..repositories.tickets import create_ticket
 from ..schemas import RequestType
 
@@ -209,11 +209,11 @@ def query_logistics(order_id: str) -> dict[str, object]:
 
 @tool("query_faq", args_schema=FaqArgs)
 def query_faq(
-    keyword: str, database: Annotated[Database, InjectedToolArg]
+    keyword: str, knowledge: Annotated[KnowledgeBase, InjectedToolArg]
 ) -> list[dict[str, str]]:
     """按关键词查询店铺常见问题。关键词必须是顾客原话中的词，不能改写或换同义词。"""
 
-    return search_faq(database, keyword)
+    return knowledge.search(keyword)
 
 
 @tool("create_ticket", args_schema=TicketArgs)

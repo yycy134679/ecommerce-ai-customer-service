@@ -13,6 +13,10 @@ venv/
 data/
 models/
 *.log
+# 第三章文档引用的固定验收证据
+!/.scratch/ch03/acceptance/build-interruption.log
+!/.scratch/ch03/acceptance/mining.log
+!/.scratch/ch03/acceptance/mining-rerun.log
 
 # 编辑器与系统
 .DS_Store

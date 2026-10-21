@@ -2,6 +2,7 @@
 
 from .api.deps import (
     get_database_dep,
+    get_knowledge_dep,
     get_model_dep,
     get_settings_dep,
     get_tool_registry_dep,
@@ -15,4 +16,5 @@ __all__ = [
     "get_model_dep",
     "get_database_dep",
     "get_tool_registry_dep",
+    "get_knowledge_dep",
 ]

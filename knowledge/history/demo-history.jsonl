@@ -1,0 +1,30 @@
+{"conversation_id": "h-001", "messages": [{"role": "customer", "content": "退款多久能到账？"}, {"role": "agent", "content": "仓库收到退货并验收通过后，退款原路退回，通常 1 到 3 个工作日到账，具体以支付渠道为准。"}]}
+{"conversation_id": "h-002", "messages": [{"role": "customer", "content": "钱什么时候退回来？"}, {"role": "agent", "content": "仓库收到退货并验收通过后，退款会原路退回，一般 1 到 3 个工作日到账，具体时间以支付渠道为准。"}]}
+{"conversation_id": "h-003", "messages": [{"role": "customer", "content": "邮费是多少？"}, {"role": "agent", "content": "单笔订单满 99 元包邮，未满 99 元收取 8 元运费。偏远地区运费以结算页显示为准。"}]}
+{"conversation_id": "h-004", "messages": [{"role": "customer", "content": "运费怎么算？"}, {"role": "agent", "content": "单笔订单满 99 元包邮，未满 99 元收取 8 元运费，偏远地区以结算页显示为准。"}]}
+{"conversation_id": "h-005", "messages": [{"role": "customer", "content": "你好"}, {"role": "agent", "content": "你好，请问有什么可以帮你？"}]}
+{"conversation_id": "h-006", "messages": [{"role": "customer", "content": "谢谢"}, {"role": "agent", "content": "不客气，有其他问题随时问我。"}]}
+{"conversation_id": "h-007", "messages": [{"role": "customer", "content": "订单 1001 到哪了？"}, {"role": "agent", "content": "我帮你查一下订单 1001 的物流，请稍等。"}]}
+{"conversation_id": "h-008", "messages": [{"role": "customer", "content": "我订单 1002 还没发货"}, {"role": "agent", "content": "我看一下订单 1002 的状态，稍后回复你。"}]}
+{"conversation_id": "h-009", "messages": [{"role": "customer", "content": "发票抬头写错了能改吗？"}, {"role": "agent", "content": "已开票的订单不支持修改抬头，请在提交前核对；如果抬头有误，可以回复“转人工”由人工协助处理。"}]}
+{"conversation_id": "h-010", "messages": [{"role": "customer", "content": "可以开专票吗？"}, {"role": "agent", "content": "目前支持开具电子普通发票，暂不支持增值税专用发票。"}]}
+{"conversation_id": "h-011", "messages": [{"role": "customer", "content": "换货要多久发出？"}, {"role": "agent", "content": "仓库验收后 1 个工作日内发出新商品。"}]}
+{"conversation_id": "h-012", "messages": [{"role": "customer", "content": "换货多久能收到？"}, {"role": "agent", "content": "仓库验收后会在一到两个工作日内发出新商品，具体送达时间以物流为准。"}]}
+{"conversation_id": "h-013", "messages": [{"role": "customer", "content": "退货要自己寄吗？"}, {"role": "agent", "content": "非质量问题的无理由退货，寄回运费由顾客承担；商品质量问题由商家承担运费。"}]}
+{"conversation_id": "h-014", "messages": [{"role": "customer", "content": "质量问题的运费谁出？"}, {"role": "agent", "content": "商品质量问题由商家承担运费，非质量问题的无理由退货由顾客承担寄回运费。"}]}
+{"conversation_id": "h-015", "messages": [{"role": "customer", "content": "偏远地区包邮吗？"}, {"role": "agent", "content": "单笔订单满 99 元包邮，偏远地区运费以结算页显示为准。"}]}
+{"conversation_id": "h-016", "messages": [{"role": "customer", "content": "能改地址吗？"}, {"role": "agent", "content": "未发货的订单可以联系客服修改地址；已发货的订单需要联系承运商改派，可能产生额外费用。"}]}
+{"conversation_id": "h-017", "messages": [{"role": "customer", "content": "签收了但是没收到"}, {"role": "agent", "content": "先联系快递员确认投放位置，并查看门卫或驿站。仍未找到时回复“转人工”，我们会向承运商发起查件。"}]}
+{"conversation_id": "h-018", "messages": [{"role": "customer", "content": "商品破了怎么办"}, {"role": "agent", "content": "拍摄商品问题和外包装照片，在订单页提交售后申请。核实后可选择换货、退货退款或补发配件。"}]}
+{"conversation_id": "h-019", "messages": [{"role": "customer", "content": "可以退吗"}, {"role": "agent", "content": "签收后 7 天内，商品不影响二次销售即可申请退货。"}]}
+{"conversation_id": "h-020", "messages": [{"role": "customer", "content": "贴身衣物能退吗"}, {"role": "agent", "content": "贴身衣物、定制商品和已拆封的食品不支持无理由退货。"}]}
+{"conversation_id": "h-021", "messages": [{"role": "customer", "content": "多久发货"}, {"role": "agent", "content": "现货订单通常 48 小时内发出，预售商品以商品页标注时间为准。"}]}
+{"conversation_id": "h-022", "messages": [{"role": "customer", "content": "预售多久发货"}, {"role": "agent", "content": "预售商品以商品页标注的发货时间为准，通常在下单后 7 到 15 天发出。"}]}
+{"conversation_id": "h-023", "messages": [{"role": "customer", "content": "能开发票吗"}, {"role": "agent", "content": "支持开具电子普通发票。下单时填写抬头和税号，订单完成后 24 小时内发送到预留邮箱。"}]}
+{"conversation_id": "h-024", "messages": [{"role": "customer", "content": "发票什么时候发"}, {"role": "agent", "content": "订单完成后 24 小时内发送到预留邮箱。"}]}
+{"conversation_id": "h-025", "messages": [{"role": "customer", "content": "退款能退到银行卡吗"}, {"role": "agent", "content": "退款原路退回，具体到账渠道以支付方式为准。"}]}
+{"conversation_id": "h-026", "messages": [{"role": "customer", "content": "我要投诉"}, {"role": "agent", "content": "可以回复“转人工”，我们会创建工单并安排人工客服跟进。"}]}
+{"conversation_id": "h-027", "messages": [{"role": "customer", "content": "工单多久回复"}, {"role": "agent", "content": "人工客服会在 24 小时内联系你。"}]}
+{"conversation_id": "h-028", "messages": [{"role": "customer", "content": "订单 1003 退款了吗"}, {"role": "agent", "content": "我查一下订单 1003 的售后状态，请稍等。"}]}
+{"conversation_id": "h-029", "messages": [{"role": "customer", "content": "你好在吗"}, {"role": "agent", "content": "在的，请问有什么可以帮你？"}]}
+{"conversation_id": "h-030", "messages": [{"role": "customer", "content": "谢谢再见"}, {"role": "agent", "content": "不客气，再见。"}]}

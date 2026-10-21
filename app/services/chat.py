@@ -17,6 +17,7 @@ from langchain_core.messages import (
 
 from ..config import Settings
 from ..db.database import Database
+from ..knowledge.retrieval import KnowledgeBase
 from ..prompts import chat_prompt
 from ..repositories.conversations import ensure_conversation
 from ..repositories.messages import (
@@ -117,6 +118,7 @@ async def stream_turn(
     session_id: str,
     message: str,
     history: list[BaseMessage] | None = None,
+    knowledge: KnowledgeBase | None = None,
 ) -> AsyncIterator[ChatEvent]:
     """一轮对话：模型选工具，执行，回灌，最终回答流式产出。"""
 
@@ -172,7 +174,9 @@ async def stream_turn(
             },
         )
 
-    context = ToolContext(database=database, conversation_id=session_id)
+    context = ToolContext(
+        database=database, conversation_id=session_id, knowledge=knowledge
+    )
     outcomes_by_id: dict[str, Any] = {}
     async for outcome in execute_calls(
         registry,

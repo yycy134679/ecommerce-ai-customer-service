@@ -11,6 +11,7 @@ from langchain_core.language_models import BaseChatModel
 
 from ..config import Settings
 from ..db.database import Database
+from ..knowledge.retrieval import KnowledgeBase
 from ..schemas import AftersalesOrder, AftersalesRequest, ChatRequest
 from ..services.chat import stream_turn
 from ..services.extraction import (
@@ -21,6 +22,7 @@ from ..services.extraction import (
 from ..tools.registry import ToolRegistry
 from .deps import (
     get_database_dep,
+    get_knowledge_dep,
     get_model_dep,
     get_settings_dep,
     get_tool_registry_dep,
@@ -44,11 +46,18 @@ async def chat_stream(
     model: BaseChatModel = Depends(get_model_dep),
     database: Database = Depends(get_database_dep),
     registry: ToolRegistry = Depends(get_tool_registry_dep),
+    knowledge: KnowledgeBase = Depends(get_knowledge_dep),
 ) -> AsyncIterable[ServerSentEvent]:
     session_id = body.session_id or uuid4().hex
     try:
         async for event in stream_turn(
-            model, settings, database, registry, session_id, body.message
+            model,
+            settings,
+            database,
+            registry,
+            session_id,
+            body.message,
+            knowledge=knowledge,
         ):
             yield sse(event.name, event.data)
     except Exception as exc:  # 上游或数据库错误统一转成可重试的流事件

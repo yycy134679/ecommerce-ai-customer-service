@@ -1,4 +1,5 @@
-from langchain_openai import ChatOpenAI
+from langchain_core.embeddings import Embeddings
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from .config import Settings
 
@@ -12,4 +13,15 @@ def build_chat_model(settings: Settings) -> ChatOpenAI:
         base_url=settings.llm_base_url,
         temperature=settings.llm_temperature,
         reasoning_effort=settings.llm_reasoning_effort,
+    )
+
+
+def build_embedding_model(settings: Settings) -> Embeddings:
+    """构造嵌入模型。硅基流动等兼容接口只接受原文，不能先转 token id。"""
+
+    return OpenAIEmbeddings(
+        model=settings.embedding_model,
+        api_key=settings.embedding_key,
+        base_url=settings.embedding_base_url,
+        check_embedding_ctx_length=False,
     )
