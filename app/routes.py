@@ -3,9 +3,11 @@
 from .api.deps import (
     get_database_dep,
     get_knowledge_dep,
+    get_material_store_dep,
     get_model_dep,
     get_settings_dep,
     get_tool_registry_dep,
+    get_vector_tasks_dep,
 )
 from .api.routes import router, sse
 
@@ -17,4 +19,6 @@ __all__ = [
     "get_database_dep",
     "get_tool_registry_dep",
     "get_knowledge_dep",
+    "get_material_store_dep",
+    "get_vector_tasks_dep",
 ]

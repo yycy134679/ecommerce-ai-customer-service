@@ -6,8 +6,8 @@
 - 需求规范：`spec.md`。
 - 实现计划及依赖图：`plan.md`。
 - 任务卡：`issues/<NN>-<slug>.md`，从 `01` 开始按依赖顺序编号，每张任务卡一个文件。
-- 现有规格目录为 `.scratch/ch01/`、`.scratch/ch01-web/`、`.scratch/ch02/` 和 `.scratch/ch03/`；后续章节按 `.scratch/<chapter>/` 新建。
-- 需要过程留痕时，按章节追加至 `dev-notes/<chapter>.md`；现有记录为 `dev-notes/ch01.md`、`dev-notes/ch02.md` 和 `dev-notes/ch03.md`。
+- 现有规格目录为 `.scratch/ch01/`、`.scratch/ch01-web/`、`.scratch/ch02/`、`.scratch/ch03/` 和 `.scratch/kb-entry/`；后续章节按 `.scratch/<chapter>/` 新建。
+- 需要过程留痕时，按章节追加至 `dev-notes/<chapter>.md`；现有记录为 `dev-notes/ch01.md`、`dev-notes/ch02.md`、`dev-notes/ch03.md` 和 `dev-notes/kb-entry.md`。
 
 ## 创建与读取
 

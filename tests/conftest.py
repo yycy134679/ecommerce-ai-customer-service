@@ -27,6 +27,7 @@ def make_app(tmp_path):
             "embedding_api_key": "test-embedding-key",
             "history_max_tokens": 120,
             "shop_name": "测试店铺",
+            "knowledge_dir": str(tmp_path / "knowledge"),
             "database_url": (
                 f"sqlite+pysqlite:///{tmp_path}/test-{counter['value']}.sqlite"
             ),

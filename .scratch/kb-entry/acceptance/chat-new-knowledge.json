@@ -1,0 +1,26 @@
+[
+  {
+    "role": "user",
+    "content": "青禾取件点能免费保管几天？",
+    "tool_calls": "null",
+    "tool_call_id": null
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": "[{\"id\": \"call_00_Fx9kXQvZ06KEiiAPEQ3V1443\", \"args\": {\"keyword\": \"取件点\"}, \"name\": \"query_faq\"}]",
+    "tool_call_id": null
+  },
+  {
+    "role": "tool",
+    "content": "{\"ok\": true, \"data\": [{\"question\": \"自提保管时长\", \"answer\": \"青禾取件点的自提订单可免费保管五天，超过五天需要联系人工客服重新安排取件。本规则仅用于本地功能验收演示。\", \"category\": \"验收演示：青禾取件点\"}]}",
+    "tool_calls": "null",
+    "tool_call_id": "call_00_Fx9kXQvZ06KEiiAPEQ3V1443"
+  },
+  {
+    "role": "assistant",
+    "content": "青禾取件点对自提订单可免费保管 **5 天**；超过 5 天后，需要联系人工客服重新安排取件。\n\n如果方便，也可以告诉我订单号，我帮你确认具体订单的取件状态。",
+    "tool_calls": "null",
+    "tool_call_id": null
+  }
+]

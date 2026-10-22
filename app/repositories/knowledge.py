@@ -35,6 +35,23 @@ class KnowledgeRow:
 
 
 @dataclass(frozen=True)
+class KnowledgeDetailRow:
+    id: int
+    category: str
+    questions: str
+    answer: str
+    section_path: str | None
+    content_type: str | None
+    is_key_clause: bool
+
+
+@dataclass(frozen=True)
+class MaterialInsertResult:
+    created: list[int]
+    reused: int
+
+
+@dataclass(frozen=True)
 class StagingRow:
     id: int
     batch_no: str
@@ -175,6 +192,68 @@ def reset_done_to_pending(database: Database) -> int:
         return len(rows)
 
 
+def insert_material_chunks(
+    database: Database, drafts: list[ChunkDraft]
+) -> MaterialInsertResult:
+    """只增量写入一份材料，不删除任何已有知识块。"""
+
+    unique: list[ChunkDraft] = []
+    seen: set[str] = set()
+    for draft in drafts:
+        digest = draft.content_hash
+        if digest in seen:
+            continue
+        seen.add(digest)
+        unique.append(draft)
+
+    with database.session() as session:
+        existing_hashes = set(
+            session.scalars(select(KnowledgeChunk.content_hash)).all()
+        )
+        created: list[KnowledgeChunk] = []
+        reused = 0
+        for draft in unique:
+            if draft.content_hash in existing_hashes:
+                reused += 1
+                continue
+            row = KnowledgeChunk(
+                category=draft.category,
+                questions=draft.questions,
+                answer=draft.answer,
+                content_hash=draft.content_hash,
+                section_path=draft.section_path,
+                content_type=draft.content_type,
+                is_key_clause=draft.is_key_clause,
+                vectorize_status="pending",
+            )
+            session.add(row)
+            created.append(row)
+            existing_hashes.add(draft.content_hash)
+        session.flush()
+        for index, row in enumerate(created):
+            row.prev_chunk_id = created[index - 1].id if index else None
+            row.next_chunk_id = (
+                created[index + 1].id if index + 1 < len(created) else None
+            )
+        ids = [row.id for row in created]
+        session.commit()
+        return MaterialInsertResult(created=ids, reused=reused)
+
+
+def statuses_for_hashes(
+    database: Database, digests: list[str]
+) -> dict[str, str]:
+    if not digests:
+        return {}
+    with database.session() as session:
+        rows = session.execute(
+            select(KnowledgeChunk.content_hash, KnowledgeChunk.vectorize_status).where(
+                KnowledgeChunk.content_hash.in_(digests)
+            )
+        ).all()
+        return {str(digest): str(status) for digest, status in rows}
+
+
 def list_pending(
     database: Database, after_id: int, limit: int
 ) -> list[PendingChunk]:
@@ -231,6 +310,32 @@ def list_done_by_ids(database: Database, ids: list[int]) -> dict[int, KnowledgeR
         }
 
 
+def list_done_details_by_ids(
+    database: Database, ids: list[int]
+) -> dict[int, KnowledgeDetailRow]:
+    if not ids:
+        return {}
+    with database.session() as session:
+        rows = session.scalars(
+            select(KnowledgeChunk).where(
+                KnowledgeChunk.id.in_(ids),
+                KnowledgeChunk.vectorize_status == "done",
+            )
+        ).all()
+        return {
+            row.id: KnowledgeDetailRow(
+                id=row.id,
+                category=row.category,
+                questions=row.questions,
+                answer=row.answer,
+                section_path=row.section_path,
+                content_type=row.content_type,
+                is_key_clause=bool(row.is_key_clause),
+            )
+            for row in rows
+        }
+
+
 def count_chunks(database: Database) -> int:
     with database.session() as session:
         return session.scalar(select(func.count()).select_from(KnowledgeChunk)) or 0
@@ -246,6 +351,18 @@ def count_pending(database: Database) -> int:
             )
             or 0
         )
+
+
+def status_counts(database: Database) -> dict[str, int]:
+    with database.session() as session:
+        rows = session.execute(
+            select(KnowledgeChunk.vectorize_status, func.count()).group_by(
+                KnowledgeChunk.vectorize_status
+            )
+        ).all()
+    pending = sum(int(total) for status, total in rows if str(status) == "pending")
+    done = sum(int(total) for status, total in rows if str(status) == "done")
+    return {"total": pending + done, "pending": pending, "done": done}
 
 
 def hash_exists(database: Database, digest: str) -> bool:

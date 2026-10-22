@@ -16,6 +16,7 @@ def vectorize_pending(
     embeddings: Embeddings,
     batch_size: int = 32,
     progress: Callable[[str], None] | None = None,
+    on_batch: Callable[[int, int], None] | None = None,
 ) -> int:
     """按主键顺序分批补齐 pending 知识块；重复 upsert 同一主键不会产生重复向量。"""
 
@@ -37,6 +38,8 @@ def vectorize_pending(
         repo.mark_vectorized(database, [(item_id, str(item_id)) for item_id in ids])
         after_id = ids[-1]
         total += len(ids)
+        if on_batch is not None:
+            on_batch(len(ids), total)
         if progress is not None:
             progress(f"向量化：本批 {len(ids)} 条，累计 {total} 条")
     return total

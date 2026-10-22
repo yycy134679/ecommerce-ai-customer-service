@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
@@ -23,6 +24,7 @@ class Settings(BaseSettings):
     llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     history_max_tokens: int = Field(default=2000, gt=0)
     database_url: str = Field(min_length=1)
+    knowledge_dir: Path = Path("knowledge")
     embedding_api_key: SecretStr = Field(min_length=1)
     embedding_base_url: str = Field(
         default="https://api.siliconflow.cn/v1", min_length=1

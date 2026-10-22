@@ -395,6 +395,30 @@ textarea:focus-visible {
   line-height: 1.7;
 }
 
+.kb-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding: 8px 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  transition: color 160ms ease;
+}
+
+.kb-entry span {
+  color: var(--orange);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.kb-entry:hover {
+  color: var(--pine);
+}
+
 .room {
   display: flex;
   flex-direction: column;
@@ -964,8 +988,22 @@ kbd {
   }
 
   .rail-bottom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     padding: 0;
+  }
+
+  .kb-entry {
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid rgba(31, 90, 72, 0.22);
+    white-space: nowrap;
+  }
+
+  .kb-entry span {
+    display: none;
   }
 
   .case-card {

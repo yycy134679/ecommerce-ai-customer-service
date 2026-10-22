@@ -1,0 +1,83 @@
+{
+  "materials": [
+    {
+      "name": "kb-20261022-142114-089b.md",
+      "title": "验收演示：云杉保温杯刻字",
+      "content_type": "manual",
+      "state": "pending",
+      "error": null,
+      "modified_at": "2026-10-22T06:21:14.176306+00:00",
+      "chunk_count": 2,
+      "new_count": 0,
+      "pending_count": 2,
+      "done_count": 0
+    },
+    {
+      "name": "kb-20261022-142030-e830.md",
+      "title": "演示礼品袋规则",
+      "content_type": "manual",
+      "state": "pending",
+      "error": null,
+      "modified_at": "2026-10-22T06:20:30.195051+00:00",
+      "chunk_count": 1,
+      "new_count": 0,
+      "pending_count": 1,
+      "done_count": 0
+    },
+    {
+      "name": "kb-20261022-141955-677e.md",
+      "title": "验收演示：青禾取件点",
+      "content_type": "manual",
+      "state": "pending",
+      "error": null,
+      "modified_at": "2026-10-22T06:19:55.174338+00:00",
+      "chunk_count": 1,
+      "new_count": 0,
+      "pending_count": 1,
+      "done_count": 0
+    },
+    {
+      "name": "商品常见问题.md",
+      "title": "商品常见问题",
+      "content_type": "faq",
+      "state": "indexed",
+      "error": null,
+      "modified_at": "2026-10-21T08:26:43.224831+00:00",
+      "chunk_count": 12,
+      "new_count": 0,
+      "pending_count": 0,
+      "done_count": 12
+    },
+    {
+      "name": "售后手册.md",
+      "title": "售后手册",
+      "content_type": "manual",
+      "state": "indexed",
+      "error": null,
+      "modified_at": "2026-10-21T08:26:43.224777+00:00",
+      "chunk_count": 5,
+      "new_count": 0,
+      "pending_count": 0,
+      "done_count": 5
+    },
+    {
+      "name": "退货政策.md",
+      "title": "退货政策",
+      "content_type": "policy",
+      "state": "indexed",
+      "error": null,
+      "modified_at": "2026-10-21T08:26:43.224702+00:00",
+      "chunk_count": 8,
+      "new_count": 0,
+      "pending_count": 0,
+      "done_count": 8
+    }
+  ],
+  "stats": {
+    "total": 42,
+    "pending": 4,
+    "done": 38,
+    "materials": 6,
+    "errors": 0
+  }
+}

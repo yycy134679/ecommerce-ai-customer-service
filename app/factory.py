@@ -2,10 +2,14 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
+from .api.kb_routes import router as kb_router
 from .config import Settings, load_settings
 from .db.database import Database
+from .knowledge.materials import MaterialStore
 from .knowledge.retrieval import KnowledgeBase
+from .knowledge.vectorization import VectorizationTasks
 from .knowledge.vector_store import MilvusVectorStore
 from .model import build_chat_model, build_embedding_model
 from .routes import router
@@ -28,6 +32,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.chat_model = build_chat_model(settings)
     app.state.database = Database(settings.database_url)
+    app.state.material_store = MaterialStore(settings.knowledge_dir, app.state.database)
+    app.state.vector_tasks = VectorizationTasks(batch_size=32)
     app.state.embeddings = build_embedding_model(settings)
     app.state.vector_store = MilvusVectorStore(
         settings.milvus_uri, settings.milvus_collection
@@ -41,10 +47,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.tool_registry = build_registry(app.state.database)
     app.include_router(router)
+    app.include_router(kb_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/kb", include_in_schema=False)
+    def knowledge_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "kb.html", media_type="text/html")
 
     app.frontend("/", directory=WEB_DIR)
 

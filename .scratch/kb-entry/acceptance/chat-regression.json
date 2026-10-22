@@ -1,0 +1,2288 @@
+[
+  {
+    "query": "订单 1001 的物流到哪了",
+    "events": [
+      [
+        "session",
+        {
+          "session_id": "f8d46054527c45d38032428ba29f32f8"
+        }
+      ],
+      [
+        "tool_start",
+        {
+          "id": "call_00_ET_AypUyzZYV1ogy9I7b24L9074",
+          "name": "query_logistics",
+          "label": "查物流",
+          "args": {
+            "order_id": "1001"
+          }
+        }
+      ],
+      [
+        "tool_end",
+        {
+          "id": "call_00_ET_AypUyzZYV1ogy9I7b24L9074",
+          "name": "query_logistics",
+          "ok": true,
+          "attempts": 1
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "您的"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "订单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "100"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "1"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "目前"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "由"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "京东"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "物流"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "承运"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "运"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "号"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "是"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "京东"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "445"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "079"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "232"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "182"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "物流"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "状态"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "为"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "“"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "运输"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "中"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "”，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "最新"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "位置"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "在"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "成都市"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "（"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "10"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "18"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "03"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": ":"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "00"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "正在"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "派"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "送"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "）。\n\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "物流"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "轨迹"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "：\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "10"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "18"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "03"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": ":"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "00"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "成都市"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "运输"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "中"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "正在"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "派"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "送"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "10"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "17"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "13"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": ":"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "00"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "成都"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "分"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "拨"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "中心"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "到达"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "分"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "拨"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "中心"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "10"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "16"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "21"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": ":"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "00"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "杭州"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "转运"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "中心"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "快"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "件"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "已"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "发出"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "\n\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "预计"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "送达"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "时间为"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "202"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "6"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "10"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "19"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "请"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "留意"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "快递"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "员"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "联系"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。"
+        }
+      ],
+      [
+        "done",
+        {}
+      ]
+    ]
+  },
+  {
+    "query": "退货政策是什么",
+    "events": [
+      [
+        "session",
+        {
+          "session_id": "aa6d56bf06324c5da060bc9fe63ff6fc"
+        }
+      ],
+      [
+        "tool_start",
+        {
+          "id": "call_00_jF6UUElrIsrGu9qqw2Ok3457",
+          "name": "query_faq",
+          "label": "查常见问题",
+          "args": {
+            "keyword": "退货政策"
+          }
+        }
+      ],
+      [
+        "tool_end",
+        {
+          "id": "call_00_jF6UUElrIsrGu9qqw2Ok3457",
+          "name": "query_faq",
+          "ok": true,
+          "attempts": 1
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "本"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "店"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "政策"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "如下"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "：\n\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "签"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "收"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "后"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " **"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "7"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "天内"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "**"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "不影响"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "二次"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "销售"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "即可"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "申请"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " **"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "不支持"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "**"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "无"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "理由"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "的商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "包括"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "贴身"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "衣物"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "、"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "定制"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "、"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "已"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "拆"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "封"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "的"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "食品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "以及"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "个人"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "护理"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "用品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "虚拟"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "、"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "定制"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "和"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "已"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "拆"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "封"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "的"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "食品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "按"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "页"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "说明"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "执行"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "如果"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "本身"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "存在"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "质量问题"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "则"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "按"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "售后"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "流程"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "处理"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "不"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "适用"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "上述"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "无"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "理由"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "限制"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。\n\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "如需"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "申请"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "请"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "提供"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "订单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "号"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "我可以"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "帮"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "您"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "进一步"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "查询"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。"
+        }
+      ],
+      [
+        "done",
+        {}
+      ]
+    ]
+  },
+  {
+    "query": "我要转人工，订单 1001 的退款一直没处理",
+    "events": [
+      [
+        "session",
+        {
+          "session_id": "753dfa3488244b5fa7700fd946fe8778"
+        }
+      ],
+      [
+        "tool_start",
+        {
+          "id": "call_00_ZXtDuSqp8K0VyRyXtvyW5044",
+          "name": "query_order",
+          "label": "查订单",
+          "args": {
+            "order_id": "1001"
+          }
+        }
+      ],
+      [
+        "tool_start",
+        {
+          "id": "call_01_TjXUjPmplVZIKIkNN3R68917",
+          "name": "create_ticket",
+          "label": "建工单",
+          "args": {
+            "description": "顾客要求转人工，反映订单 1001 的退款一直未处理，希望人工核实退款进度并尽快处理。",
+            "ticket_type": "退货退款"
+          }
+        }
+      ],
+      [
+        "tool_end",
+        {
+          "id": "call_00_ZXtDuSqp8K0VyRyXtvyW5044",
+          "name": "query_order",
+          "ok": true,
+          "attempts": 1
+        }
+      ],
+      [
+        "tool_end",
+        {
+          "id": "call_01_TjXUjPmplVZIKIkNN3R68917",
+          "name": "create_ticket",
+          "ok": true,
+          "attempts": 1
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "已"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "为您"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "转"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "接"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "人工"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "客服"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "工"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "号"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "**"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "TK"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "202"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "610"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "220"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "000"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "01"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "**"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "（"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "类型"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退款"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "状态"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "待"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "处理"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "），"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "人工"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "会"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "核实"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "订单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "100"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "1"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "的"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退款"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "进度"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "并"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "跟进"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "处理"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "请"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "留意"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "后续"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "回复"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。\n\n"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "订单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "信息"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "核对"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "："
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "订单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "100"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "1"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "轻"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "羽"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "冲锋"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "衣"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "（"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "雾"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "灰"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " /"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " L"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "），"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "数量"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "1"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "金额"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "459"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "."
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "00"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "元"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "下单"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "时间"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "202"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "6"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "10"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "-"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "11"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": " "
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "23"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": ":"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "30"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "当前"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "状态"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "为"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "“"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "已"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "发货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "”，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "收货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "城市"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "成都"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "如"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退款"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "涉及"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "退货"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "请"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "先"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "保持"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "商品"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "和"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "包装"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "完整"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "，"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "具体"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "处理"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "结果"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "以"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "人工"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "核实"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "为准"
+        }
+      ],
+      [
+        "token",
+        {
+          "content": "。"
+        }
+      ],
+      [
+        "done",
+        {}
+      ]
+    ]
+  }
+]

@@ -35,6 +35,14 @@ class ChunkDraft:
         return content_hash(self.category, self.questions, self.answer)
 
 
+@dataclass(frozen=True)
+class ParsedDocument:
+    title: str
+    content_type: str
+    body: str
+    drafts: tuple[ChunkDraft, ...]
+
+
 def load_documents(docs_dir: Path) -> list[ChunkDraft]:
     """读取目录下全部 Markdown，按出现顺序去重。"""
 
@@ -56,14 +64,21 @@ def load_documents(docs_dir: Path) -> list[ChunkDraft]:
 
 def parse_document(path: Path) -> list[ChunkDraft]:
     text = path.read_text(encoding="utf-8").lstrip("\ufeff").replace("\r\n", "\n")
-    meta, body = _split_front_matter(text, path)
+    return list(parse_markdown(text, str(path.resolve())).drafts)
+
+
+def parse_markdown(text: str, source: str) -> ParsedDocument:
+    """从字符串解析一份知识文档；source 只用于稳定身份和报错名称。"""
+
+    text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    meta, body = _split_front_matter(text, source)
     title = meta.get("title", "").strip()
     content_type = meta.get("content_type", "").strip().lower()
     if not title:
-        raise DocumentError(f"{path.name} 的 front matter 缺少 title")
+        raise DocumentError(f"{_source_name(source)} 的 front matter 缺少 title")
     if content_type not in SUPPORTED_CONTENT_TYPES:
         raise DocumentError(
-            f"{path.name} 的 content_type 必须是 "
+            f"{_source_name(source)} 的 content_type 必须是 "
             f"{'、'.join(sorted(SUPPORTED_CONTENT_TYPES))}"
         )
 
@@ -91,7 +106,7 @@ def parse_document(path: Path) -> list[ChunkDraft]:
                 section_path=section_path,
                 content_type=content_type,
                 is_key_clause=key_clause,
-                document_key=str(path.resolve()),
+                document_key=source,
             )
             if draft.content_hash in seen:
                 continue
@@ -116,15 +131,24 @@ def parse_document(path: Path) -> list[ChunkDraft]:
         stack.append((level, heading, marked))
 
     flush()
-    return [draft for draft in drafts if draft.answer.strip()]
+    return ParsedDocument(
+        title=title,
+        content_type=content_type,
+        body=body,
+        drafts=tuple(draft for draft in drafts if draft.answer.strip()),
+    )
 
 
-def _split_front_matter(text: str, path: Path) -> tuple[dict[str, str], str]:
+def _source_name(source: str) -> str:
+    return Path(source).name or source
+
+
+def _split_front_matter(text: str, source: str) -> tuple[dict[str, str], str]:
     if not text.startswith("---\n"):
-        raise DocumentError(f"{path.name} 开头缺少 front matter")
+        raise DocumentError(f"{_source_name(source)} 开头缺少 front matter")
     end = text.find("\n---", 4)
     if end == -1:
-        raise DocumentError(f"{path.name} 的 front matter 没有结束标记")
+        raise DocumentError(f"{_source_name(source)} 的 front matter 没有结束标记")
     header = text[4:end]
     body = text[end + 4 :].lstrip("\n")
     meta: dict[str, str] = {}
@@ -133,7 +157,9 @@ def _split_front_matter(text: str, path: Path) -> tuple[dict[str, str], str]:
             continue
         key, separator, value = line.partition(":")
         if not separator:
-            raise DocumentError(f"{path.name} 的 front matter 行格式不对：{line}")
+            raise DocumentError(
+                f"{_source_name(source)} 的 front matter 行格式不对：{line}"
+            )
         meta[key.strip().lower()] = value.strip().strip('"\'')
     return meta, body
 
