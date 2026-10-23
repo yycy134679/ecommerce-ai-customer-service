@@ -193,7 +193,7 @@
               <div>
                 <p class="eyebrow">Retrieval test</p>
                 <h2>检索自测</h2>
-                <p>输入顾客可能说的话，看当前向量库会排出什么。低分项只用于排查，不供客服使用。</p>
+                <p>输入顾客可能说的话，查看检索排名、章节和原文。低分项只用于排查，不供客服使用。</p>
               </div>
               <span class="threshold-chip" id="threshold-chip">阈值读取中</span>
             </div>
@@ -203,6 +203,11 @@
               <button class="primary-button" type="submit">开始检索</button>
             </form>
             <p class="form-status" id="search-status" role="status"></p>
+            <section class="search-diagnostics" id="search-diagnostics" aria-label="本次检索依据" hidden>
+              <h3>本次检索依据</h3>
+              <dl id="search-query-plan"></dl>
+              <p id="search-filter-rule"></p>
+            </section>
             <div class="search-results" id="search-results"></div>
           </section>
         </section>

@@ -111,7 +111,7 @@ def test_ticket_number_uses_max_after_gap(make_app):
     assert second["ticket_no"].endswith("000002")
 
 
-def test_seed_is_idempotent_and_knowledge_docs_avoid_postage_synonym(make_app):
+def test_seed_is_idempotent_with_replaced_knowledge_docs(make_app):
     app = make_app(FakeChatModel())
     first = seed(app.state.database)
     second = seed(app.state.database)
@@ -121,9 +121,7 @@ def test_seed_is_idempotent_and_knowledge_docs_avoid_postage_synonym(make_app):
     assert "faq" not in first
     assert "faq" not in inspect(app.state.database.engine).get_table_names()
     drafts = load_documents(Path("knowledge"))
-    for row in drafts:
-        for value in (row.questions, row.answer, row.category):
-            assert "邮费" not in value
+    assert any("MH-LP100" in row.section_path for row in drafts)
     assert any("退货政策" in row.questions for row in drafts)
 
 

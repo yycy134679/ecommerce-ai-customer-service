@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MewHelp · RAG 四策略评估报告</title>
+<link rel="stylesheet" href="/rag-eval.css?v=8"><script defer src="/rag-eval.js?v=8"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">MewHelp</a>
+  <span class="crumb">RAG 四策略评估</span>
+  <nav><a href="/">客服对话</a><a href="/kb">知识库</a><a href="/rag-eval" aria-current="page">评估报告</a></nav>
+</header>
+
+<main class="sheet">
+  <section class="runbar" aria-label="运行控制">
+    <div class="runbar-main">
+      <label class="field">运行记录<select id="history"><option value="">尚无运行</option></select></label>
+      <label class="field">题目分桶<select id="bucket"><option value="">全部分桶</option><option value="A_policy">政策类</option><option value="B_model">型号类</option><option value="C_colloquial">口语类</option><option value="E_multi">跨文档类</option><option value="D_absent">库外题</option></select></label>
+      <div class="run-actions">
+        <button id="start" class="primary">运行全部</button>
+        <button id="resume" disabled>继续未完成</button>
+        <button id="stop" disabled>停止</button>
+      </div>
+    </div>
+    <div class="runbar-status">
+      <strong id="progress">尚未运行</strong>
+      <progress id="bar" max="1200" value="0"></progress>
+      <span id="run-meta">选择范围后开始，或查看历史结果。</span>
+      <span id="exports" hidden><a id="json-export">JSON 明细</a><a id="md-export">Markdown 报告</a></span>
+      <details class="config"><summary>运行配置</summary><pre id="config">尚无运行配置</pre></details>
+    </div>
+    <p id="notice" role="status" aria-live="polite">运行评估会调用真实模型并产生费用，开始前会确认题目数。</p>
+  </section>
+
+  <section class="cards stats" id="stats" aria-label="评估概况"></section>
+  <section class="cards conclusions" id="conclusions" aria-label="结论"></section>
+
+  <section class="panel" aria-labelledby="retrieval-title">
+    <div class="panel-head">
+      <h2 id="retrieval-title">检索质量（确定性）<span class="pill">不依赖大模型 · 可复现</span></h2>
+      <span class="panel-stat" id="retrieval-stat"></span>
+    </div>
+    <p class="panel-note">MRR 看排得够不够靠前，Recall@5 看这道题要的证据在前五条里凑齐了几成，证据覆盖看召回十条里标准要点的原文出现了几个。三项都由章节标注和原文算出，重跑分数不漂。应拒答题不参与检索指标，只记录候选数量；原分桶保留，可答的原库外题按修正标注计分。</p>
+    <div class="metric-switch" role="tablist" aria-label="检索指标">
+      <button role="tab" data-metric="mrr" aria-selected="true">MRR</button>
+      <button role="tab" data-metric="recall5" aria-selected="false">Recall@5</button>
+      <button role="tab" data-metric="evidence" aria-selected="false">证据覆盖</button>
+    </div>
+    <div class="legend" id="retrieval-legend"></div>
+    <div class="chart" id="retrieval-chart" aria-live="polite"></div>
+    <div class="readout"><b>读图</b><span id="retrieval-readout"></span></div>
+  </section>
+
+  <details class="all-issues panel"><summary id="issues-title">标注冲突与知识依据</summary><p id="issues-note" class="panel-note"></p><div id="issues-list"></div></details>
+</main>
+
+<dialog id="confirm"><form method="dialog"><h2>开始真实评估？</h2><p id="confirm-text"></p><p>查询改写、嵌入和重排会产生服务商费用。指标计算不调用大模型，并发执行，可随时停止并保留结果。</p><div class="dialog-actions"><button value="cancel">取消</button><button value="start" class="primary">开始评估</button></div></form></dialog>
+</body>
+</html>

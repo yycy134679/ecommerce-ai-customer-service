@@ -38,3 +38,13 @@ def test_milvus_existing_collection_is_not_recreated():
 
     assert store.ensure_collection() is False
     assert client.created is None
+
+
+def test_dense_search_specifies_field_in_multi_vector_collection():
+    class Client:
+        def search(self, *args, **kwargs):
+            assert kwargs["anns_field"] == "vector"
+            return [[{"id": 1, "distance": .8}]]
+    store = MilvusVectorStore("http://localhost:19530", "knowledge", hybrid=True)
+    store._client = Client()
+    assert store.search([1.0, 0.0], 10) == [(1, .8)]

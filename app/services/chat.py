@@ -18,6 +18,7 @@ from langchain_core.messages import (
 from ..config import Settings
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
+from ..knowledge.answering import EvidenceAnswer, REFUSAL, record_low_confidence
 from ..prompts import chat_prompt
 from ..repositories.conversations import ensure_conversation
 from ..repositories.messages import (
@@ -92,6 +93,25 @@ def _stored_calls(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _is_clarifying_question(text: str) -> bool:
+    """缺少订单号、型号等信息时，允许模型先追问，不把追问当成知识回答。"""
+
+    value = text.strip()
+    if not value or len(value) > 160:
+        return False
+    # 追问只能索取信息，不能夹带天数、金额、政策等未核实事实。
+    factual = ("到账", "退款", "退货", "换货", "运费", "包邮", "天", "小时", "元",
+               "保修", "发票", "承诺", "保证", "库存", "发货", "物流", "签收",
+               "地址", "政策", "工作日")
+    if any(marker in value for marker in factual) or any(char.isdigit() for char in value):
+        return False
+    requests = ("请提供", "请告诉", "方便告诉", "请补充")
+    asks = ("请问", "哪款", "哪个订单", "什么型号")
+    return any(marker in value for marker in requests) or (
+        any(mark in value for mark in "？?") and any(marker in value for marker in asks)
+    )
+
+
 def _tool_context(
     calls: list[dict[str, Any]], outcomes: list[Any], registry: ToolRegistry
 ) -> str:
@@ -119,9 +139,12 @@ async def stream_turn(
     message: str,
     history: list[BaseMessage] | None = None,
     knowledge: KnowledgeBase | None = None,
+    turn_trace: dict | None = None,
 ) -> AsyncIterator[ChatEvent]:
     """一轮对话：模型选工具，执行，回灌，最终回答流式产出。"""
 
+    trace = turn_trace if turn_trace is not None else {}
+    trace.update(sources=[], decision="answered", reason="")
     await asyncio.to_thread(ensure_conversation, database, session_id)
     yield ChatEvent("session", {"session_id": session_id})
 
@@ -137,6 +160,7 @@ async def stream_turn(
     )
     messages = prompt_value.to_messages()
 
+    guard = getattr(knowledge, "guard", None)
     first_bound = model.bind_tools(registry.tools)
     first_text_parts: list[str] = []
     accumulated: Any = None
@@ -144,13 +168,31 @@ async def stream_turn(
         text = chunk.text
         if text:
             first_text_parts.append(text)
-            yield ChatEvent("token", {"content": text})
+            if guard is None:
+                yield ChatEvent("token", {"content": text})
         accumulated = chunk if accumulated is None else accumulated + chunk
 
     first_text = "".join(first_text_parts)
     calls = _tool_calls(accumulated)
+    if guard is not None:
+        for call in calls:
+            if call["name"] == "query_faq":
+                call["args"]["keyword"] = message
 
     if not calls:
+        if guard is not None:
+            # 寒暄无需知识；其余无工具回答不能绕过证据检查。
+            if message.strip(" ！!。~～") in {"你好", "您好", "谢谢", "再见", "嗨"}:
+                first_text = "你好，我可以帮你查询订单、物流和售后问题。"
+            elif _is_clarifying_question(first_text):
+                trace["decision"] = "clarification"
+                first_text = "请提供订单号或商品型号，我才能继续判断。"
+            else:
+                first_text = REFUSAL
+                trace.update(decision="refused", reason="本轮没有查询到工具或知识证据")
+                await asyncio.to_thread(record_low_confidence, database, message, session_id,
+                                        "chat_no_evidence", "本轮没有查询到工具或知识证据")
+            yield ChatEvent("token", {"content": first_text})
         await asyncio.to_thread(
             append_messages,
             database,
@@ -183,6 +225,7 @@ async def stream_turn(
         calls,
         context,
         timeout=settings.tool_timeout_seconds,
+        knowledge_timeout=settings.retrieval_timeout_seconds if guard else None,
         max_retries=settings.tool_max_retries,
     ):
         outcomes_by_id[outcome.call_id] = outcome
@@ -196,6 +239,9 @@ async def stream_turn(
             },
         )
     outcomes = [outcomes_by_id[call["id"]] for call in calls]
+    trace["tools"] = [{"name": o.name, "ok": o.ok, "error": o.error} for o in outcomes]
+    if any(not o.ok for o in outcomes):
+        trace["error"] = "工具调用失败：" + "；".join(str(o.error) for o in outcomes if not o.ok)
 
     context_message = SystemMessage(
         content=_tool_context(calls, outcomes, registry)
@@ -203,17 +249,61 @@ async def stream_turn(
     second_messages = messages[:-1] + [context_message] + [messages[-1]]
     # 第二次不交出工具：部分 OpenAI 兼容上游不识别 tool_choice="none"，
     # 会把工具调用写成正文标记。不绑定工具才能保证只收敛一次。
-    final_parts: list[str] = []
-    async for chunk in model.astream(second_messages):
-        text = chunk.text
-        if text:
-            final_parts.append(text)
-            yield ChatEvent("token", {"content": text})
-
-    final_text = "".join(final_parts)
+    if guard is not None:
+        sources = []
+        seen_ids = set()
+        faq_outcomes = [o for o in outcomes if o.name == "query_faq"]
+        for outcome in faq_outcomes:
+            for item in outcome.data if outcome.ok and isinstance(outcome.data, list) else []:
+                if "id" in item and item["id"] not in seen_ids:
+                    seen_ids.add(item["id"])
+                    sources.append({**item, "citation": len(sources) + 1,
+                                    "url": f"/knowledge/chunks/{item['id']}/view"})
+        trace["sources"] = sources
+        business = [(c, o) for c, o in zip(calls, outcomes) if o.name != "query_faq" and o.ok]
+        business_context = _tool_context([c for c, _ in business], [o for _, o in business], registry) if business else ""
+        entry_point = "chat_generation"
+        if faq_outcomes and not sources:
+            entry_point = "chat_retrieval"
+            failures = [o.error for o in faq_outcomes if not o.ok]
+            reason = "知识检索失败：" + str(failures[0]) if failures else "未召回达到置信度下限的知识块"
+            result = EvidenceAnswer(sufficient=False, reason=reason, answer="")
+        elif not sources and not business:
+            result = EvidenceAnswer(sufficient=False, reason="本轮工具没有返回有效证据", answer="")
+        else:
+            try:
+                result = await guard.answer(message, sources, business_context)
+            except Exception:
+                trace["error"] = "生成阶段证据充分性检查失败"
+                result = EvidenceAnswer(sufficient=False, reason="生成阶段证据充分性检查失败", answer="")
+        trace.update(decision="answered" if result.sufficient else "refused", reason=result.reason)
+        if not result.sufficient:
+            await asyncio.to_thread(record_low_confidence, database, message, session_id,
+                                    entry_point, result.reason)
+            final_text = REFUSAL
+        else:
+            final_text = result.answer
+            if sources:
+                yield ChatEvent("sources", {"sources": sources})
+        tickets = [o.data["ticket_no"] for o in outcomes
+                   if o.name == "create_ticket" and o.ok and isinstance(o.data, dict) and o.data.get("ticket_no")]
+        for ticket in tickets:
+            if ticket not in final_text:
+                if not result.sufficient:
+                    final_text = "知识库没有足够依据回答这个问题，我无法确认。"
+                final_text += f"\n已创建人工工单：{ticket}，等待人工客服跟进。"
+        yield ChatEvent("token", {"content": final_text})
+    else:
+        final_parts: list[str] = []
+        async for chunk in model.astream(second_messages):
+            text = chunk.text
+            if text:
+                final_parts.append(text)
+                yield ChatEvent("token", {"content": text})
+        final_text = "".join(final_parts)
     rows_to_write = [
         NewMessage("user", message),
-        NewMessage("assistant", first_text, tool_calls=_stored_calls(calls)),
+        NewMessage("assistant", "" if guard else first_text, tool_calls=_stored_calls(calls)),
     ]
     rows_to_write.extend(
         NewMessage(

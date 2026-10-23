@@ -81,3 +81,26 @@ async def extract(
         raise HTTPException(
             status_code=502, detail="模型服务暂时不可用，请稍后重试"
         ) from None
+
+
+@router.get("/knowledge/chunks/{chunk_id}")
+def source_chunk(chunk_id: int, database: Database = Depends(get_database_dep)):
+    from ..repositories.knowledge import get_chunk
+    row = get_chunk(database, chunk_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="来源知识块已更新或不存在")
+    return {"id": row.id, "question": row.questions, "answer": row.answer,
+            "section_path": row.section_path, "category": row.category}
+
+
+@router.get("/knowledge/chunks/{chunk_id}/view", include_in_schema=False)
+def source_chunk_view(chunk_id: int, database: Database = Depends(get_database_dep)):
+    from html import escape
+    from fastapi.responses import HTMLResponse
+    source = source_chunk(chunk_id, database)
+    path = escape(source["section_path"] or source["category"])
+    answer = escape(source["answer"])
+    return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>来源知识块</title>
+<style>body{{max-width:760px;margin:48px auto;padding:0 24px;color:#17251f;font:17px/1.8 sans-serif}}pre{{white-space:pre-wrap;font:inherit}}a{{color:#1f5a48}}</style>
+<a href="/">返回客服</a><h1>来源知识块 #{chunk_id}</h1><p>{path}</p><pre>{answer}</pre></html>""")

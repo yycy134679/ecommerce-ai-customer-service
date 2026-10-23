@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> None:
 
     settings = load_settings()
     database = Database(settings.database_url)
-    store = MilvusVectorStore(settings.milvus_uri, settings.milvus_collection)
+    store = MilvusVectorStore(settings.milvus_uri, settings.milvus_collection, hybrid=True)
     report = build_knowledge(
         database=database,
         docs_dir=args.docs,

@@ -1,0 +1,829 @@
+{
+  "created_at": "2026-10-23T05:43:23.475249+00:00",
+  "rerank_model": "BAAI/bge-reranker-v2-m3",
+  "answer_model": "command-code/deepseek/deepseek-v4.1-flash-fast",
+  "collection": "knowledge_pet_20261023_033955_281564",
+  "mode": "串行，每题一次，不额外预热，包含网络和服务端等待，不含查询理解/嵌入/召回",
+  "answer_status": "completed",
+  "results": [
+    {
+      "id": "A1",
+      "query": "退货政策是什么样的",
+      "status": "completed",
+      "retrieval_seconds": 3.3585338340053568,
+      "rerank_calls": [
+        {
+          "seconds": 0.8337920830090297,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 57,
+          "score": 0.9818111062049866,
+          "eligible": true,
+          "question": "退货政策是什么",
+          "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 退货政策是什么",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 86,
+          "score": 0.2619421184062958,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 87,
+          "score": 0.1882520318031311,
+          "eligible": true,
+          "question": "退款时效",
+          "answer": "退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 退款时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3
+        },
+        {
+          "rank": 4,
+          "id": 59,
+          "score": 0.15557464957237244,
+          "eligible": true,
+          "question": "换货流程怎么走",
+          "answer": "收到商品 7 天内可申请换货,联系客服登记后将商品寄回,平台核验无误后补发新品。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 换货流程怎么走",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 4
+        },
+        {
+          "rank": 5,
+          "id": 88,
+          "score": 0.1406412124633789,
+          "eligible": true,
+          "question": "换货条件",
+          "answer": "收到商品 7 天内,商品完好且配件齐全的,可申请一次同款换货;不同型号或颜色需先退货再重新下单。",
+          "category": "退货退款政策 > 换货政策",
+          "section_path": "退货退款政策 > 换货政策 > 换货条件",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 5
+        },
+        {
+          "rank": 6,
+          "id": 93,
+          "score": 0.12711460888385773,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 6
+        }
+      ],
+      "answer_seconds": 3.190627374991891,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中包含与\"退货政策\"直接对应的FAQ与政策条款，覆盖无理由退货时限、商品状态要求、例外商品及退款时效说明，足以完整回答。",
+      "answer": "我们的退货政策大致如下：\n\n1. 无理由退货：自签收之日起 7 天内，商品完好、不影响二次销售的，支持无理由退货 [1][2]。\n2. 例外商品：定制类、生鲜类商品除外；此外，已拆封的猫砂等消耗品以及标注「不支持无理由退货」的商品，非质量问题不支持退货 [2][6]。\n3. 退款：退货商品经平台核验通过后，退款原路退回，具体到账时效以平台售后规则为准，实际到账时间取决于支付渠道 [3]。\n4. 若您是想换货：收到商品 7 天内、商品完好且配件齐全的，可申请一次同款换货；不同型号或颜色需先退货再重新下单 [5]。\n\n最终请以平台售后规则为准，如有具体订单问题可以告诉我，我帮您确认。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 3.1728393750090618,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1515,
+            "completion_tokens": 308,
+            "total_tokens": 1823,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 91
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "query": "怎么申请退款",
+      "status": "completed",
+      "retrieval_seconds": 3.2674302499945043,
+      "rerank_calls": [
+        {
+          "seconds": 0.8823382499977015,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 58,
+          "score": 0.9868136644363403,
+          "eligible": true,
+          "question": "如何申请退款",
+          "answer": "在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 如何申请退款",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 69,
+          "score": 0.258975088596344,
+          "eligible": true,
+          "question": "价格保护怎么申请",
+          "answer": "自营商品支持下单后 7 天内价保,期间若同款降价可在「我的订单」-「申请价保」提交,差价将退回原支付渠道。价保的 7 天**自下单时间起算**,不是从签收之日起算;签收之日起 7 天内的那条是无理由退货,两者起算点不同、别混用。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 价格保护怎么申请",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 59,
+          "score": 0.10086990892887115,
+          "eligible": true,
+          "question": "换货流程怎么走",
+          "answer": "收到商品 7 天内可申请换货,联系客服登记后将商品寄回,平台核验无误后补发新品。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 换货流程怎么走",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3
+        }
+      ],
+      "answer_seconds": 2.1963895419903565,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中有与「怎么申请退款」对应的标准问法「如何申请退款」，可直接给出申请路径与处理方式，核心事实完整。",
+      "answer": "在「我的订单」里找到对应订单，点击「申请退款」，按页面提示提交即可；审核通过后会原路退回。[1]",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 2.190736624994315,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1136,
+            "completion_tokens": 144,
+            "total_tokens": 1280,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 26
+        }
+      ]
+    },
+    {
+      "id": "A4",
+      "query": "现货商品下单后多久发货",
+      "status": "completed",
+      "retrieval_seconds": 3.170298290991923,
+      "rerank_calls": [
+        {
+          "seconds": 0.8696601249976084,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 60,
+          "score": 0.9929357171058655,
+          "eligible": true,
+          "question": "发货时效多久",
+          "answer": "现货商品付款后 48 小时内发货,预售商品以商品详情页标注的发货时间为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发货时效多久",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 68,
+          "score": 0.7326844334602356,
+          "eligible": true,
+          "question": "商品缺货多久补货",
+          "answer": "现货售罄的商品通常 3 至 7 天内补货,可在商品页点击「到货通知」,补货后系统会推送提醒。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 商品缺货多久补货",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 94,
+          "score": 0.1931694597005844,
+          "eligible": true,
+          "question": "预售与定金",
+          "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 预售与定金",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3
+        },
+        {
+          "rank": 4,
+          "id": 87,
+          "score": 0.1446203738451004,
+          "eligible": true,
+          "question": "退款时效",
+          "answer": "退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 退款时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 4
+        },
+        {
+          "rank": 5,
+          "id": 86,
+          "score": 0.11061349511146545,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 5
+        },
+        {
+          "rank": 6,
+          "id": 53,
+          "score": 0.09970419108867645,
+          "eligible": true,
+          "question": "运费与包邮",
+          "answer": "单笔实付满 99 元包邮,未满收取 6 元基础运费。\n偏远地区(新疆、西藏、内蒙古部分区域)加收 12 元附加运费,该附加运费不参与包邮,\n需单独支付。偏远地区的配送时效在正常时效基础上顺延 2 至 4 天。\n港澳台及海外暂不支持配送,下单前请确认收货地址在可配送范围内。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 运费与包邮",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 6
+        }
+      ],
+      "answer_seconds": 2.3444930839905282,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中有直接对应问题「发货时效多久」的条目，明确说明现货商品付款后的发货时效；问题问的是现货商品下单后的发货时间，属于同一事实，证据可覆盖核心问题。",
+      "answer": "现货商品在付款后 48 小时内发货；预售商品则以商品详情页标注的发货时间为准。[1]",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 2.3384142499999143,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1580,
+            "completion_tokens": 166,
+            "total_tokens": 1746,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 84
+        }
+      ]
+    },
+    {
+      "id": "B1",
+      "query": "MH-LP100 的废砂盒多久倒一次",
+      "status": "completed",
+      "retrieval_seconds": 3.64769820899528,
+      "rerank_calls": [
+        {
+          "seconds": 0.8263614169991342,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 73,
+          "score": 0.9928891658782959,
+          "eligible": true,
+          "question": "智能猫砂盆 Pro(型号 MH-LP100)",
+          "answer": "- 型号:MH-LP100\n- 适用猫咪体重:1.5kg 至 8kg\n- 猫砂容量:9L,废砂盒容量约 7 天(单猫)\n- 核心功能:自动感应清理、活性炭除臭、App 远程监控与健康记录\n- 供电:220V 市电,断电后配置自动保存\n- 清理提示:废砂盒满时 App 推送提醒,建议每 5 至 7 天倾倒一次(单猫);两只猫建议每 3 至 4 天倾倒一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Pro(型号 MH-LP100)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 75,
+          "score": 0.8044428825378418,
+          "eligible": true,
+          "question": "智能猫砂盆 Max(型号 MH-LP200)",
+          "answer": "- 型号:MH-LP200\n- 适用猫咪体重:2kg 至 12kg,适合大型猫与多猫家庭\n- 猫砂容量:12L,废砂盒容量约 10 天(单猫)\n- 核心功能:超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案\n- 供电:220V 市电\n- 清理提示:废砂盒满时 App 推送提醒,多猫家庭建议每 3 至 5 天倾倒一次废砂盒",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Max(型号 MH-LP200)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 74,
+          "score": 0.7176204919815063,
+          "eligible": true,
+          "question": "智能猫砂盆 Lite(型号 MH-LP50)",
+          "answer": "- 型号:MH-LP50\n- 适用猫咪体重:1.5kg 至 6kg\n- 猫砂容量:6L,废砂盒容量约 5 天(单猫)\n- 核心功能:自动感应清理、物理除臭盖板;不含 App 联网功能\n- 清理提示:无 App 联网,不支持满溢推送提醒,建议每 4 至 5 天倾倒一次废砂盒\n- 与 Pro 差异:Lite 无 App 远程监控与健康记录,价格更低,适合单猫家庭",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Lite(型号 MH-LP50)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3
+        }
+      ],
+      "answer_seconds": 3.9198902920034016,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中有 MH-LP100 的规格与清理提示，明确给出单猫和多猫家庭的倾倒建议，足以回答。",
+      "answer": "MH-LP100 的废砂盒容量约为 7 天（单猫）[1]。清理建议为：单猫家庭每 5 至 7 天倾倒一次；两只猫建议每 3 至 4 天倾倒一次 [1]。废砂盒满时 App 会推送提醒 [1]。实际倾倒频率也会因猫咪数量、饮食和排泄量而有所不同，可结合 App 提醒来安排。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 3.915789874998154,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1421,
+            "completion_tokens": 217,
+            "total_tokens": 1638,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 103
+        }
+      ]
+    },
+    {
+      "id": "B5",
+      "query": "自动饮水机 MH-W20 的滤芯多久换一次",
+      "status": "completed",
+      "retrieval_seconds": 2.9703267919976497,
+      "rerank_calls": [
+        {
+          "seconds": 0.787853667003219,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 76,
+          "score": 0.998150110244751,
+          "eligible": true,
+          "question": "自动饮水机(型号 MH-W20)",
+          "answer": "- 型号:MH-W20\n- 水箱容量:2L\n- 过滤:三重过滤棉,建议每 2 周更换一次滤芯\n- 核心功能:静音水泵、缺水断电保护、水位窗口\n- 清洗:水泵可拆卸,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机(型号 MH-W20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 77,
+          "score": 0.732027530670166,
+          "eligible": true,
+          "question": "自动饮水机 Plus(型号 MH-W40)",
+          "answer": "- 型号:MH-W40\n- 水箱容量:4L\n- 过滤:五重过滤棉 + 椰壳活性炭,建议每 3 周更换一次滤芯\n- 核心功能:UV 紫外杀菌、静音变频水泵、缺水断电保护\n- 清洗:整机可拆分水洗,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Plus(型号 MH-W40)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 78,
+          "score": 0.6793593168258667,
+          "eligible": true,
+          "question": "自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "answer": "- 型号:MH-W60\n- 水箱容量:6L,304 不锈钢表面盘\n- 过滤:双滤芯并联,建议每 4 周更换一次滤芯\n- 核心功能:双泵冗余、无线水位提醒推送 App、缺水断电保护\n- 清洗:不锈钢面盘可高温消毒,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3
+        },
+        {
+          "rank": 4,
+          "id": 56,
+          "score": 0.10406193882226944,
+          "eligible": true,
+          "question": "积分怎么用",
+          "answer": "积分在结算页勾选使用,100 积分抵 1 元现金,单笔最多抵 30 元。\n积分可直接抵扣运费,未满包邮门槛的 6 元运费可用 600 积分抵掉,抵满即视为包邮。\n积分也可在会员中心兑换实物:800 积分兑猫零食小样一份,1500 积分兑自动饮水机滤芯 3 片,\n2000 积分兑上门更换一次滤芯的服务。积分有效期 24 个月,过期自动清零。",
+          "category": "会员权益",
+          "section_path": "会员权益 > 积分怎么用",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 4
+        }
+      ],
+      "answer_seconds": 3.782251750002615,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中排名第1的条目正是 MH-W20 自动饮水机的规格手册，明确给出滤芯更换周期，可直接回答。",
+      "answer": "MH-W20 采用三重过滤棉，建议每 2 周更换一次滤芯 [1]。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 3.7771001669898396,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1448,
+            "completion_tokens": 145,
+            "total_tokens": 1593,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 110
+        }
+      ]
+    },
+    {
+      "id": "B14",
+      "query": "MH-FD30 喂食器能远程投喂吗,粮桶多大",
+      "status": "completed",
+      "retrieval_seconds": 4.388487125004758,
+      "rerank_calls": [
+        {
+          "seconds": 1.2854587079928024,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 83,
+          "score": 0.9960314631462097,
+          "eligible": true,
+          "question": "自动喂食器 摄像头版(型号 MH-FD30)",
+          "answer": "- 型号:MH-FD30\n- 粮桶容量:6L\n- 核心功能:1080P 摄像头、双向语音、App 远程手动投喂与定时投喂\n- 供电:市电供电 + 内置应急电池\n- 断电应对:市电断开时自动切换到内置应急电池,可维持定时投喂约 48 小时;断电期间不支持视频回看与 App 远程手动投喂\n- 说明:摄像头版支持视频回看,需连接 2.4G Wi-Fi;「摄像头版」指喂食器内置的摄像头,独立的全景看护摄像头是另一款商品 MH-CAM1",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动喂食器 摄像头版(型号 MH-FD30)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 82,
+          "score": 0.8778710961341858,
+          "eligible": true,
+          "question": "自动喂食器 基础版(型号 MH-FD10)",
+          "answer": "- 型号:MH-FD10\n- 粮桶容量:4L\n- 核心功能:定时定量投喂,每日最多 6 餐,语音呼唤进食\n- 供电:市电供电 + 4 节 5 号电池断电应急\n- 断电应对:市电断开时靠 4 节 5 号电池维持定时定量投喂约 24 小时;基础版没有 App,断电期间不推送提醒\n- 说明:基础版不含摄像头与 App 远程投喂",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动喂食器 基础版(型号 MH-FD10)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 84,
+          "score": 0.286455899477005,
+          "eligible": true,
+          "question": "全景看护摄像头(型号 MH-CAM1)",
+          "answer": "- 型号:MH-CAM1\n- 画质:2K 分辨率,355° 水平旋转、90° 俯仰\n- 核心功能:移动侦测报警、夜视、双向语音、逗猫激光\n- 存储:支持最大 128G TF 卡或云存储\n- 供电:Type-C 供电,需连接 2.4G Wi-Fi\n- 说明:独立的全景看护摄像头只有 MH-CAM1 这一个型号;自动喂食器摄像头版 MH-FD30 是另一款商品,型号不要混用",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 全景看护摄像头(型号 MH-CAM1)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3
+        }
+      ],
+      "answer_seconds": 2.7950450420030393,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中有 MH-FD30 的规格条目，明确给出粮桶容量 6L，以及支持 App 远程手动投喂与定时投喂，直接覆盖问题所需的两个核心事实。",
+      "answer": "MH-FD30（自动喂食器 摄像头版）支持远程投喂：可通过 App 进行远程手动投喂与定时投喂[1]。粮桶容量为 6L[1]。另外提醒一下，该机型需连接 2.4G Wi-Fi 才能使用摄像头及 App 相关功能[1]；市电断开时会自动切换到内置应急电池，可维持定时投喂约 48 小时，但断电期间不支持视频回看与 App 远程手动投喂[1]。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 2.789916165987961,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1433,
+            "completion_tokens": 254,
+            "total_tokens": 1687,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 133
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "query": "猫砂盆老是报错咋弄啊",
+      "status": "completed",
+      "retrieval_seconds": 3.2974294170126086,
+      "rerank_calls": [
+        {
+          "seconds": 0.7907075829862151,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 47,
+          "score": 0.73183673620224,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1
+        }
+      ],
+      "answer_seconds": 2.4660200420039473,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中有\"猫砂盆报错\"的自查处理条目，覆盖用户问题核心：清空废砂盒、检查滚筒卡砂、重启、仍报错联系售后；无需额外条件或政策信息。",
+      "answer": "猫砂盆报错可以先按这个顺序自查：先清空废砂盒，再检查滚筒是否卡了砂，然后重启设备 [1]。如果重启后还是报错，就联系售后处理 [1]。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 2.460601916987798,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 944,
+            "completion_tokens": 197,
+            "total_tokens": 1141,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 172
+        }
+      ]
+    },
+    {
+      "id": "C35",
+      "query": "喂食那玩意儿老堵着不下粮咋办",
+      "status": "completed",
+      "retrieval_seconds": 4.067909250006778,
+      "rerank_calls": [
+        {
+          "seconds": 0.8448284589976538,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [],
+      "answer_seconds": 2.4403355840040604,
+      "answer_status": "completed",
+      "sufficient": false,
+      "reason": "本轮未提供任何知识条目，业务工具结果也为空，缺少关于喂食器/下粮堵料的具体产品型号、卡粮原因及排查处理步骤等核心事实，无法据此给出任何结论或建议。",
+      "answer": "",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 2.435130041994853,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 736,
+            "completion_tokens": 161,
+            "total_tokens": 897,
+            "prompt_tokens_details": {
+              "cached_tokens": 512
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 227
+        }
+      ]
+    },
+    {
+      "id": "E19",
+      "query": "饮水机 MH-W20 和 MH-W60 的水箱和换滤芯周期分别是多少",
+      "status": "completed",
+      "retrieval_seconds": 4.139498208009172,
+      "rerank_calls": [
+        {
+          "seconds": 0.8249562499986496,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 76,
+          "score": 0.9962722063064575,
+          "eligible": true,
+          "question": "自动饮水机(型号 MH-W20)",
+          "answer": "- 型号:MH-W20\n- 水箱容量:2L\n- 过滤:三重过滤棉,建议每 2 周更换一次滤芯\n- 核心功能:静音水泵、缺水断电保护、水位窗口\n- 清洗:水泵可拆卸,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机(型号 MH-W20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 78,
+          "score": 0.9708309173583984,
+          "eligible": true,
+          "question": "自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "answer": "- 型号:MH-W60\n- 水箱容量:6L,304 不锈钢表面盘\n- 过滤:双滤芯并联,建议每 4 周更换一次滤芯\n- 核心功能:双泵冗余、无线水位提醒推送 App、缺水断电保护\n- 清洗:不锈钢面盘可高温消毒,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2
+        },
+        {
+          "rank": 3,
+          "id": 77,
+          "score": 0.45166394114494324,
+          "eligible": true,
+          "question": "自动饮水机 Plus(型号 MH-W40)",
+          "answer": "- 型号:MH-W40\n- 水箱容量:4L\n- 过滤:五重过滤棉 + 椰壳活性炭,建议每 3 周更换一次滤芯\n- 核心功能:UV 紫外杀菌、静音变频水泵、缺水断电保护\n- 清洗:整机可拆分水洗,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Plus(型号 MH-W40)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3
+        }
+      ],
+      "answer_seconds": 2.2468318749888567,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识结果中同时包含 MH-W20 与 MH-W60 的规格条目，均明确给出水箱容量与滤芯更换周期，可完整回答。",
+      "answer": "MH-W20：水箱容量 2L，采用三重过滤棉，建议每 2 周更换一次滤芯[1]。MH-W60：水箱容量 6L（配 304 不锈钢表面盘），采用双滤芯并联，建议每 4 周更换一次滤芯[2]。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 2.241945500005386,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1254,
+            "completion_tokens": 177,
+            "total_tokens": 1431,
+            "prompt_tokens_details": {
+              "cached_tokens": 640
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 57
+        }
+      ]
+    },
+    {
+      "id": "E23",
+      "query": "猫爬架要自己装吗,附不附工具,单层能压多重",
+      "status": "completed",
+      "retrieval_seconds": 3.9172211249970132,
+      "rerank_calls": [
+        {
+          "seconds": 1.0209773749957094,
+          "documents": 50,
+          "returned": 10
+        }
+      ],
+      "sources": [
+        {
+          "rank": 1,
+          "id": 79,
+          "score": 0.9927627444267273,
+          "eligible": true,
+          "question": "大型猫爬架(型号 MH-CT30)",
+          "answer": "- 型号:MH-CT30\n- 高度:1.6m,共四层带顶层吊床\n- 承重:单层最大 10kg\n- 材质:剑麻柱身、绒布平台\n- 安装:需自行组装,随附六角扳手与图解说明书",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 大型猫爬架(型号 MH-CT30)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1
+        },
+        {
+          "rank": 2,
+          "id": 46,
+          "score": 0.8448976874351501,
+          "eligible": true,
+          "question": "设备安装与激活",
+          "answer": "智能设备首次使用需下载「喵喵优选」App,按说明书扫码添加设备并连接 2.4G Wi-Fi 完成激活;猫爬架等非联网商品按随附图解自行组装。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 设备安装与激活",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2
+        }
+      ],
+      "answer_seconds": 3.9352995840017684,
+      "answer_status": "completed",
+      "sufficient": true,
+      "reason": "知识库中有大型猫爬架 MH-CT30 的规格与安装说明，正好覆盖自行组装、随附工具、单层承重三项；另有售后手册确认猫爬架类商品按随附图解自行组装。虽未限定型号，但按最匹配款（MH-CT30）作答即可，回答中注明型号适用范围。",
+      "answer": "以大型猫爬架 MH-CT30 为例：\n\n1. 安装：需要自行组装，随附六角扳手与图解说明书 [1]；猫爬架这类非联网商品均按随附图解自行组装 [2]。\n2. 工具：包装内附六角扳手和图解说明书 [1]，常规拧紧用这把扳手即可。\n3. 承重：单层最大承重 10kg [1]，建议猫咪体重留出余量、避免多层同时跳跃冲击。\n\n如您购买的不是 MH-CT30 型号，请告知具体型号，我再为您核对对应参数。",
+      "answer_http_calls": [
+        {
+          "http_status": 200,
+          "seconds": 3.926912499999162,
+          "reasoning_effort": "low",
+          "usage": {
+            "prompt_tokens": 1039,
+            "completion_tokens": 423,
+            "total_tokens": 1462,
+            "prompt_tokens_details": {
+              "cached_tokens": 640
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          "reasoning_chars": 555
+        }
+      ]
+    }
+  ],
+  "rerank_summary": {
+    "n": 10,
+    "mean": 0.8966933916977723,
+    "median": 0.8393102710033418,
+    "min": 0.787853667003219,
+    "max": 1.2854587079928024,
+    "p90_nearest_rank": 1.0209773749957094
+  },
+  "answer_reasoning_effort": "low",
+  "answer_source_reuse": true,
+  "answer_method": "生产 EvidenceGuard；请求到完整结构化答案返回；非流式",
+  "answer_summary": {
+    "n": 10,
+    "mean": 2.9317184169980464,
+    "median": 2.6305325420034933,
+    "min": 2.1963895419903565,
+    "max": 3.9352995840017684,
+    "p90_nearest_rank": 3.9198902920034016
+  },
+  "answered_only_summary": {
+    "n": 9,
+    "mean": 2.9863165095529336,
+    "median": 2.7950450420030393,
+    "min": 2.1963895419903565,
+    "max": 3.9352995840017684,
+    "p90_nearest_rank": null
+  }
+}

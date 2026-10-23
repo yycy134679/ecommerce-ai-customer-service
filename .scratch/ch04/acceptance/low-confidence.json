@@ -1,0 +1,10 @@
+[
+  {
+    "id": 1,
+    "question": "你们支持比特币付款吗？",
+    "conversation_id": "80ebaabe75b8406888667684f058e640",
+    "entry_point": "chat_generation",
+    "reason": "没有召回达到置信度下限的知识，或检索服务失败",
+    "created_at": "2026-10-23T02:46:18"
+  }
+]

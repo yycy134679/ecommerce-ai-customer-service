@@ -1,0 +1,25 @@
+{
+  "request_mode": {
+    "reasoning_effort": "none",
+    "thinking": {
+      "type": "disabled"
+    },
+    "include_reasoning": true
+  },
+  "reasoning_chars": 310,
+  "usage": {
+    "prompt_tokens": 7633,
+    "completion_tokens": 89,
+    "total_tokens": 7722,
+    "prompt_tokens_details": {
+      "cached_tokens": 7424
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "http_status": 200,
+  "seconds": 2.2407929159962805,
+  "answer": "是的，通常需要定期更换，具体周期视水质、用水量和滤芯类型而定，一般为3–12个月。",
+  "model": "command-code/deepseek/deepseek-v4.1-flash-fast"
+}

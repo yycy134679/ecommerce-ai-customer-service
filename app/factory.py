@@ -5,13 +5,16 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
 from .api.kb_routes import router as kb_router
+from .api.rag_eval_routes import router as rag_eval_router
 from .config import Settings, load_settings
 from .db.database import Database
 from .knowledge.materials import MaterialStore
+from .knowledge.understanding import QueryUnderstanding
+from .knowledge.answering import EvidenceGuard
 from .knowledge.retrieval import KnowledgeBase
 from .knowledge.vectorization import VectorizationTasks
 from .knowledge.vector_store import MilvusVectorStore
-from .model import build_chat_model, build_embedding_model
+from .model import build_chat_model, build_embedding_model, build_reranker_model
 from .routes import router
 from .tools.registry import build_registry
 
@@ -36,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.vector_tasks = VectorizationTasks(batch_size=32)
     app.state.embeddings = build_embedding_model(settings)
     app.state.vector_store = MilvusVectorStore(
-        settings.milvus_uri, settings.milvus_collection
+        settings.milvus_uri, settings.milvus_collection, hybrid=True
     )
     app.state.knowledge = KnowledgeBase(
         database=app.state.database,
@@ -44,10 +47,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         embeddings=app.state.embeddings,
         top_k=settings.retrieval_top_k,
         min_score=settings.retrieval_min_score,
+        strategy=settings.retrieval_strategy,
+        reranker=build_reranker_model(settings),
+        understanding=QueryUnderstanding(app.state.chat_model, settings.structured_output_method),
+        guard=EvidenceGuard(app.state.chat_model, settings.structured_output_method),
+        rerank_min_score=settings.rerank_min_score,
     )
     app.state.tool_registry = build_registry(app.state.database)
     app.include_router(router)
     app.include_router(kb_router)
+    app.include_router(rag_eval_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -56,6 +65,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/kb", include_in_schema=False)
     def knowledge_page() -> FileResponse:
         return FileResponse(WEB_DIR / "kb.html", media_type="text/html")
+
+    @app.get("/rag-eval", include_in_schema=False)
+    def evaluation_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "rag-eval.html", media_type="text/html")
 
     app.frontend("/", directory=WEB_DIR)
 

@@ -34,7 +34,7 @@ def vectorize_pending(
         if len(vectors) != len(rows):
             raise RuntimeError("嵌入服务返回的向量数量与知识块数量不一致")
         ids = [row.id for row in rows]
-        store.upsert(ids, vectors)
+        store.upsert_documents(ids, vectors, texts, [row.category for row in rows])
         repo.mark_vectorized(database, [(item_id, str(item_id)) for item_id in ids])
         after_id = ids[-1]
         total += len(ids)

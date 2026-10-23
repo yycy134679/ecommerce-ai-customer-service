@@ -25,15 +25,21 @@ class Settings(BaseSettings):
     history_max_tokens: int = Field(default=2000, gt=0)
     database_url: str = Field(min_length=1)
     knowledge_dir: Path = Path("knowledge")
+    rag_eval_dir: Path = Path("data/rag-eval")
     embedding_api_key: SecretStr = Field(min_length=1)
     embedding_base_url: str = Field(
         default="https://api.siliconflow.cn/v1", min_length=1
     )
     embedding_model: str = Field(default="BAAI/bge-m3", min_length=1)
     milvus_uri: str = Field(default="http://127.0.0.1:19530", min_length=1)
-    milvus_collection: str = Field(default="knowledge", min_length=1)
-    retrieval_top_k: int = Field(default=3, gt=0, le=20)
+    milvus_collection: str = Field(default="knowledge_hybrid_v1", min_length=1)
+    retrieval_top_k: int = Field(default=10, gt=0, le=20)
     retrieval_min_score: float = Field(default=0.55, ge=-1, le=1)
+    retrieval_strategy: Literal["dense", "bm25", "hybrid", "hybrid_rerank"] = "hybrid_rerank"
+    rerank_base_url: str = "https://api.siliconflow.cn/v1"
+    rerank_model: str = "BAAI/bge-reranker-v2-m3"
+    rerank_min_score: float = Field(default=0.05, ge=0, le=1)
+    retrieval_timeout_seconds: float = Field(default=60, gt=0)
     mining_batch_size: int = Field(default=20, gt=0)
     dedupe_threshold: float = Field(default=0.92, ge=-1, le=1)
     tool_timeout_seconds: float = Field(default=3.0, gt=0)

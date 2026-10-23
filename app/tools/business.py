@@ -61,9 +61,10 @@ class ProductIdArgs(BaseModel):
 class FaqArgs(BaseModel):
     keyword: str = Field(
         min_length=1,
-        max_length=20,
-        description="顾客原话中的核心关键词，不改写、不换同义词，一次只传一个词",
+        max_length=8000,
+        description="顾客本轮完整原话，保留型号、数字和条件；查询理解在检索模块内部完成",
     )
+    category: str | None = Field(default=None, max_length=255, description="明确已知的知识品类，精确匹配；不确定留空")
 
 
 class TicketArgs(BaseModel):
@@ -195,7 +196,7 @@ def query_order(order_id: str) -> dict[str, object]:
 
 @tool("query_product", args_schema=ProductIdArgs)
 def query_product(product_id: str) -> dict[str, object]:
-    """查询商品的名称、规格、价格、库存和是否支持七天无理由退货。真实场景应调用商品系统 API。"""
+    """仅查询 P1000 这类演示商品编号的价格、库存和基本信息。MH- 系列型号的规格和使用维护必须用 query_faq 查询。"""
 
     return _product_for_id(product_id)
 
@@ -209,11 +210,11 @@ def query_logistics(order_id: str) -> dict[str, object]:
 
 @tool("query_faq", args_schema=FaqArgs)
 def query_faq(
-    keyword: str, knowledge: Annotated[KnowledgeBase, InjectedToolArg]
-) -> list[dict[str, str]]:
-    """按关键词查询店铺常见问题。关键词必须是顾客原话中的词，不能改写或换同义词。"""
+    keyword: str, knowledge: Annotated[KnowledgeBase, InjectedToolArg], category: str | None = None
+) -> list[dict[str, object]]:
+    """按关键词查询店铺常见问题。传入顾客本轮完整问题，不丢失型号与条件。"""
 
-    return knowledge.search(keyword)
+    return knowledge.search(keyword, category=category) if category else knowledge.search(keyword)
 
 
 @tool("create_ticket", args_schema=TicketArgs)

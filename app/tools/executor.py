@@ -138,13 +138,16 @@ async def execute_calls(
     context: ToolContext,
     timeout: float,
     max_retries: int,
+    knowledge_timeout: float | None = None,
 ) -> AsyncIterator[ToolOutcome]:
     """按完成顺序产出结果，让页面能立刻更新每个工具的状态。"""
 
     runnable = calls[:MAX_TOOL_CALLS_PER_TURN]
     tasks = [
         asyncio.create_task(
-            execute_tool(registry, call, context, timeout, max_retries)
+            execute_tool(registry, call, context,
+                         knowledge_timeout if call.get("name") == "query_faq" and knowledge_timeout is not None else timeout,
+                         max_retries)
         )
         for call in runnable
     ]

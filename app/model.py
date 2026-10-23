@@ -25,3 +25,9 @@ def build_embedding_model(settings: Settings) -> Embeddings:
         base_url=settings.embedding_base_url,
         check_embedding_ctx_length=False,
     )
+
+
+def build_reranker_model(settings: Settings):
+    """重排沿用嵌入服务密钥，模型构造集中在本模块。"""
+    from .knowledge.reranking import RemoteReranker
+    return RemoteReranker(settings.rerank_base_url, settings.embedding_key, settings.rerank_model)

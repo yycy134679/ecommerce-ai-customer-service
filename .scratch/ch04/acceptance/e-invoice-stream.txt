@@ -1,0 +1,14 @@
+event: session
+data: {"session_id": "718fa310dfb64fe09c06d92ec2e97628"}
+
+event: tool_start
+data: {"id": "call_00_43Bw3hymhusd1Bp5PsTY7982", "name": "query_faq", "label": "查常见问题", "args": {"keyword": "我要报销，电子票咋弄？"}}
+
+event: tool_end
+data: {"id": "call_00_43Bw3hymhusd1Bp5PsTY7982", "name": "query_faq", "ok": true, "attempts": 1}
+
+event: token
+data: {"content": "知识库没有足够依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，也可以回复“转人工”。"}
+
+event: done
+data: {}

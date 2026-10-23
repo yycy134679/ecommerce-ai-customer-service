@@ -196,7 +196,7 @@ def status(
     return {
         "chunks": repo.status_counts(database),
         "vectorization": tasks.snapshot(),
-        "search": {"top_k": knowledge.top_k, "min_score": knowledge.min_score},
+        "search": _search_metadata(knowledge),
     }
 
 
@@ -224,14 +224,20 @@ def search(
     knowledge: KnowledgeBase = Depends(get_knowledge_dep),
 ) -> dict[str, object]:
     try:
-        results = knowledge.search_with_scores(body.query)
+        report = knowledge.search_with_diagnostics(body.query, category=body.category)
     except KnowledgeUnavailable:
         raise HTTPException(
             status_code=503, detail="嵌入服务或向量库暂时不可用，请稍后重试"
         ) from None
     return {
         "query": body.query,
-        "top_k": knowledge.top_k,
-        "min_score": knowledge.min_score,
-        "results": results,
+        **_search_metadata(knowledge),
+        **report,
     }
+
+
+def _search_metadata(knowledge):
+    result = {"top_k": knowledge.top_k, "min_score": knowledge.min_score}
+    if getattr(knowledge, "strategy", "dense") != "dense":
+        result.update(strategy=knowledge.strategy, score_type=knowledge.score_type)
+    return result

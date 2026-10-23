@@ -1,0 +1,179 @@
+{
+  "id": "q03",
+  "query": "LY-JK2026 可以烘干吗？",
+  "query_type": "具体型号",
+  "difficulty": "简单",
+  "strategy": "bm25",
+  "recall@1": 1.0,
+  "recall@5": 1.0,
+  "recall@10": 1.0,
+  "mrr": 1.0,
+  "answerable": true,
+  "refused": false,
+  "answer": "不建议烘干。LY-JK2026 轻羽冲锋衣采用防泼水面料，洗护时请使用中性洗涤剂、冷水轻柔手洗，勿漂白、勿烘干，放在阴凉处晾干即可。[1]",
+  "faithfulness": 1.0,
+  "claims": [
+    {
+      "text": "不建议烘干 LY-JK2026 轻羽冲锋衣。",
+      "supported": true,
+      "reason": "来源[1]明确写有“勿漂白、勿烘干”，支持不宜烘干的结论。"
+    },
+    {
+      "text": "LY-JK2026 轻羽冲锋衣采用防泼水面料。",
+      "supported": true,
+      "reason": "来源[1]原文为“LY-JK2026 轻羽冲锋衣采用防泼水面料”。"
+    },
+    {
+      "text": "洗护时应使用中性洗涤剂。",
+      "supported": true,
+      "reason": "来源[1]原文为“使用中性洗涤剂”。"
+    },
+    {
+      "text": "应采用冷水轻柔手洗。",
+      "supported": true,
+      "reason": "来源[1]原文为“冷水轻柔手洗”。"
+    },
+    {
+      "text": "不可漂白。",
+      "supported": true,
+      "reason": "来源[1]原文为“勿漂白”。"
+    },
+    {
+      "text": "不可烘干。",
+      "supported": true,
+      "reason": "来源[1]原文为“勿烘干”。"
+    },
+    {
+      "text": "应放在阴凉处晾干。",
+      "supported": true,
+      "reason": "来源[1]原文为“阴凉处晾干”。"
+    }
+  ],
+  "hits": [
+    {
+      "rank": 1,
+      "id": 13,
+      "score": 39.409889,
+      "eligible": true,
+      "question": "LY-JK2026 防水与洗护",
+      "answer": "LY-JK2026 轻羽冲锋衣采用防泼水面料，不适合长时间暴雨环境。使用中性洗涤剂，冷水轻柔手洗，勿漂白、勿烘干，阴凉处晾干。",
+      "category": "型号演示手册 > 轻羽冲锋衣",
+      "section_path": "型号演示手册 > 轻羽冲锋衣 > LY-JK2026 防水与洗护",
+      "content_type": "manual",
+      "is_key_clause": false
+    },
+    {
+      "rank": 2,
+      "id": 14,
+      "score": 11.182963,
+      "eligible": true,
+      "question": "LY-JK2025 防水与洗护",
+      "answer": "LY-JK2025 轻羽冲锋衣采用基础防泼水面料，不支持机洗。建议冷水轻柔手洗，不可熨烫涂层。",
+      "category": "型号演示手册 > 轻羽冲锋衣",
+      "section_path": "型号演示手册 > 轻羽冲锋衣 > LY-JK2025 防水与洗护",
+      "content_type": "manual",
+      "is_key_clause": false
+    },
+    {
+      "rank": 3,
+      "id": 7,
+      "score": 5.41231,
+      "eligible": true,
+      "question": "可以开发票吗？",
+      "answer": "支持开具电子普通发票。下单时填写抬头和税号，订单完成后 24 小时内发送到预留邮箱。",
+      "category": "商品常见问题 > 发票",
+      "section_path": "商品常见问题 > 发票 > 可以开发票吗？",
+      "content_type": "faq",
+      "is_key_clause": false
+    },
+    {
+      "rank": 4,
+      "id": 12,
+      "score": 4.756738,
+      "eligible": true,
+      "question": "订单可以修改收货地址吗？",
+      "answer": "未发货的订单可以联系客服修改地址；已发货的订单需要联系承运商改派，可能产生额外费用。",
+      "category": "商品常见问题 > 订单",
+      "section_path": "商品常见问题 > 订单 > 订单可以修改收货地址吗？",
+      "content_type": "faq",
+      "is_key_clause": false
+    },
+    {
+      "rank": 5,
+      "id": 2,
+      "score": 3.776071,
+      "eligible": true,
+      "question": "支持七天无理由退货吗？",
+      "answer": "大部分商品支持签收后 7 天内无理由退货，商品需保持完好、吊牌齐全。定制类和贴身类商品除外。",
+      "category": "商品常见问题 > 退货",
+      "section_path": "商品常见问题 > 退货 > 支持七天无理由退货吗？",
+      "content_type": "faq",
+      "is_key_clause": false
+    },
+    {
+      "rank": 6,
+      "id": 15,
+      "score": 3.038162,
+      "eligible": true,
+      "question": "TB-08 清洁方式",
+      "answer": "TB-08 帆布托特包局部污渍用湿布轻擦，不建议整包浸泡。金属配件擦干，避免长时间潮湿。",
+      "category": "型号演示手册 > 帆布包",
+      "section_path": "型号演示手册 > 帆布包 > TB-08 清洁方式",
+      "content_type": "manual",
+      "is_key_clause": false
+    },
+    {
+      "rank": 7,
+      "id": 17,
+      "score": 2.042218,
+      "eligible": true,
+      "question": "七天无理由退货",
+      "answer": "顾客在签收后 7 天内可以申请无理由退货。商品需保持完好、不影响二次销售，吊牌、包装和赠品一并寄回。",
+      "category": "退货政策",
+      "section_path": "退货政策 > 七天无理由退货",
+      "content_type": "policy",
+      "is_key_clause": true
+    },
+    {
+      "rank": 8,
+      "id": 18,
+      "score": 1.804773,
+      "eligible": true,
+      "question": "不支持无理由退货的商品",
+      "answer": "贴身衣物、定制商品、已拆封的食品和个人护理用品不支持无理由退货。商品本身存在质量问题的，按售后流程处理。",
+      "category": "退货政策",
+      "section_path": "退货政策 > 不支持无理由退货的商品",
+      "content_type": "policy",
+      "is_key_clause": true
+    },
+    {
+      "rank": 9,
+      "id": 8,
+      "score": 1.370965,
+      "eligible": true,
+      "question": "发票怎么开？",
+      "answer": "在订单详情页点击申请发票，填写抬头、税号和邮箱。已开票的订单不支持修改抬头，请核对后再提交。",
+      "category": "商品常见问题 > 发票",
+      "section_path": "商品常见问题 > 发票 > 发票怎么开？",
+      "content_type": "faq",
+      "is_key_clause": false
+    },
+    {
+      "rank": 10,
+      "id": 1,
+      "score": 1.315451,
+      "eligible": true,
+      "question": "退货政策是什么？",
+      "answer": "签收后 7 天内，商品不影响二次销售即可申请退货。贴身衣物、定制商品和已拆封的食品不支持无理由退货。",
+      "category": "商品常见问题 > 退货",
+      "section_path": "商品常见问题 > 退货 > 退货政策是什么？",
+      "content_type": "faq",
+      "is_key_clause": false
+    }
+  ],
+  "query_plan": [
+    "LY-JK2026 是否支持烘干？",
+    "LY-JK2026 可以烘干吗？\nLY-JK2026 是否支持烘干？\n烘干\n烘干功能\n能否烘干\n烘干方式\nLY-JK2026 烘干"
+  ],
+  "reference_answer": "不可烘干，应阴凉处晾干。"
+}

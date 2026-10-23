@@ -10,7 +10,7 @@ from .vector_store import VectorStore
 
 
 class KnowledgeBase:
-    """在线检索：向量库给 id 和相似度，MySQL 给原文。"""
+    """在线检索统一查询理解、召回和重排，MySQL 提供引用原文。"""
 
     def __init__(
         self,
@@ -19,7 +19,17 @@ class KnowledgeBase:
         embeddings: Embeddings,
         top_k: int = 3,
         min_score: float = 0.55,
+        strategy: str = "dense",
+        reranker=None,
+        understanding=None,
+        guard=None,
+        rerank_min_score: float = 0.05,
     ) -> None:
+        self.strategy = strategy
+        self.reranker = reranker
+        self.understanding = understanding
+        self.guard = guard
+        self.rerank_min_score = rerank_min_score
         self._database = database
         self._store = store
         self._embeddings = embeddings
@@ -27,38 +37,59 @@ class KnowledgeBase:
         self._min_score = min_score
 
     @property
-    def min_score(self) -> float:
-        return self._min_score
+    def min_score(self) -> float | None:
+        if self.strategy == "hybrid_rerank":
+            return self.rerank_min_score
+        return self._min_score if self.strategy == "dense" else None
+
+    @property
+    def score_type(self) -> str:
+        return {"dense": "COSINE", "bm25": "BM25", "hybrid": "RRF", "hybrid_rerank": "Rerank"}[self.strategy]
 
     @property
     def top_k(self) -> int:
-        return self._top_k
+        return 10 if self.strategy == "hybrid_rerank" else self._top_k
 
-    def search(self, keyword: str) -> list[dict[str, str]]:
-        return [
-            {
-                "question": item["question"],
-                "answer": item["answer"],
-                "category": item["category"],
-            }
-            for item in self.search_with_scores(keyword)
-            if item["eligible"]
-        ]
+    def search(self, keyword: str, category: str | None = None) -> list[dict[str, object]]:
+        results = [item for item in self.search_with_scores(keyword, category=category) if item["eligible"]]
+        if self.strategy == "dense" and self.guard is None:
+            return [{key: item[key] for key in ("question", "answer", "category")} for item in results]
+        return results
 
-    def search_with_scores(self, keyword: str) -> list[dict[str, object]]:
-        """返回自测用的完整命中信息；低分项只展示，不供客服使用。"""
+    def search_with_scores(self, keyword: str, category: str | None = None, strategy: str | None = None) -> list[dict[str, object]]:
+        """在线与评估共用检索路径；策略可由评估命令指定。"""
+        return self.search_with_diagnostics(keyword, category, strategy)["results"]
 
+    def search_with_diagnostics(self, keyword: str, category: str | None = None, strategy: str | None = None) -> dict:
+        """诊断与结果属于同一次请求，不在知识库实例中保存查询状态。"""
+        strategy = strategy or self.strategy
+        if strategy not in {"dense", "bm25", "hybrid", "hybrid_rerank"}:
+            raise ValueError("未知检索策略")
         try:
-            vector = self._embeddings.embed_query(keyword)
-            hits = self._store.search(vector, self._top_k)
+            normalized, expanded = self.understanding.rewrite(keyword) if self.understanding else (keyword, keyword)
+            vector = [] if strategy == "bm25" else self._embeddings.embed_query(normalized)
+            if strategy == "dense" and category is None and self.strategy == "dense":
+                hits = self._store.search(vector, self._top_k)
+            else:
+                hits = self._store.retrieve(vector, expanded, strategy, limit=50, category=category)
         except KnowledgeUnavailable:
             raise
         except Exception as exc:
-            raise KnowledgeUnavailable("嵌入服务或向量库暂时不可用") from exc
+            raise KnowledgeUnavailable("查询理解、嵌入服务或检索库暂时不可用") from exc
 
+        diagnostics = {
+            "original_query": keyword,
+            "normalized_query": normalized,
+            "expanded_query": expanded,
+            "rerank_query": keyword if strategy == "hybrid_rerank" else None,
+            "best_score": None,
+            "batch_min_score": self.rerank_min_score if strategy == "hybrid_rerank" else None,
+            "batch_eligible": None,
+            "candidate_min_score": None,
+        }
         ranked = [(int(item_id), float(score)) for item_id, score in hits]
         if not ranked:
-            return []
+            return {"results": [], "diagnostics": diagnostics}
         rows = repo.list_done_details_by_ids(
             self._database, [item_id for item_id, _ in ranked]
         )
@@ -72,7 +103,7 @@ class KnowledgeBase:
                     "rank": len(results) + 1,
                     "id": row.id,
                     "score": round(score, 6),
-                    "eligible": score >= self._min_score,
+                    "eligible": score >= self._min_score if strategy == "dense" else score > 0,
                     "question": first_question(row.questions),
                     "answer": row.answer,
                     "category": row.category,
@@ -81,4 +112,20 @@ class KnowledgeBase:
                     "is_key_clause": row.is_key_clause,
                 }
             )
-        return results
+        if strategy == "hybrid_rerank" and results:
+            try:
+                if self.reranker is None:
+                    raise RuntimeError("尚未配置重排模型")
+                ranked = self.reranker.rank(keyword, [f"{r['question']}\n{r['answer']}" for r in results])
+                best = max((score for _, score in ranked), default=0)
+                relative_floor = max(0.02, best * 0.1)
+                diagnostics.update(best_score=best, batch_min_score=self.rerank_min_score,
+                                   batch_eligible=best >= self.rerank_min_score,
+                                   candidate_min_score=relative_floor)
+                results = [{**results[i], "score": score,
+                            "eligible": best >= self.rerank_min_score and score >= relative_floor,
+                            "rank": n} for n, (i, score) in enumerate(ranked, 1)]
+            except Exception as exc:
+                raise KnowledgeUnavailable("重排服务暂时不可用") from exc
+        return {"results": results[:10] if strategy == "hybrid_rerank" else results[:self._top_k],
+                "diagnostics": diagnostics}

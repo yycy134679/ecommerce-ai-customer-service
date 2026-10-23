@@ -11,10 +11,11 @@ def _settings(**overrides):
         "database_url": "sqlite+pysqlite:///:memory:",
     }
     values.update(overrides)
-    return Settings(**values)
+    return Settings(_env_file=None, **values)
 
 
-def test_reasoning_effort_defaults_to_medium():
+def test_reasoning_effort_defaults_to_medium(monkeypatch):
+    monkeypatch.delenv("LLM_REASONING_EFFORT", raising=False)
     assert _settings().llm_reasoning_effort == "medium"
 
 

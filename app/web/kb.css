@@ -1263,6 +1263,61 @@ textarea:focus-visible,
   box-shadow: none;
 }
 
+#search-status {
+  font-size: 12px;
+}
+
+/* 检索依据与本次结果一起显示，长查询可换行。 */
+.search-diagnostics {
+  margin-top: 18px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.search-diagnostics h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.search-diagnostics dl {
+  display: grid;
+  grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
+  gap: 7px 16px;
+  margin: 0;
+}
+
+.search-diagnostics dt {
+  color: var(--muted);
+}
+
+.search-diagnostics dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.search-diagnostics p {
+  margin: 14px 0 0;
+  color: var(--pine);
+}
+
+.search-diagnostics p.is-error {
+  color: #a33c21;
+}
+
+@media (max-width: 600px) {
+  .search-diagnostics dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .search-diagnostics dd {
+    margin-bottom: 8px;
+  }
+}
+
 .search-results {
   display: flex;
   flex-direction: column;

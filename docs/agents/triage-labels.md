@@ -8,4 +8,4 @@
 | 需人工处理 | `ready-for-human` | 需要人类实现 |
 | 不处理 | `wontfix` | 决定不实施 |
 
-本地任务卡通过 `Status:` 行记录标记。Wayfinding 探索任务的认领与解决状态遵循任务跟踪规则。
+新任务通过 GitHub issue 标签记录分类；已有本地历史任务卡继续使用 `Status:` 行。Wayfinding 探索任务的认领与解决状态遵循 [任务跟踪规则](issue-tracker.md)。

@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-MewHelp 是面向电商售后场景的智能客服。当前实现到第三章“知识库与向量语义检索”：客服通过五个 Function Calling 工具查订单、商品、物流、常见问题并创建人工工单；常见问题改由 Milvus 向量检索、MySQL 读取原文；知识文档一条命令建库，人工客服历史对话可分批挖掘问答对。对话记录、工具调用和结果写入 MySQL，聊天页显示工具徽章。本机另提供 `/kb` 知识库录入页，用于材料清单、切块预览、手工录入、补齐向量化和检索自测。
+MewHelp 是面向电商售后场景的智能客服。当前实现到第四章“混合检索、重排与评估”：客服通过五个 Function Calling 工具查订单、商品、物流、常见问题并创建人工工单；知识检索在 Milvus 上融合 dense 与原生 BM25，经 BGE 重排后交给证据判断，回答附可点击引用。证据不足的问题明确拒答并写入 MySQL 低置信度问题池。知识文档一条命令建库，人工客服历史对话可分批挖掘问答对。对话记录、工具调用和结果写入 MySQL，聊天页显示工具徽章与回答满意度。本机另提供 `/kb` 知识库录入页，用于材料清单、切块预览、手工录入、补齐向量化和检索自测。
 
 ## 运行
 
@@ -13,12 +13,12 @@ docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m app.db.seed
 uv run python -m app.knowledge.build
-# 可选：uv run python -m app.knowledge.mine
+# 当前宠物知识库不运行旧历史挖掘，避免演示问答重新入库
 uv run uvicorn app.main:app --reload --port 8000
 uv run pytest -q
 ```
 
-浏览器对话页：`http://127.0.0.1:8000/`。知识库录入页：`http://127.0.0.1:8000/kb`。
+浏览器对话页：`http://127.0.0.1:8000/`。知识库录入页：`http://127.0.0.1:8000/kb`。四策略评估页：`http://localhost:8000/rag-eval`。
 
 ## 技术栈
 
@@ -28,26 +28,31 @@ Python 3.12（项目环境）、FastAPI、LangChain（langchain-core、langchain
 
 - `app/`：分层应用代码；模型构造的唯一入口是 `app/model.py`，测试接缝由 `app/routes.py` 导出：`get_model_dep`、`get_database_dep`、`get_tool_registry_dep`、`get_knowledge_dep`、`get_material_store_dep`、`get_vector_tasks_dep`。
 - `app/api/`、`app/services/`、`app/repositories/`、`app/tools/`、`app/db/`：接口、编排、读写、工具、数据库五层。
-- `app/knowledge/`：文档切分、双写建库、向量化、在线检索、历史对话挖掘与材料文件管理；向量库接口有 Milvus 实现和内存实现，测试不连 Milvus。
-- `app/web/`：零构建聊天页和 `/kb` 录入页，由 `app.frontend()` 同源托管；不额外引入 Node 或前端框架。
+- `app/knowledge/`：文档切分、双写建库、向量化、混合检索、查询理解、重排、证据回答、四策略评估、历史对话挖掘与材料文件管理；向量库接口有 Milvus 实现和内存实现，自动化测试不连 Milvus。
+- `app/rag_eval/`：CLI 与页面共用的隔离评估引擎、任务恢复、指标和结果持久化。
+- `app/web/`：零构建聊天页、`/rag-eval` 评估页和 `/kb` 录入页，由 `app.frontend()` 同源托管；不额外引入 Node 或前端框架。
 - `tests/`：不联网的自动化测试，用假模型替换真实上游。
 - `docs/`：产品设计与工程技能配置；`docs/adr/`：架构决策记录；`GLOSSARY.md`：领域术语表。
-- `.scratch/ch01/`、`.scratch/ch01-web/`、`.scratch/ch02/`、`.scratch/ch03/`：各章 spec、计划和任务卡；`dev-notes/ch01.md` 至 `dev-notes/ch03.md`：开发与验收记录。
+- `.scratch/ch01/`、`.scratch/ch01-web/`、`.scratch/ch02/`、`.scratch/ch03/`、`.scratch/ch04/`：各章 spec、计划和任务卡；`dev-notes/ch01.md` 至 `dev-notes/ch04.md`：开发与验收记录。
 - `.scratch/kb-entry/`：知识库录入页 spec、计划、任务卡和验收证据；`dev-notes/kb-entry.md`：开发与真实验收记录。
-- `knowledge/`：知识文档与历史对话导出；`migrations/`：Alembic 迁移；`compose.yaml`：本地 MySQL 与 Milvus。
+- `knowledge/`：知识文档与历史对话导出；`evaluations/pet300/`：当前原始评估集、章节映射、评分要点与冲突依据；`migrations/`：Alembic 迁移；`compose.yaml`：本地 MySQL 与 Milvus。
 - 文档、代码注释和提交消息使用中文；不提交 `.env`，不把密钥写进日志和错误响应。
 
 ## 当前状态
 
-第三章（知识库与向量语义检索）已于 2026-10-21 完成验收。结果与证据见 [第三章开发记录](dev-notes/ch03.md)；此前章节记录保留各章当时的实现。当前使用方式见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
+第四章（混合检索、重排与评估）已在 2026-10-23 完成代码实现验收。`/rag-eval` 已改成报告页：概况与结论卡、MRR / Recall@5 / 证据覆盖三张分桶图、端到端答案覆盖图、编造个案台账；按用户要求不提供逐题明细。评估拆成检索段和生成段，检索段 1200/1200 已完成，生成段按用户要求暂停在 72/1200、0 失败（运行 `b22f34d086804a0cbb19fefc7d2f5a45`）；未经用户恢复授权不继续调用生成与裁判模型。已有报告、引用与反馈截图、低置信度入池证据见 [第四章开发记录](dev-notes/ch04.md)。当前使用方式见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
 
-知识库录入页已于 2026-10-22 完成真实验收。结果、数据快照与证据见 [录入页开发记录](dev-notes/kb-entry.md)；使用方式和运行限制见 [README 的录入页说明](README.md#知识库录入页)。
+生产知识库已替换为六份宠物商品文档，集合为 `knowledge_pet_20261023_083455_ba90fe`，共 52 块。旧文件与数据可恢复，恢复入口见 README；不要运行旧历史挖掘导出，以免演示问答重新入库。语义与 BM25 的分数口径不同，RRF 分数只表示排名；在线证据置信度以重排分数和生成阶段证据判断为准。
+
+当前评估标注为 `pet300-v2`，33 题的 37 条问题已修正；原题与 v1 标注保留，旧报告不重算。修正依据、在线知识同步及恢复见 [冲突修正记录](dev-notes/pet300-conflicts.md)。此前实现与运行状态见 [知识替换与评估页记录](dev-notes/rag-eval.md)。评估运行持有知识与配置快照；改动实现、模型、阈值或标注后新建运行，禁止改旧运行快照来绕过续跑校验。
+
+第三章、知识库录入页和此前章节记录保留各章当时的实现与验收结果。
 
 ## Agent skills
 
 ### Issue tracker
 
-需求、计划和任务使用本地 Markdown 管理。创建、读取或更新任务前，阅读 [任务跟踪规则](docs/agents/issue-tracker.md)。
+新需求、计划和任务使用 GitHub Issues 管理。创建、读取或更新任务前，阅读 [任务跟踪规则](docs/agents/issue-tracker.md)。
 
 ### Triage labels
 

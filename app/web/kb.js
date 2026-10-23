@@ -53,6 +53,9 @@
     searchQuery: document.querySelector("#search-query"),
     searchStatus: document.querySelector("#search-status"),
     searchResults: document.querySelector("#search-results"),
+    searchDiagnostics: document.querySelector("#search-diagnostics"),
+    searchQueryPlan: document.querySelector("#search-query-plan"),
+    searchFilterRule: document.querySelector("#search-filter-rule"),
     threshold: document.querySelector("#threshold-chip"),
     vectorButton: document.querySelector("#vectorize"),
     vectorMessage: document.querySelector("#vector-message"),
@@ -629,7 +632,7 @@
     elements.statPending.textContent = numberText(chunks.pending);
     elements.statDone.textContent = numberText(chunks.done);
     const search = payload.search || {};
-    elements.threshold.textContent = `余弦阈值 ≥ ${formatScore(search.min_score)} · 取前 ${search.top_k ?? "—"} 条`;
+    elements.threshold.textContent = searchThreshold(search);
     applyVectorStatus(payload.vectorization || {}, chunks.pending);
   }
 
@@ -709,16 +712,20 @@
     }
     const button = elements.searchForm.querySelector("button");
     setButtonBusy(button, true, "检索中…");
-    elements.searchStatus.textContent = "正在向量化问题并查询 Milvus…";
+    elements.searchStatus.textContent = "正在理解问题并检索知识库…";
     elements.searchStatus.classList.remove("is-error");
+    elements.searchDiagnostics.hidden = true;
+    elements.searchResults.replaceChildren();
     try {
       const payload = await api("/api/kb/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query }),
       });
-      elements.searchStatus.textContent = `阈值 ${formatScore(payload.min_score)}，最多显示前 ${payload.top_k} 条。`;
-      renderSearchResults(payload.results || []);
+      const results = payload.results || [];
+      elements.searchStatus.textContent = `${results.length} 条结果 · ${results.filter((item) => item.eligible).length} 条候选证据`;
+      renderSearchDiagnostics(payload);
+      renderSearchResults(payload.results || [], payload.score_type || "COSINE", payload.diagnostics);
     } catch (error) {
       elements.searchStatus.textContent = messageOf(error);
       elements.searchStatus.classList.add("is-error");
@@ -735,7 +742,47 @@
     elements.searchResults.replaceChildren(empty);
   }
 
-  function renderSearchResults(results) {
+  function searchThreshold(search) {
+    const kind = search.score_type || "COSINE";
+    const threshold = kind === "Rerank"
+      ? `首名 ≥ ${formatScore(search.min_score)} · 候选另筛`
+      : search.min_score == null ? "只按排名排序" : `阈值 ≥ ${formatScore(search.min_score)}`;
+    return `${kind} · ${threshold} · 取前 ${search.top_k ?? "—"} 条`;
+  }
+
+  function renderSearchDiagnostics(payload) {
+    const info = payload.diagnostics;
+    elements.searchDiagnostics.hidden = !info;
+    if (!info) return;
+    elements.searchQueryPlan.replaceChildren();
+    const fields = [
+      ["顾客原话", info.original_query],
+      ["改写问题（用于召回）", info.normalized_query],
+      ["重排问题", info.rerank_query ?? "当前策略不重排"],
+      ["关键词检索文本", info.expanded_query.split("\n").join(" · ")],
+    ];
+    fields.forEach(([label, value]) => {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const detail = document.createElement("dd");
+      detail.textContent = value;
+      elements.searchQueryPlan.append(term, detail);
+    });
+    const rule = elements.searchFilterRule;
+    rule.classList.toggle("is-error", info.batch_eligible === false);
+    if (payload.score_type !== "Rerank") {
+      rule.textContent = searchThreshold(payload);
+    } else if (info.best_score == null) {
+      rule.textContent = "没有可重排的知识块。";
+    } else {
+      const score = (value) => Number(value).toFixed(6);
+      rule.textContent = `最高分 ${score(info.best_score)}；整批要求首名 ≥ ${score(info.batch_min_score)}。`
+        + `本次候选门槛 ≥ ${score(info.candidate_min_score)}（最高分的 10%，最低 0.020）。`
+        + (info.batch_eligible ? "整批已达标，各候选再按本次门槛筛选。" : "首名未达标，整批不供客服使用。");
+    }
+  }
+
+  function renderSearchResults(results, scoreType = "COSINE", diagnostics) {
     elements.searchResults.replaceChildren();
     if (!results.length) {
       const empty = document.createElement("p");
@@ -770,9 +817,13 @@
       const fill = document.createElement("span");
       fill.style.width = `${Math.max(0, Math.min(1, Number(item.score))) * 100}%`;
       track.append(fill);
+      track.hidden = ["BM25", "RRF"].includes(scoreType);
       const eligibility = document.createElement("span");
       eligibility.className = "eligibility";
-      eligibility.textContent = item.eligible ? "可供客服使用" : "低于阈值 · 不供客服使用";
+      eligibility.textContent = item.eligible ? "候选证据 · 回答前仍需判断"
+        : diagnostics?.batch_eligible === false ? "首名未达标 · 整批不采用"
+        : scoreType === "Rerank" ? "低于本次候选门槛 · 不供客服使用"
+        : "低于阈值 · 不供客服使用";
       score.append(value, track, eligibility);
       head.append(rank, copy, score);
       const answer = document.createElement("p");

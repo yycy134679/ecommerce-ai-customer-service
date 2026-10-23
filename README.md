@@ -1,18 +1,21 @@
 # MewHelp AI 智能客服
 
-面向电商售后场景的智能客服。前三章的功能已经实现：结构化售后信息提取、聊天里调用业务工具、知识库与向量语义检索。顾客问“邮费是多少”时，客服会用向量检索找到“运费怎么计算”，不再依赖字面匹配。另有一个本机知识库录入页，可在浏览器里预览切块、录入材料、补齐向量化和测试检索。
+面向电商售后场景的智能客服。顾客可以查订单、物流和商品，咨询售后政策，或转人工。知识检索使用 Milvus 原生 BM25 与语义向量混合召回，再用 `BAAI/bge-reranker-v2-m3` 重排。
 
-完整的长期产品设计见 [docs/产品设计.md](docs/产品设计.md)。
+完整的长期产品设计见 [产品设计](docs/产品设计.md)。
 
-## 这一章能做什么
+## 问政策，点引用，查原文
 
-打开聊天页问“邮费是多少”，会依次发生：
+打开聊天页，问“退货运费谁承担”：
 
-1. 气泡里出现徽章「正在查常见问题…」。
-2. 后端把“邮费”向量化，到 Milvus 取最相似的知识块，再按 id 回 MySQL 读原文。
-3. 徽章变成「查常见问题 · 邮费」，客服依据运费规定回答：单笔订单满 99 元包邮，未满 99 元收取 8 元运费。
+1. 客服把本轮完整问题归一成标准问法，只在检索请求里扩展同义词。
+2. Milvus 的 dense 与 BM25 各取 Top-50，用 RRF 融合；重排模型依据顾客原话精排 Top-10，避免改写问题改变排序意图。
+3. 客服先判断证据够不够，再显示回答。知识回答附 `[1]` 等引用，点击可查看知识块原文与章节路径，也可打开原文知识块页面。
+4. 没有足够依据时，客服明确拒答，把原话和原因写入低置信度问题池。
 
-知识文档放在 `knowledge/*.md`，一条命令切块、写 MySQL、写 Milvus。人工客服的历史对话导出可以定时挖掘成问答对，去重后进入同一个知识库。工具名、入参和出参与第二章完全一致，模型和聊天页无需改动。
+每段回答左下角可点 👍 或 👎。选择后点亮、显示“已反馈”并锁定。本章只保存在当前浏览器的 `localStorage`（键 `mewhelp-feedback`，最多 200 条），同时发出 `mewhelp:feedback` 浏览器事件，不向服务器上报。刷新页面仍会清空可见对话。
+
+知识材料仍由 `/kb` 录入；知识块原文以 MySQL 为准，Milvus 的文本和品类是可重建的检索副本。同义词不拆成多份知识入库。
 
 ## 快速开始
 
@@ -28,14 +31,30 @@ docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m app.db.seed
 uv run python -m app.knowledge.build
-# 可选：挖掘人工客服历史对话
-uv run python -m app.knowledge.mine
+# 当前六份文档验收不运行历史挖掘，避免旧演示问答重新入库
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
 浏览器打开 http://127.0.0.1:8000/ 。订单、商品和物流工具可按编号查询演示数据（例如订单 1001）。
 
 知识库录入页在 http://127.0.0.1:8000/kb 。
+
+### 从第三章升级
+
+保留已有 `.env` 中的模型、密钥和数据库配置，修改或补上：
+
+```dotenv
+MILVUS_COLLECTION=knowledge_hybrid_v1
+RETRIEVAL_STRATEGY=hybrid_rerank
+RERANK_BASE_URL=https://api.siliconflow.cn/v1
+RERANK_MODEL=BAAI/bge-reranker-v2-m3
+RERANK_MIN_SCORE=0.05
+RETRIEVAL_TIMEOUT_SECONDS=60
+```
+
+然后运行 `uv sync`、`uv run alembic upgrade head` 和 `uv run python -m app.knowledge.build`。迁移 `0005` 新增 `low_confidence_questions` 表。新 Milvus 集合第一次建立时，会从 MySQL 补齐全部知识块；旧 `knowledge` 集合保留。不要把新集合名继续设成旧的纯向量集合：已有集合不能原地补上 BM25 函数。
+
+重排沿用 `EMBEDDING_API_KEY`。该密钥需要能调用服务商的 `/rerank` 接口和指定模型；重排调用会按服务商规则计费。查询理解和证据判断使用已配置的聊天模型。先查证据、后发布答案，因此答案开始显示前会有等待时间。
 
 ### 从第二章升级
 
@@ -47,7 +66,7 @@ EMBEDDING_API_KEY=填写你的硅基流动APIKey
 
 其余新增项可使用下表的默认值，完整配置示例见 [`.env.example`](.env.example)。配置由 `app/config.py` 统一读取，同名环境变量优先于 `.env`。
 
-升级前备份原 `faq` 表；迁移 `0004` 会删除它，`alembic downgrade 0003` 只恢复空表。原 12 条演示问答已转为 `knowledge/商品常见问题.md`，自行增加过的问答需先转成知识文档。补齐配置后，按上面的顺序启动容器、迁移、写演示数据并建库。`seed` 只写会话、消息和工单，不写知识块；它与 Alembic 只需要数据库配置。
+升级前备份原 `faq` 表；迁移 `0004` 会删除它，`alembic downgrade 0003` 只恢复空表。原 12 条演示问答曾转为知识文档，现已由六份宠物商品知识替换；自行增加过的问答需先转成知识文档。补齐配置后，按上面的顺序启动容器、迁移、写演示数据并建库。`seed` 只写会话、消息和工单，不写知识块；它与 Alembic 只需要数据库配置。
 
 检查服务：
 
@@ -66,9 +85,14 @@ curl -s http://127.0.0.1:8000/health
 | `EMBEDDING_BASE_URL` | `https://api.siliconflow.cn/v1` | OpenAI 兼容嵌入接口 |
 | `EMBEDDING_MODEL` | `BAAI/bge-m3` | 输出 1024 维、已归一化的向量 |
 | `MILVUS_URI` | `http://127.0.0.1:19530` | Milvus gRPC 地址 |
-| `MILVUS_COLLECTION` | `knowledge` | 向量集合名 |
-| `RETRIEVAL_TOP_K` | 3 | 在线检索取前几个结果 |
-| `RETRIEVAL_MIN_SCORE` | 0.55 | 余弦相似度下限，低于它的结果丢弃 |
+| `MILVUS_COLLECTION` | `knowledge_hybrid_v1` | 混合检索集合名 |
+| `RETRIEVAL_TOP_K` | 10 | 不带重排的策略返回数量；重排固定 Top-10 |
+| `RETRIEVAL_MIN_SCORE` | 0.55 | 仅纯向量策略的余弦相似度下限 |
+| `RETRIEVAL_STRATEGY` | `hybrid_rerank` | `dense`、`bm25`、`hybrid`、`hybrid_rerank` |
+| `RERANK_BASE_URL` | `https://api.siliconflow.cn/v1` | 重排接口地址 |
+| `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3` | 重排模型 ID |
+| `RERANK_MIN_SCORE` | 0.05 | 重排最高分的候选有效下限；同批其余候选须达到 max(0.02, 最高分 × 10%)，再由证据判断筛选 |
+| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识检索工具超时，其他工具仍使用原超时 |
 | `MINING_BATCH_SIZE` | 20 | 每批送给模型的会话数 |
 | `DEDUPE_THRESHOLD` | 0.92 | 挖掘去重的相似度下限 |
 | `KNOWLEDGE_DIR` | `knowledge` | 知识库录入页读写的材料目录；CLI 建库时用 `--docs` 指向同一目录 |
@@ -106,7 +130,7 @@ uv run python -m app.knowledge.build --docs knowledge --batch-size 32
 1. 确保 Milvus 集合存在；集合是新建的，就把全部 done 知识块回退为 pending。
 2. 按标题层级切块，在一个事务里同步 MySQL：新块写 pending，已有块跳过，文档里消失的块删除。
 3. 被删知识块的 id 从 Milvus 删除。
-4. 分批向量化 pending 知识块，以 MySQL 主键为 Milvus 主键 upsert，再回填 `vector_id` 和 done 状态。
+4. 分批向量化 pending 知识块，以 MySQL 主键为 Milvus 主键，写入向量、检索文本和品类，再回填 `vector_id` 和 done 状态。
 
 向量化中断后重跑同一条命令即可补齐。已经 done 的会跳过；Milvus 写完但 MySQL 未回填时，重跑会对同一主键再次 upsert，不会产生重复向量。删除步骤中断可能留下孤儿向量，重跑不会自动清理这些已从 MySQL 删除的 id；检索会跳过它们，机制见 [ADR 0001](docs/adr/0001-mysql-authoritative-milvus-vectors.md)。
 
@@ -117,7 +141,7 @@ uv run python -m app.knowledge.build --docs knowledge --batch-size 32
 1. 左侧材料清单显示标题、类型、切块数和待补数量。选择材料后查看每块原文、章节路径和关键条款标记。
 2. “新增材料”支持上传 Markdown/TXT，或填写标题、类型和整篇正文。页面会先显示切块预览，确认后再保存。
 3. 新知识块以 pending 状态写入 MySQL，页面顶部的“补齐待向量化”会分批写入 Milvus。补齐完成前，客服检索不到新块。
-4. “检索自测”显示排名、余弦相似度和阈值判断。低于 `RETRIEVAL_MIN_SCORE` 的结果会明确标成不供客服使用。
+4. “检索自测”显示排名、当前策略的分数类型和阈值判断。默认显示重排分；最高分低于 `RERANK_MIN_SCORE` 的整批结果不供客服使用，其余候选分数须达到 `max(0.02, 最高分 × 10%)`。页面同步显示原话、改写、关键词检索文本、重排问题和本次候选门槛。改写只用于召回，重排使用原话。纯 BM25 和 RRF 只按排名，不套用余弦阈值。
 
 上传文件必须是 UTF-8（可带 BOM），只接受 `.md`、`.txt`，单份不超过 1 MiB；手工正文同样按 UTF-8 字节限制 1 MiB。Markdown 没有 front matter 时，标题取文件名；TXT 和手工内容由服务端添加 front matter。服务端生成文件名并只写入配置的知识文档目录直属位置。
 
@@ -127,7 +151,7 @@ uv run python -m app.knowledge.build --docs knowledge --batch-size 32
 
 本机使用单个应用进程，不加 `--workers`。网页操作材料或补齐时，不要同时运行命令行建库、历史挖掘或手工修改材料文件；页面的任务锁只保护当前应用进程。
 
-页面只做新增和查看，不提供编辑、删除、PDF/Word 解析、历史对话上传或定时任务配置。仓库中 `knowledge/kb-20261022-*.md` 是三份验收演示材料，建库后客服也能检索到，内容不是实际店铺政策。
+页面只做新增和查看，不提供编辑、删除、PDF/Word 解析、历史对话上传或定时任务配置。当前知识仅来自六份宠物商品文档，旧演示材料与已挖掘问答已退出在线检索。
 
 ## 对话挖知识
 
@@ -187,7 +211,7 @@ curl -N -s http://127.0.0.1:8000/chat/stream \
   -d '{"message":"邮费是多少"}'
 ```
 
-模型调用 `query_faq(keyword="邮费")`，向量检索命中「运费怎么计算？」，回答给出满 99 元包邮、未满收 8 元运费。
+模型调用 `query_faq`，混合检索查找运费规定。当前规则已统一：单笔实付满 99 元免基础运费，未满收 6 元；指定偏远地区另收 12 元附加运费。客服回答应附知识引用。
 
 **3. 政策问题**
 
@@ -210,7 +234,7 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 ## 浏览器验收
 
 1. 打开 http://127.0.0.1:8000/ ，输入“订单 1001 的物流到哪了”。先出现「正在查物流…」，随后变成「查物流 · 1001」，回答包含承运商、运单号、当前位置和预计送达时间。
-2. 点“开新对话”，问“邮费是多少”，徽章显示「查常见问题 · 邮费」，回答给出运费规定。
+2. 点“开新对话”，问“邮费是多少”，徽章显示本轮完整提问，回答给出运费规定。
 3. 点“开新对话”，问“退货政策是什么”，回答依据知识文档中的退货政策。
 4. 点“开新对话”，问“我要转人工，订单 1001 的退款一直没处理”，徽章会出现「查订单」和「建工单」，回答里带 `TK` 开头的工单号。
 
@@ -232,10 +256,13 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `token` | 本次新增的文本 |
 | `tool_start` | `{id, name, label, args}`，工具开始执行 |
 | `tool_end` | `{id, name, ok, attempts}`，工具执行结束 |
+| `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，本轮知识引用映射 |
 | `done` | 一轮回复正常结束 |
 | `error` | 模型或数据库失败，流结束，可重试 |
 
 `message` 为空返回 422。传不存在的 `session_id` 时，以该 ID 新建会话。
+
+知识回答的 `token` 在证据充分性检查完成后发送；前端仍逐字显示。`sources` 在答案前发送，编号只对本轮回答有效。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。引用弹窗展示回答时随响应携带的原文。
 
 ### `POST /aftersales/extract`
 
@@ -259,7 +286,7 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `GET /api/kb/status` | 知识块、补齐任务和检索阈值 |
 | `POST /api/kb/vectorize` | 启动或复用全库补齐任务 |
 | `GET /api/kb/vectorize` | 查询补齐进度 |
-| `POST /api/kb/search` | 检索自测 |
+| `POST /api/kb/search` | 检索自测，请求支持 `{"query":"问题", "category":"精确品类，可省略"}`；品类在召回前过滤 |
 
 ## 数据表
 
@@ -270,6 +297,7 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `conversations` | 会话壳：会话 ID、用户、处理状态、创建时间 |
 | `messages` | 消息流水：user / assistant / tool，含工具调用申请和 `tool_call_id` |
 | `tickets` | 工单号、关联会话、问题描述、类型、状态、创建时间 |
+| `low_confidence_questions` | 原话 `question`、来源会话 `conversation_id`、入池入口 `entry_point`、原因 `reason`、UTC 时间 `created_at` |
 
 原 `faq` 表在迁移 `0004` 中退役，常见问题改写为知识文档。表结构由 Alembic 管理；`python -m app.db.seed` 可重复执行，不会重复插入演示数据。
 
@@ -289,10 +317,12 @@ app/
   services/      # 一轮对话编排、提取、裁剪
   repositories/  # 会话、消息、知识块、工单读写
   knowledge/     # 切分、建库、向量化、检索、挖掘
+  rag_eval/      # 页面与 CLI 共用的评估引擎、快照和结果
   tools/         # 五个 @tool 工具、注册表、执行器
   db/            # 模型、引擎、Alembic 配套、演示数据
   web/           # 零构建聊天页
                  # kb.html / kb.css / kb.js：本机知识库录入页
+                 # rag-eval.html / rag-eval.css / rag-eval.js：四策略报告页
   config.py      # .env 配置与启动校验
   model.py       # 聊天模型和嵌入模型的唯一构造入口
   prompts.py     # 客服、提取与挖掘 Prompt
@@ -308,20 +338,79 @@ dev-notes/
 .scratch/ch01-web/   # 第一章聊天页 spec、计划
 .scratch/ch02/   # 第二章 spec、计划、任务卡
 .scratch/ch03/   # 第三章 spec、计划、任务卡
+.scratch/ch04/   # 第四章 spec、计划、任务卡及历史评估证据
 .scratch/kb-entry/ # 知识库录入页 spec、计划、任务卡
+.scratch/rag-eval/ # 评估页 spec、计划、任务卡
+.scratch/retrieval-query-fix/ # 原话重排修正与验收证据
+.scratch/pet300-conflicts/ # 标注、知识冲突修正与验收证据
 ```
+
+## 六份知识文档与恢复
+
+当前 `knowledge/` 包含 `product-specs.md`、`product-faq.md`、`after-sales-manual.md`、`returns-policy.md`、`billing-shipping.md`、`member-benefits.md`。初始文档来自 `/Users/yycy/Downloads/python/data/kb`；当前正文已按 [pet300-v2 修正标准](evaluations/pet300/README.md)统一运费并说明未规定的费用、功能和时限。
+
+本机已切换至 `knowledge_pet_20261023_083455_ba90fe` 集合：52 个知识块，待向量化为 0。旧 `qa_mined` 与抽取暂存候选已备份后退出在线库。旧历史导出仍在离线目录，当前验收不要运行 `mine`。
+
+需要再次完整替换时，先准备已经核对过业务规则的六份来源文档。下载目录中的初始文档仍是修正前版本，直接用于替换会覆盖当前规则。脚本先备份、构建新集合并核对主键，再切换；旧文件移入系统废纸篓，旧集合保留：
+
+```bash
+uv run python -m app.knowledge.replace --source /path/to/reviewed-kb
+# 恢复冲突修正前的六份知识文件、知识块与集合配置
+uv run python -m app.knowledge.replace --restore data/kb-backups/20261023-083455-ba90fe
+# 恢复首次六份文档替换之前的旧知识（更早版本）
+# uv run python -m app.knowledge.replace --restore data/kb-backups/20261023-033955-281564
+```
+
+替换或恢复前停止应用和知识写入任务，完成后重启应用。恢复只处理知识数据，不改会话、消息、工单和低置信度池。备份目录包含恢复清单与数据库快照，应随本地数据一起保管。
+
+## 四策略评估
+
+打开 http://localhost:8000/rag-eval 。页面按报告排版：顶部是评估集、知识库、模型和运行时间，下面是检索结论卡；检索质量用三张可切换的分桶柱状图展示 MRR、Recall@5 和证据覆盖。页面支持运行全部或指定分桶，历史运行保留，可停止、继续未完成，也可导出 JSON 明细和 Markdown 报告。
+
+当前评估按用户要求暂停。运行 `b22f34d086804a0cbb19fefc7d2f5a45` 的检索段已完成 1200/1200，生成段保存 72/1200、0 失败，使用修正前快照。当前知识、标注和实现已变化；用户授权后须新建 `pet300-v2` 运行，旧运行只供查看，不能直接续跑。以下命令用于获准后的评估。
+
+```bash
+# 全部 300 题 × 4 策略；使用真实模型，会产生费用
+uv run python -m app.rag_eval.cli
+# 单题或指定桶
+uv run python -m app.rag_eval.cli --ids B1
+uv run python -m app.rag_eval.cli --buckets B_model E_multi
+# 仅在知识、标注、模型配置与实现均未变化时继续指定运行
+uv run python -m app.rag_eval.cli --resume RUN_ID
+```
+
+CLI 和页面共用引擎、全局任务锁、持久化结果及查询计划。`RAG_EVAL_DIR` 默认 `data/rag-eval`，每个组合完成即写入 SQLite；停止会等待当前组合保存。上游失败单列，不算零分或拒答。进程重启后可以继续；知识、题目、模型、阈值或评估实现变化后必须新建运行。
+
+评估集在 [evaluations/pet300](evaluations/pet300/README.md)，保留用户原始 300 题，A/B/C/D/E 各 60 题。章节共同覆盖与可替代来源逐题标注。当前使用 `pet300-v2`，33 题的 37 条标注问题已修正，待处理冲突为 0。页面列出逐题修正及知识依据；原 CSV 和 v1 标注保留，旧报告按原快照显示，新运行使用修正标准。可答与拒答按每题标记判断，不由分桶名决定。旧 20 题材料仅作历史记录，不再由当前入口运行。
+
+检索三项是确定性口径，同一份结果重算不漂。MRR 取每题每个必需章节组最早命中的排名倒数，再按组平均；Recall@5 取 Top-5 覆盖的必需章节组比例；证据覆盖检查 Top-10 召回原文里出现了几条标准要点，标准要点和同义写法都来自标注，不调用模型。应拒答题不进入检索指标；修正后 D3、D30 可答，纳入检索指标，A28、A47 改为应拒答。
+
+评估只运行查询改写、嵌入与四策略召回。指标由章节与原文计算，不生成客服答案、不调用 LLM 裁判。查询改写仍使用聊天模型，嵌入与重排也会产生服务商费用。评估使用独立知识快照，不写入日常会话、工单或低置信度池。
+
+生成评估、答案覆盖、Faithfulness、拒答率和编造个案台账已移除。旧运行保留只读历史，原始生成结果仍可通过 JSON 导出；旧运行不能续跑。新运行仅支持检索评估。
 
 ## 本章边界
 
-- 只做 dense 向量单路检索，不做关键词召回、BM25、混合检索、重排或查询改写。
-- 回答不带引用，前端不展示来源。
-- 知识库录入页只在本机使用，只做新增和查看；不做编辑、删除、问题池、版本管理与多租户。
-- 每轮只做一次“选工具 → 执行 → 组织回答”，不进入多轮 Agent Loop。
+- 不做指代消解或多轮改写；查询理解只读取本轮原话。
+- 满意度不向后端上报，低置信度问题池暂不提供管理页面。
+- 知识库录入页只在本机使用，只做新增和查看；不做编辑、删除、版本管理与多租户。
+- 每轮只做一次“选工具 → 执行 → 证据判断与回答”，不进入多轮 Agent Loop。
 - 订单、商品、物流工具返回按编号生成的演示数据，不接真实业务 API。
-- 页面刷新后仍从空白对话开始；聊天记录只写入数据库，本章不提供读取历史接口。
+- 页面刷新后仍从空白对话开始；聊天记录写入数据库，本章不提供读取历史接口。
 - 服务没有认证和限流，只在本机或可信内网运行。
+- 当前 Compose 将 MySQL 的 3306 端口映射到所有主机网卡。只供本机使用时，应改为 `127.0.0.1:3306:3306` 并重建 MySQL 容器后生效；变更前安排应用停用时间。
 
 ## 文档
+
+- [第四章需求规范](.scratch/ch04/spec.md)
+- [第四章实现计划](.scratch/ch04/plan.md)
+- [第四章开发记录](dev-notes/ch04.md)
+- [混合检索存储决策](docs/adr/0003-milvus-hybrid-search.md)
+- [300 题评估集与评分标准](evaluations/pet300/README.md)
+- [评估页演进与历史结果](dev-notes/rag-eval.md)
+- [原话重排与检索诊断](dev-notes/retrieval-query-fix.md)
+- [pet300 标注与知识冲突修正](dev-notes/pet300-conflicts.md)
+- [十题重排与回答耗时记录](.scratch/rag-latency/report.md)
 
 - [知识库录入页需求规范](.scratch/kb-entry/spec.md)
 - [知识库录入页实现计划](.scratch/kb-entry/plan.md)

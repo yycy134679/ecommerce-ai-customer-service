@@ -167,17 +167,10 @@ title: 缺少类型
         parse_document(doc)
 
 
-def test_repository_docs_are_loadable_and_have_no_postage_synonym():
+def test_repository_pet_docs_are_loadable_and_keep_source_wording():
     drafts = load_documents(Path("knowledge"))
     assert drafts
-    for draft in drafts:
-        assert draft.content_type in {"faq", "policy", "manual"}
-        assert "邮费" not in draft.questions
-        assert "邮费" not in draft.answer
-    assert any(draft.is_key_clause for draft in drafts)
-    manual_chunks = [
-        draft
-        for draft in drafts
-        if draft.content_type == "manual" and draft.questions == "售后处理总则"
-    ]
-    assert len(manual_chunks) > 1
+    assert len(list(Path("knowledge").glob("*.md"))) == 6
+    assert all(d.content_type in {"faq", "policy", "manual"} for d in drafts)
+    assert any("邮费即运费" in d.answer for d in drafts)
+    assert any("MH-LP100" in d.section_path for d in drafts)

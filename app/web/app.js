@@ -87,6 +87,7 @@
     setBusy(true);
     scrollToBottom("smooth");
 
+    let sources = [];
     let completed = false;
     let receivedText = false;
     let streamError = "";
@@ -135,6 +136,11 @@
           return;
         }
 
+        if (event === "sources" && Array.isArray(data.sources)) {
+          sources = data.sources;
+          return;
+        }
+
         if (event === "done") {
           completed = true;
           return;
@@ -158,6 +164,7 @@
         if (!receivedText) {
           assistant.text.textContent = "这轮没有收到文字回复，请再试一次。";
         }
+        if (receivedText) assistant.complete(sources);
         announce(assistant.text.textContent || "客服回复完成。");
       }
     } catch (error) {
@@ -269,6 +276,59 @@
           : `${item.label} · 查询失败`;
         announce(`${item.label}失败`);
       },
+      complete(sources) {
+        const content = text.textContent;
+        const sourceMap = new Map(sources.map((item) => [String(item.citation), item]));
+        textBox.replaceChildren();
+        let offset = 0;
+        for (const match of content.matchAll(/\[(\d+)\]/g)) {
+          textBox.append(document.createTextNode(content.slice(offset, match.index)));
+          const source = sourceMap.get(match[1]);
+          if (source) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "citation";
+            button.textContent = match[0];
+            button.setAttribute("aria-label", `查看来源 ${match[1]}`);
+            button.addEventListener("click", () => showSource(source));
+            textBox.append(button);
+          } else textBox.append(document.createTextNode(match[0]));
+          offset = match.index + match[0].length;
+        }
+        textBox.append(document.createTextNode(content.slice(offset)));
+        const feedback = document.createElement("div");
+        feedback.className = "answer-feedback";
+        feedback.setAttribute("aria-label", "回答满意度");
+        const status = document.createElement("span");
+        status.setAttribute("aria-live", "polite");
+        const answerId = typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        let locked = false;
+        for (const [value, icon, label] of [["up", "👍", "满意"], ["down", "👎", "不满意"]]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = icon;
+          button.setAttribute("aria-label", label);
+          button.setAttribute("aria-pressed", "false");
+          button.addEventListener("click", () => {
+            if (locked) return;
+            locked = true;
+            button.setAttribute("aria-pressed", "true");
+            feedback.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+            status.textContent = "已反馈";
+            const signal = { answer_id: answerId, session_id: sessionId, value, created_at: new Date().toISOString() };
+            try {
+              const saved = JSON.parse(localStorage.getItem("mewhelp-feedback") || "[]");
+              localStorage.setItem("mewhelp-feedback", JSON.stringify([...saved, signal].slice(-200)));
+            } catch { /* 浏览器禁用存储时仍保留本次选中状态。 */ }
+            window.dispatchEvent(new CustomEvent("mewhelp:feedback", { detail: signal }));
+          });
+          feedback.append(button);
+        }
+        feedback.append(status);
+        bubble.append(feedback);
+      },
       showError(message) {
         bubble.classList.add("bubble--error");
         this.typing.hidden = true;
@@ -284,6 +344,35 @@
         bubble.append(note);
       },
     };
+  }
+
+  function showSource(source) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "source-dialog";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "source-close";
+    close.textContent = "关闭";
+    close.addEventListener("click", () => dialog.close());
+    const title = document.createElement("h2");
+    title.id = "source-title";
+    title.textContent = `来源 [${source.citation}]`;
+    dialog.setAttribute("aria-labelledby", title.id);
+    const path = document.createElement("p");
+    path.className = "source-path";
+    path.textContent = source.section_path || source.category;
+    const original = document.createElement("div");
+    original.className = "source-original";
+    original.textContent = source.answer;
+    const link = document.createElement("a");
+    link.textContent = "打开原文知识块";
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    dialog.append(close, title, path, original, link);
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   function toolSummary(name, args) {

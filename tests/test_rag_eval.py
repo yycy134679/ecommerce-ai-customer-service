@@ -1,0 +1,172 @@
+import asyncio
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.db.models import KnowledgeChunk
+from app.rag_eval.data import load_dataset, ranking_metrics, summarize
+from app.rag_eval.engine import EvaluationEngine, knowledge_snapshot
+from app.rag_eval.manager import EvaluationManager, EvaluationBusy
+from tests.fakes import FakeChatModel
+from tests.helpers import index_chunks
+
+
+def small_case():
+    return {"id": "T1", "query": "退货政策", "bucket": "A_policy", "should_refuse": False,
+            "section_groups": [["政策 > 退货"]], "points": [{"text": "七天", "alternatives": []}],
+            "issues": [], "expect_section": "退货", "expect_points": "七天"}
+
+
+def app_with_knowledge(make_app):
+    app = make_app(FakeChatModel(), retrieval_min_score=0.0)
+    index_chunks(app, [dict(category="政策", questions="退货政策", answer="七天内可以退货。", section_path="政策 > 退货")])
+    return app
+
+
+class FakeEngine:
+    calls = []
+    def __init__(self, settings, root, run):
+        self.database = SimpleNamespace(engine=SimpleNamespace(dispose=lambda: None))
+    def prepare(self): pass
+    async def plan(self, case): return {"normalized": case["query"], "expanded": case["query"], "vector": [1, 0]}
+
+
+async def no_retrieval(engine, storage, run_id, cases, run, cancelled):
+    if cancelled(run_id):
+        return
+    for case in cases:
+        for strategy in ("dense", "bm25", "hybrid", "hybrid_rerank"):
+            storage.save_retrieval(run_id, {"id": case["id"], "strategy": strategy, "hits": []})
+    run["retrieved"] = len(storage.retrievals(run_id))
+
+
+def test_dataset_has_exact_300_ids_and_all_buckets():
+    cases = load_dataset()
+    assert len(cases) == len({c['id'] for c in cases}) == 300
+    assert Counter(c['bucket'] for c in cases) == {f'{p}_{b}': 60 for p, b in [('A','policy'),('B','model'),('C','colloquial'),('D','absent'),('E','multi')]}
+    assert sum(c['should_refuse'] for c in cases) == 60
+    assert next(c for c in cases if c['id']=='A22')['raw']['标准要点(expect_points)'] == '1000 元起 | 95 折'
+    assert '银卡享商品 9 折' in next(c for c in cases if c['id']=='A22')['expect_points']
+    assert not next(c for c in cases if c['id']=='D3')['should_refuse']
+    assert not next(c for c in cases if c['id']=='D3')['issues']
+    assert next(c for c in cases if c['id']=='D3')['resolution']
+    b54 = next(c for c in cases if c['id']=='B54')
+    assert len(b54['section_groups']) == 2
+
+
+def test_ranking_uses_required_groups_and_alternatives():
+    hits = [{'section_path': p} for p in ['错','甲替代','乙','甲替代']]
+    score = ranking_metrics(hits, [['甲','甲替代'],['乙']], False)
+    assert score == {'recall@1':0, 'recall@5':1, 'recall@10':1, 'mrr@10':0.5}
+    assert ranking_metrics(hits, [], True)['mrr@10'] is None
+
+
+def test_failed_rows_are_not_counted_as_zero_scores():
+    rows = [{'strategy':'dense','status':'failed'}, {'strategy':'dense','status':'completed','metrics':{'answer_coverage':1, 'faithfulness':None}}]
+    score = summarize(rows)['dense']
+    assert score['failed'] == 1 and score['answer_coverage'] == 1 and score['answer_coverage_n'] == 1
+    assert score['faithfulness'] is None
+
+
+def test_storage_recovery_resume_plan_and_version_guard(make_app, tmp_path, monkeypatch):
+    app = app_with_knowledge(make_app)
+    manager = EvaluationManager(app.state.settings, app.state.database, tmp_path/'runs', lambda:[small_case()], FakeEngine,
+                                retrieval_runner=no_retrieval)
+    run = manager.create(launch=False)
+    manager.storage.save_plan(run['id'], 'T1', {'normalized':'固定计划', 'expanded':'固定计划', 'vector':[1,0]})
+    manager.storage.save_result(run['id'], {'id':'T1','bucket':'A_policy','strategy':'dense','status':'completed','metrics':{}})
+    asyncio.run(manager.execute(run['id']))
+    assert manager.storage.get_run(run['id'])['completed'] == 4
+    assert len(manager.storage.retrievals(run['id'])) == 4
+    assert not hasattr(EvaluationEngine, 'evaluate')
+    assert (manager.storage.root/run['id']/'report.md').exists()
+    other = manager.create(launch=False)
+    manager._recover()
+    assert manager.storage.get_run(other['id'])['status'] == 'interrupted'
+    with app.state.database.session() as session:
+        row = session.get(KnowledgeChunk, 1); row.answer = '已变更'; session.commit()
+    with pytest.raises(ValueError, match='变化'):
+        manager.resume(other['id'])
+
+
+def test_single_task_lock_and_cancellation(make_app, tmp_path):
+    app = app_with_knowledge(make_app)
+    manager = EvaluationManager(app.state.settings, app.state.database, tmp_path/'runs', lambda:[small_case()], FakeEngine,
+                                retrieval_runner=no_retrieval)
+    handle = manager._lock()
+    try:
+        with pytest.raises(EvaluationBusy): manager.create()
+    finally: handle.close()
+    run = manager.create(launch=False)
+    manager.stop(run['id'])
+    asyncio.run(manager.execute(run['id']))
+    assert manager.storage.get_run(run['id'])['status'] == 'paused'
+    assert manager.storage.results(run['id']) == []
+
+
+def test_page_and_api_reject_empty_paid_run(make_app, tmp_path):
+    app = app_with_knowledge(make_app)
+    app.state.rag_eval = EvaluationManager(app.state.settings, app.state.database, tmp_path/'runs', lambda:[small_case()], FakeEngine,
+                                           retrieval_runner=no_retrieval)
+    with TestClient(app) as client:
+        assert client.get('/rag-eval').status_code == 200
+        assert client.get('/rag-eval.js').status_code == 200
+        assert client.get('/api/rag-eval/dataset').json()['total'] == 300
+        assert client.post('/api/rag-eval/runs',json={'ids':[]}).status_code == 422
+        assert client.get('/api/rag-eval/runs/unknown').status_code == 404
+        run = app.state.rag_eval.create(launch=False)
+        assert client.get(f"/api/rag-eval/runs/{run['id']}/export?format=markdown").status_code == 200
+        report = client.get(f"/api/rag-eval/runs/{run['id']}/report").json()
+        assert report['meta']['knowledge_blocks'] == 1 and report['counts']['total'] == 4
+        assert "answer" not in report["series"]
+        assert "ledger" not in report
+        assert "生成质量" not in client.get("/rag-eval").text
+        assert client.post(f"/api/rag-eval/runs/{run['id']}/ledger/T1",
+                           json={"disposition": "已解决"}).status_code == 404
+
+
+def test_legacy_run_cannot_resume_generation(make_app, tmp_path):
+    app = app_with_knowledge(make_app)
+    manager = EvaluationManager(app.state.settings, app.state.database, tmp_path / "runs",
+                                lambda: [small_case()], FakeEngine, retrieval_runner=no_retrieval)
+    run = manager.create(launch=False)
+    saved = manager.storage.get_run(run["id"])
+    saved.pop("mode")
+    manager.storage.save_run(saved)
+    with pytest.raises(ValueError, match="已移除"):
+        manager.resume(run["id"])
+
+
+def test_knowledge_restore_preserves_other_data(make_app, tmp_path, monkeypatch):
+    import json
+    from app.db.models import QaExtractionStaging, Conversation
+    from app.knowledge.replace import rows, restore
+    app = app_with_knowledge(make_app)
+    database = app.state.database
+    with database.session() as session:
+        session.add(QaExtractionStaging(batch_no='旧批次', question='旧问题', answer='旧答案', category='政策'))
+        session.add(Conversation(id='daily-session'))
+        session.commit()
+    chunks = rows(database, KnowledgeChunk)
+    staging = rows(database, QaExtractionStaging)
+    backup = tmp_path/'backup'; (backup/'documents').mkdir(parents=True)
+    (backup/'documents'/'old.md').write_text('旧原文')
+    (backup/'manifest.json').write_text(json.dumps({'previous_collection':'old_collection'}))
+    (backup/'knowledge.json').write_text(json.dumps({'chunks':chunks,'staging':staging},default=lambda v:v.isoformat()))
+    target = tmp_path/'knowledge'; target.mkdir(); (target/'new.md').write_text('新原文')
+    env = tmp_path/'config.env'; env.write_text('MILVUS_COLLECTION=new_collection\nSHOP_NAME=保留\n')
+    trash_dir = tmp_path/'trash'; trash_dir.mkdir()
+    monkeypatch.setattr('app.knowledge.replace.trash',lambda p:p.rename(trash_dir/p.name))
+    with database.session() as session:
+        session.get(KnowledgeChunk, 1).answer = '新答案'; session.commit()
+    restore(backup,database,target,env)
+    assert rows(database,KnowledgeChunk) == chunks
+    assert rows(database,QaExtractionStaging) == staging
+    with database.session() as session:
+        assert session.get(Conversation,'daily-session')
+    assert (target/'old.md').read_text() == '旧原文'
+    assert (trash_dir/'new.md').read_text() == '新原文'
+    assert env.read_text() == 'MILVUS_COLLECTION=old_collection\nSHOP_NAME=保留\n'
