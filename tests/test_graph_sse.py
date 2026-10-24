@@ -89,6 +89,33 @@ def test_small_talk_uses_one_fixed_reply_without_agent_generation(make_app):
     ]
 
 
+def test_fixed_reply_trace_includes_intent_model_usage(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "闲聊"},
+        structured_usage={
+            "input_tokens": 11,
+            "output_tokens": 3,
+            "total_tokens": 14,
+        },
+    )
+    app = make_app(model)
+
+    with TestClient(app) as client:
+        state = client.portal.call(
+            app.state.agent_runtime.run_turn,
+            "fixed-usage",
+            "你好",
+        )
+
+    assert state["agent_steps"] == 0
+    assert state["token_usage"] == {
+        "input_tokens": 11,
+        "output_tokens": 3,
+        "total_tokens": 14,
+    }
+    assert state["trace"]["token_usage"] == state["token_usage"]
+
+
 def test_policy_forces_retrieval_and_sends_sources_before_first_token(make_app):
     model = FakeChatModel(
         structured_args={"intent": "退款退货"},
@@ -679,6 +706,11 @@ def test_step_limit_fallback_has_no_dangling_tool_call_and_checkpoint_continues(
 def test_non_stream_trace_has_agent_metrics_tools_usage_and_audit(make_app):
     model = FakeChatModel(
         structured_args={"intent": "物流"},
+        structured_usage={
+            "input_tokens": 5,
+            "output_tokens": 1,
+            "total_tokens": 6,
+        },
         turns=[
             {
                 "tool_calls": [
@@ -722,9 +754,9 @@ def test_non_stream_trace_has_agent_metrics_tools_usage_and_audit(make_app):
     assert trace["agent_steps"] == 2
     assert trace["agent_tools"][0]["name"] == "suggest_actions"
     assert trace["token_usage"] == {
-        "input_tokens": 30,
-        "output_tokens": 7,
-        "total_tokens": 37,
+        "input_tokens": 35,
+        "output_tokens": 8,
+        "total_tokens": 43,
     }
     assert trace["action_suggestions"] == [
         {"type": "transfer_human", "label": "转人工"}

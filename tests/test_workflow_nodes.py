@@ -50,14 +50,28 @@ class RecordingIntentModel:
         self.delay = delay
         self.messages = []
 
-    def with_structured_output(self, schema, *, method="json_schema"):
+    def with_structured_output(
+        self,
+        schema,
+        *,
+        method="json_schema",
+        include_raw=False,
+        **kwargs,
+    ):
         async def invoke(messages):
             self.messages.extend(messages)
             if self.delay:
                 await asyncio.sleep(self.delay)
             if self.error:
                 raise self.error
-            return schema.model_validate(self.result)
+            parsed = schema.model_validate(self.result)
+            if not include_raw:
+                return parsed
+            return {
+                "raw": AIMessage(content=""),
+                "parsed": parsed,
+                "parsing_error": None,
+            }
 
         return SimpleNamespace(ainvoke=invoke)
 
@@ -184,6 +198,27 @@ def test_intent_classification_uses_current_message_and_limited_recent_turns(mak
     assert update["intent"] == "退款退货"
     assert update["route"] == ExitRoute.KNOWLEDGE
     assert update["trace"]["intent_status"] == "classified"
+
+
+def test_intent_classification_accumulates_model_usage(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "闲聊"},
+        structured_usage={
+            "input_tokens": 7,
+            "output_tokens": 2,
+            "total_tokens": 9,
+        },
+    )
+    _, nodes = workflow_nodes(make_app, model)
+
+    update = asyncio.run(nodes.classify_intent(turn_state("你好")))
+
+    assert update["token_usage"] == {
+        "input_tokens": 7,
+        "output_tokens": 2,
+        "total_tokens": 9,
+    }
+    assert update["trace"]["token_usage"] == update["token_usage"]
 
 
 @pytest.mark.parametrize(

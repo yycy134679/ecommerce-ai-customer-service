@@ -29,6 +29,7 @@ from ..services.trimming import trimmed_history
 from ..tools.executor import ToolContext, ToolOutcome, execute_calls
 from ..tools.registry import ToolRegistry
 from .state import ConversationState, TokenUsage
+from .usage import accumulate_token_usage
 from .workflow import ExitRoute
 
 
@@ -173,27 +174,6 @@ def _merge_sources(
         seen.add(item_id)
         ordered.append(dict(item))
     return citation_sources(ordered)
-
-
-def _accumulate_usage(
-    previous: Mapping[str, Any] | None,
-    message: BaseMessage | None,
-) -> TokenUsage:
-    usage: TokenUsage = {
-        "input_tokens": int((previous or {}).get("input_tokens") or 0),
-        "output_tokens": int((previous or {}).get("output_tokens") or 0),
-        "total_tokens": int((previous or {}).get("total_tokens") or 0),
-    }
-    metadata = getattr(message, "usage_metadata", None)
-    if not isinstance(metadata, dict):
-        return usage
-    input_tokens = int(metadata.get("input_tokens") or 0)
-    output_tokens = int(metadata.get("output_tokens") or 0)
-    total_tokens = int(metadata.get("total_tokens") or (input_tokens + output_tokens))
-    usage["input_tokens"] += input_tokens
-    usage["output_tokens"] += output_tokens
-    usage["total_tokens"] += total_tokens
-    return usage
 
 
 def merge_action_suggestions(
@@ -346,7 +326,7 @@ class ReActNodes:
                 agent_steps=step,
             )
 
-        usage = _accumulate_usage(state.get("token_usage"), response)
+        usage = accumulate_token_usage(state.get("token_usage"), response)
         calls = _normalized_calls(response)
         if calls:
             if step >= self.max_steps:

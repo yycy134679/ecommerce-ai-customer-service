@@ -23,6 +23,7 @@ class FakeChatModel(BaseChatModel):
     fail: bool = False
     structured_args: dict[str, Any] | None = None
     structured_queue: list[Any] = Field(default_factory=list)
+    structured_usage: dict[str, Any] | None = None
     structured_method: str | None = None
     structured_calls: int = 0
     seen: list[list[BaseMessage]] = Field(default_factory=list)
@@ -152,6 +153,7 @@ class FakeChatModel(BaseChatModel):
         schema: type,
         *,
         method: str = "json_schema",
+        include_raw: bool = False,
         **kwargs: Any,
     ) -> RunnableLambda:
         self.structured_method = method
@@ -167,10 +169,21 @@ class FakeChatModel(BaseChatModel):
                 else (self.structured_args or {})
             )
             if isinstance(item, schema):
-                return item
-            if hasattr(item, "model_dump"):
-                item = item.model_dump()
-            return schema.model_validate(item)
+                parsed = item
+            else:
+                if hasattr(item, "model_dump"):
+                    item = item.model_dump()
+                parsed = schema.model_validate(item)
+            if not include_raw:
+                return parsed
+            raw_fields: dict[str, Any] = {"content": ""}
+            if self.structured_usage is not None:
+                raw_fields["usage_metadata"] = self.structured_usage
+            return {
+                "raw": AIMessage(**raw_fields),
+                "parsed": parsed,
+                "parsing_error": None,
+            }
 
         return RunnableLambda(run)
 
