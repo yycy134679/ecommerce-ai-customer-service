@@ -29,6 +29,16 @@ class StaticKnowledge:
         return self.report
 
 
+class FaqKnowledge:
+    def __init__(self, hits):
+        self.hits = [dict(item) for item in hits]
+        self.queries = []
+
+    def search(self, keyword, category=None):
+        self.queries.append((keyword, category))
+        return [dict(item) for item in self.hits]
+
+
 def strong_report():
     return {
         "results": [
@@ -111,6 +121,36 @@ def test_policy_forces_retrieval_and_sends_sources_before_first_token(make_app):
     assert state.values["trace"]["retrieval_best_score"] == 0.91
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "退款会在 1 到 3 个工作日到账。",
+        "退款会在 1 到 3 个工作日到账。[2]",
+    ],
+)
+def test_knowledge_answer_without_only_current_citations_falls_back_without_sources(
+    make_app, answer
+):
+    model = FakeChatModel(
+        structured_args={"intent": "退款退货"},
+        turns=[{"text": answer}],
+    )
+    app = make_app(model)
+    app.state.knowledge = StaticKnowledge(strong_report())
+
+    events = chat(app, "退款多久到账？", session_id="invalid-citation")
+
+    names = [name for name, _ in events]
+    assert all(name != "sources" for name in names)
+    assert names[-1] == "done"
+    assert "退款会在 1 到 3 个工作日到账" not in "".join(
+        data["content"] for name, data in events if name == "token"
+    )
+    assert message_rows(app, "invalid-citation")[1][1].startswith(
+        "当前没有足够可靠的依据"
+    )
+
+
 def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
     model = FakeChatModel(structured_args={"intent": "退款退货"})
     app = make_app(model)
@@ -119,9 +159,12 @@ def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
     events = chat(app, "退款政策到底怎样", session_id="weak-session")
 
     assert all(name != "sources" for name, _ in events)
+    assert all(name != "actions" for name, _ in events)
     assert "没有足够可靠" in "".join(
         data["content"] for name, data in events if name == "token"
     )
+    assert "转人工" not in events[1][1]["content"]
+    assert "建工单" not in events[1][1]["content"]
     assert model.bind_calls == []
     with app.state.database.session() as session:
         rows = session.scalars(select(LowConfidenceQuestion)).all()
@@ -140,11 +183,104 @@ def test_agent_failure_after_strong_gate_does_not_publish_unused_sources(make_ap
 
     events = chat(app, "退款多久到账？", session_id="gate-failure")
 
-    assert all(name != "sources" for name, _ in events)
-    assert "没有足够可靠" in "".join(
-        data["content"] for name, data in events if name == "token"
+    assert [name for name, _ in events] == ["session", "error"]
+    assert message_rows(app, "gate-failure") == []
+
+
+def test_non_stream_agent_model_failure_raises_and_removes_checkpoint(make_app):
+    model = FakeChatModel(fail=True)
+    app = make_app(model)
+
+    with TestClient(app) as client:
+        with pytest.raises(RuntimeError, match="fake upstream failure"):
+            client.portal.call(
+                app.state.agent_runtime.run_turn,
+                "non-stream-model-failure",
+                "这轮模型失败",
+            )
+        snapshot = client.portal.call(
+            app.state.agent_runtime.graph.aget_state,
+            {"configurable": {"thread_id": "non-stream-model-failure"}},
+        )
+
+    assert snapshot.values == {}
+    assert message_rows(app, "non-stream-model-failure") == []
+
+
+def test_business_faq_results_publish_deduplicated_sources_before_agent_token(make_app):
+    hits = [
+        {
+            "id": 21,
+            "question": "MH-W40 滤芯多久更换？",
+            "answer": "建议每 2 到 3 个月更换一次。",
+            "category": "商品维护",
+            "section_path": "MH-W40 > 滤芯",
+        },
+        {
+            "id": 22,
+            "question": "MH-W40 滤芯怎么安装？",
+            "answer": "打开后盖，对准卡槽装入滤芯。",
+            "category": "商品维护",
+            "section_path": "MH-W40 > 滤芯",
+        },
+    ]
+    model = FakeChatModel(
+        structured_args={"intent": "售后"},
+        turns=[
+            {
+                "tool_calls": [
+                    {
+                        "id": "faq-1",
+                        "name": "query_faq",
+                        "args": {"keyword": "滤芯多久更换"},
+                    }
+                ]
+            },
+            {
+                "tool_calls": [
+                    {
+                        "id": "faq-2",
+                        "name": "query_faq",
+                        "args": {"keyword": "滤芯安装"},
+                    }
+                ]
+            },
+            {"text": "滤芯建议每 2 到 3 个月更换一次。[1] 安装时对准卡槽装入。[2]"},
+        ],
     )
-    assert events[-1][0] == "done"
+    app = make_app(model)
+    app.state.knowledge = FaqKnowledge(hits)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/chat/stream",
+            json={
+                "message": "MH-W40 的滤芯怎么更换和安装？",
+                "session_id": "business-faq",
+            },
+        )
+        events = parse_sse(response.text)
+        snapshot = client.portal.call(
+            app.state.agent_runtime.graph.aget_state,
+            {"configurable": {"thread_id": "business-faq"}},
+        )
+
+    names = [name for name, _ in events]
+    assert names.index("sources") < names.index("token")
+    sources = events[names.index("sources")][1]["sources"]
+    assert [(item["id"], item["citation"]) for item in sources] == [
+        (21, 1),
+        (22, 2),
+    ]
+    assert snapshot.values["sources"] == sources
+    tool_messages = [
+        message
+        for message in snapshot.values["messages"]
+        if message.type == "tool"
+    ]
+    assert len(tool_messages) == 2
+    assert all('"citation": 1' in item.content for item in tool_messages)
+    assert all('"citation": 2' in item.content for item in tool_messages)
 
 
 def test_business_order_uses_two_tool_rounds_in_dependency_order(make_app):

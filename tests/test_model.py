@@ -22,3 +22,8 @@ def test_reasoning_effort_defaults_to_medium(monkeypatch):
 def test_reasoning_effort_is_passed_to_chat_model():
     model = build_chat_model(_settings(llm_reasoning_effort="high"))
     assert model.reasoning_effort == "high"
+
+
+def test_chat_model_requests_streaming_usage():
+    model = build_chat_model(_settings())
+    assert model.stream_usage is True

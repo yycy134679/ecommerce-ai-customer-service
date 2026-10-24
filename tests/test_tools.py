@@ -599,9 +599,7 @@ def test_create_ticket_tool_has_no_side_effect_when_agent_later_fails(make_app):
     app = make_app(model)
     events = chat(app, "转人工")
     session_id = events[0][1]["session_id"]
-    assert events[-1][0] == "done"
-    assert "没有足够可靠" in "".join(
-        data["content"] for name, data in events if name == "token"
-    )
+    assert [name for name, _ in events] == ["session", "tool_start", "tool_end", "error"]
+    assert message_rows(app, session_id) == []
     assert ticket_rows(app) == []
     assert conversation_status(app, session_id) == "进行中"

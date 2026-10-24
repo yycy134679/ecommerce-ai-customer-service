@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Callable, Sequence
 from types import MappingProxyType
 from typing import Any, Mapping
@@ -11,6 +13,7 @@ from langchain_core.messages import (
     AIMessage,
     AIMessageChunk,
     BaseMessage,
+    HumanMessage,
     SystemMessage,
     ToolMessage,
 )
@@ -19,8 +22,10 @@ from langgraph.config import get_stream_writer
 
 from ..config import Settings
 from ..db.database import Database
+from ..knowledge.answering import citation_sources
 from ..knowledge.evidence_policy import FACTUAL_BOUNDARIES
 from ..knowledge.retrieval import KnowledgeBase
+from ..services.trimming import trimmed_history
 from ..tools.executor import ToolContext, ToolOutcome, execute_calls
 from ..tools.registry import ToolRegistry
 from .state import ConversationState, TokenUsage
@@ -65,6 +70,8 @@ KNOWLEDGE_AGENT_RULES = """本轮已经完成强制知识检索，不要再查�
 知识事实只能来自下方受控知识证据，每个知识事实必须带本轮对应的 [编号] 引用；没有证据的业务事实不要补写。
 工具结果中的订单、商品和物流事实不需要知识引用。
 """
+
+CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 
 
 def _route_value(route: str | ExitRoute | None) -> str:
@@ -132,6 +139,42 @@ def _token_chunks(text: str, size: int = 32) -> list[str]:
     return [text[index : index + size] for index in range(0, len(text), size)]
 
 
+def _knowledge_citations_are_valid(
+    state: Mapping[str, Any], text: str
+) -> bool:
+    """知识回答至少引用一次，且每个编号都来自本轮 evidence。"""
+
+    valid: set[int] = set()
+    for item in state.get("evidence") or []:
+        if not isinstance(item, Mapping):
+            continue
+        try:
+            valid.add(int(item.get("citation")))
+        except (TypeError, ValueError):
+            continue
+    referenced = {int(value) for value in CITATION_PATTERN.findall(text)}
+    return bool(referenced) and referenced <= valid
+
+
+def _merge_sources(
+    existing: Sequence[Mapping[str, Any]],
+    incoming: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """保留已有来源，按首次出现顺序去重并重排本轮引用编号。"""
+
+    ordered: list[dict[str, Any]] = []
+    seen: set[Any] = set()
+    for item in [*existing, *incoming]:
+        if not isinstance(item, Mapping) or "id" not in item:
+            continue
+        item_id = item["id"]
+        if item_id in seen:
+            continue
+        seen.add(item_id)
+        ordered.append(dict(item))
+    return citation_sources(ordered)
+
+
 def _accumulate_usage(
     previous: Mapping[str, Any] | None,
     message: BaseMessage | None,
@@ -190,6 +233,7 @@ class ReActNodes:
         stream_writer: Callable[[dict[str, Any]], Any] | None = None,
     ) -> None:
         self.model = model
+        self.settings = settings
         self.registry = registry
         self.database = database
         self.knowledge = knowledge
@@ -253,6 +297,25 @@ class ReActNodes:
                 )
         return prompt
 
+    def _model_messages(self, state: ConversationState) -> list[BaseMessage]:
+        """只裁剪模型输入中的旧历史，检查点保留完整消息和当前轮工具配对。"""
+
+        messages = list(state["messages"])
+        if self.settings is None:
+            return messages
+        turn_start = next(
+            (
+                index
+                for index in range(len(messages) - 1, -1, -1)
+                if isinstance(messages[index], HumanMessage)
+            ),
+            0,
+        )
+        if turn_start == 0:
+            return messages
+        history = trimmed_history(self.settings, messages[:turn_start])
+        return [*history, *messages[turn_start:]]
+
     async def agent_llm(self, state: ConversationState) -> dict[str, Any]:
         """聚合完整模型响应后判断工具调用；只有最终无工具正文可发 token。"""
 
@@ -266,13 +329,13 @@ class ReActNodes:
             return self._failed("agent_step_limit", "达到 Agent 最大步数", state)
 
         bound = self.model.bind_tools(tools)
-        messages = [SystemMessage(content=self._system_prompt(state)), *state["messages"]]
+        messages = [
+            SystemMessage(content=self._system_prompt(state)),
+            *self._model_messages(state),
+        ]
         response: AIMessageChunk | None = None
-        try:
-            async for chunk in bound.astream(messages):
-                response = chunk if response is None else response + chunk
-        except Exception as exc:
-            return self._failed("agent_model_error", type(exc).__name__, state)
+        async for chunk in bound.astream(messages):
+            response = chunk if response is None else response + chunk
 
         step = current_step + 1
         if response is None:
@@ -315,6 +378,18 @@ class ReActNodes:
                 "Agent 最终回答为空白",
                 state,
                 messages=[response],
+                agent_steps=step,
+                token_usage=usage,
+            )
+
+        if (
+            _route_value(state.get("route")) == ExitRoute.KNOWLEDGE.value
+            and not _knowledge_citations_are_valid(state, text)
+        ):
+            return self._failed(
+                "agent_invalid_citation",
+                "知识回答缺少有效引用或引用了本轮证据之外的编号",
+                state,
                 agent_steps=step,
                 token_usage=usage,
             )
@@ -439,10 +514,51 @@ class ReActNodes:
 
         ordered = [outcomes[call["id"]] for call in calls]
 
-        tool_messages = [
-            ToolMessage(content=outcome.as_tool_content(), tool_call_id=outcome.call_id)
-            for outcome in ordered
-        ]
+        faq_hits: list[dict[str, Any]] = []
+        for outcome in ordered:
+            if outcome.name != "query_faq" or not outcome.ok:
+                continue
+            if isinstance(outcome.data, list):
+                faq_hits.extend(
+                    dict(item) for item in outcome.data if isinstance(item, dict)
+                )
+        previous_sources = list(state.get("sources") or [])
+        sources = (
+            _merge_sources(previous_sources, faq_hits)
+            if faq_hits
+            else previous_sources
+        )
+        citations_by_id = {
+            source.get("id"): int(source["citation"])
+            for source in sources
+            if "citation" in source
+        }
+        tool_messages: list[ToolMessage] = []
+        for outcome in ordered:
+            data = outcome.data
+            if (
+                faq_hits
+                and outcome.name == "query_faq"
+                and outcome.ok
+                and isinstance(data, list)
+            ):
+                data = [
+                    {
+                        **item,
+                        "citation": citations_by_id[item.get("id")],
+                    }
+                    if isinstance(item, dict) and item.get("id") in citations_by_id
+                    else item
+                    for item in data
+                ]
+                content = json.dumps({"ok": True, "data": data}, ensure_ascii=False)
+            else:
+                content = outcome.as_tool_content()
+            tool_messages.append(
+                ToolMessage(content=content, tool_call_id=outcome.call_id)
+            )
+        if faq_hits:
+            self._emit({"kind": "sources", "sources": sources})
         previous_trace = dict(state.get("trace") or {})
         tool_trace = [
             {
@@ -477,6 +593,7 @@ class ReActNodes:
         return {
             "messages": tool_messages,
             "action_suggestions": actions,
+            "sources": sources,
             "trace": trace,
         }
 

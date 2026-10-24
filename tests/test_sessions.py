@@ -38,22 +38,29 @@ def test_sessions_are_isolated(make_app):
     assert "A 的回答" not in b_messages
 
 
-def test_agent_failure_falls_back_as_a_completed_turn(make_app):
+def test_agent_failure_cleans_checkpoint_and_next_turn_has_no_failed_text(make_app):
     model = FakeChatModel(fail=True)
     app = make_app(model)
     first = chat(app, "这一轮会失败")
     session_id = first[0][1]["session_id"]
+    assert [name for name, _ in first] == ["session", "error"]
+    assert message_rows(app, session_id) == []
+
     model.fail = False
     model.turns = [{"text": "重新开始"}]
-    chat(app, "重新开始", session_id=session_id)
+    second = chat(app, "重新开始", session_id=session_id)
 
     rows = message_rows(app, session_id)
-    assert [row[0] for row in rows] == ["user", "assistant", "user", "assistant"]
-    assert rows[0][1] == "这一轮会失败"
-    assert "没有足够可靠" in rows[1][1]
-    assert rows[2][1] == "重新开始"
-    messages = [message.content for message in model.seen[1]]
-    assert "这一轮会失败" in messages
+    assert second[-1][0] == "done"
+    assert [(role, content) for role, content, _, _ in rows] == [
+        ("user", "重新开始"),
+        ("assistant", "重新开始"),
+    ]
+    messages = [message.content for message in model.seen[-1]]
+    assert "这一轮会失败" not in messages
+    assert "这一轮会失败" not in "".join(
+        data["content"] for name, data in second if name == "token"
+    )
 
 
 def test_history_is_stored_as_messages(make_app):
