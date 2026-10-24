@@ -34,12 +34,14 @@ class FakeEngine:
     async def plan(self, case): return {"normalized": case["query"], "expanded": case["query"], "vector": [1, 0]}
 
 
-async def no_retrieval(engine, storage, run_id, cases, run, cancelled):
+async def no_retrieval(engine, storage, run_id, cases, run, cancelled, on_retrieval=None):
     if cancelled(run_id):
         return
     for case in cases:
         for strategy in ("dense", "bm25", "hybrid", "hybrid_rerank"):
             storage.save_retrieval(run_id, {"id": case["id"], "strategy": strategy, "hits": []})
+            if strategy == "hybrid_rerank" and on_retrieval is not None:
+                on_retrieval(case)
     run["retrieved"] = len(storage.retrievals(run_id))
 
 
@@ -123,7 +125,8 @@ def test_page_and_api_reject_empty_paid_run(make_app, tmp_path):
         assert report['meta']['knowledge_blocks'] == 1 and report['counts']['total'] == 4
         assert "answer" not in report["series"]
         assert "ledger" not in report
-        assert "生成质量" not in client.get("/rag-eval").text
+        assert "生成质量" in client.get("/rag-eval").text
+        assert report["quality"]["enabled"] is False
         assert client.post(f"/api/rag-eval/runs/{run['id']}/ledger/T1",
                            json={"disposition": "已解决"}).status_code == 404
 

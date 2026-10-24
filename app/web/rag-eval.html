@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MewHelp · RAG 四策略评估报告</title>
-<link rel="stylesheet" href="/rag-eval.css?v=8"><script defer src="/rag-eval.js?v=8"></script>
+<link rel="stylesheet" href="/rag-eval.css?v=10"><script defer src="/rag-eval.js?v=10"></script>
 </head>
 <body>
 <header class="topbar">
@@ -17,6 +17,7 @@
     <div class="runbar-main">
       <label class="field">运行记录<select id="history"><option value="">尚无运行</option></select></label>
       <label class="field">题目分桶<select id="bucket"><option value="">全部分桶</option><option value="A_policy">政策类</option><option value="B_model">型号类</option><option value="C_colloquial">口语类</option><option value="E_multi">跨文档类</option><option value="D_absent">库外题</option></select></label>
+      <label class="field">评估内容<select id="mode"><option value="end_to_end">检索 + 生成评估</option><option value="retrieval">仅检索评估</option></select></label>
       <div class="run-actions">
         <button id="start" class="primary">运行全部</button>
         <button id="resume" disabled>继续未完成</button>
@@ -48,13 +49,30 @@
       <button role="tab" data-metric="evidence" aria-selected="false">证据覆盖</button>
     </div>
     <div class="legend" id="retrieval-legend"></div>
-    <div class="chart" id="retrieval-chart" aria-live="polite"></div>
+    <p class="chart-scroll-hint">左右滑动查看全部分桶</p>
+    <div class="chart" id="retrieval-chart" role="region" tabindex="0" aria-label="四策略检索指标分桶图" aria-live="polite"></div>
     <div class="readout"><b>读图</b><span id="retrieval-readout"></span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="generation-title">
+    <div class="panel-head"><h2 id="generation-title">生成质量（大模型端到端）</h2><span class="panel-stat" id="generation-stat"></span></div>
+    <p class="panel-note">只测混合 + 重排。把检索证据交给上线 RAG 回答管线，再由裁判逐条检查答案覆盖了几个标准要点。可答题被拒答时覆盖为 0，失败不计分。</p>
+    <p id="generation-model" class="panel-note"></p>
+    <div class="quality-summary" id="generation-summary" aria-live="polite"></div>
+    <p class="chart-scroll-hint" id="generation-scroll-hint" hidden>左右滑动查看全部分桶</p>
+    <div class="chart single-series" id="generation-chart" role="region" tabindex="0" aria-label="答案要点覆盖率分桶图"></div>
+    <p class="panel-note" id="generation-note"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="pipeline-title">
+    <div class="panel-head"><h2 id="pipeline-title">上线管线表现</h2></div>
+    <div class="quality-summary" id="pipeline-summary" aria-live="polite"></div>
+    <p class="panel-note">忠实度看答案中的事实有多少得到本轮证据支持，拒答和无事实答案不计入。库外拒答按每题“应拒答”标注判断，通过要求明确拒答且不夹带无依据的事实。</p>
   </section>
 
   <details class="all-issues panel"><summary id="issues-title">标注冲突与知识依据</summary><p id="issues-note" class="panel-note"></p><div id="issues-list"></div></details>
 </main>
 
-<dialog id="confirm"><form method="dialog"><h2>开始真实评估？</h2><p id="confirm-text"></p><p>查询改写、嵌入和重排会产生服务商费用。指标计算不调用大模型，并发执行，可随时停止并保留结果。</p><div class="dialog-actions"><button value="cancel">取消</button><button value="start" class="primary">开始评估</button></div></form></dialog>
+<dialog id="confirm"><form method="dialog"><h2>开始真实评估？</h2><p id="confirm-text"></p><p id="confirm-cost">查询改写、嵌入和重排会产生服务商费用。选择生成评估还会调用生成与裁判模型。可停止并保留已完成结果。</p><div class="dialog-actions"><button value="cancel">取消</button><button value="start" class="primary">开始评估</button></div></form></dialog>
 </body>
 </html>

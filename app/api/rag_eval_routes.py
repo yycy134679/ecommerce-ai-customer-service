@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -21,6 +22,7 @@ def manager(request: Request):
 
 
 class RunRequest(BaseModel):
+    mode: Literal["retrieval", "end_to_end"] = "retrieval"
     ids: list[str] | None = Field(default=None, min_length=1, max_length=300)
     buckets: list[str] | None = Field(default=None, min_length=1, max_length=5)
 
@@ -37,9 +39,11 @@ def call(action):
 
 
 @router.get("/dataset")
-def dataset():
+def dataset(request: Request):
     cases = load_dataset()
     return {"version": cases[0]["dataset_version"], "total": len(cases), "cases": cases,
+            "config": {"llm_model": request.app.state.settings.llm_model,
+                       "rag_eval_concurrency": request.app.state.settings.rag_eval_concurrency},
             "resolved_count": sum(bool(c.get("resolution")) for c in cases),
             "issue_count": sum(bool(c["issues"]) for c in cases)}
 
@@ -51,7 +55,7 @@ def runs(request: Request):
 
 @router.post("/runs", status_code=202)
 def create(body: RunRequest, request: Request):
-    return call(lambda: manager(request).create(ids=body.ids, buckets=body.buckets))
+    return call(lambda: manager(request).create(ids=body.ids, buckets=body.buckets, mode=body.mode))
 
 
 @router.get("/runs/{run_id}")

@@ -10,7 +10,7 @@
     recall5: {key: 'recall@5', label: 'Recall@5', full: 'Recall@5', digits: 2},
     evidence: {key: 'evidence', label: '证据覆盖', full: '证据覆盖', digits: 2},
   };
-  let cases = [], runs = [], report = null, pendingIds = [], metric = 'mrr', timer = null;
+  let cases = [], runs = [], report = null, pendingIds = [], pendingMode = 'end_to_end', currentConfig = {}, metric = 'mrr', timer = null;
 
   function el(tag, text = '', className = '') {
     const node = document.createElement(tag); if (text !== '') node.textContent = text; if (className) node.className = className; return node;
@@ -84,7 +84,7 @@
     }
   }
 
-  function renderChart(target, series, metricKey) {
+  function renderChart(target, series, metricKey, chartStrategies = strategies) {
     target.replaceChildren();
     const body = el('div', '', 'chart-body');
     const axis = el('div', '', 'y-axis');
@@ -93,16 +93,18 @@
     const entries = [...(report?.buckets || []), {key: 'overall', label: '总体'}];
     for (const bucket of entries) {
       const group = el('div', '', `group${bucket.key === 'overall' ? ' overall' : ''}`);
-      const hasValue = strategies.some(strategy => series?.[strategy]?.[bucket.key]?.value != null);
+      const hasValue = chartStrategies.some(strategy => series?.[strategy]?.[bucket.key]?.value != null);
       const bars = el('div', '', 'bars');
       if (!hasValue) group.classList.add('empty');
-      for (const strategy of strategies) {
-        const value = series?.[strategy]?.[bucket.key]?.value;
+      for (const strategy of chartStrategies) {
+        const current = series?.[strategy]?.[bucket.key];
+        const value = current?.value;
         const wrap = el('div', '', 'bar-wrap');
         const bar = el('div', '', 'bar'); bar.style.setProperty('--c', colors[strategy]);
         bar.style.height = value == null ? '0' : `${Math.max(value * 100, 0.8)}%`;
         const text = el('span', value == null ? '—' : Number(value).toFixed(2), 'bar-value');
         text.style.bottom = value == null ? '2px' : `calc(${Math.max(value * 100, 0.8)}% + 4px)`;
+        wrap.title = `${bucket.label}：${value == null ? '暂无结果' : percent(value)}，有效样本 ${current?.n || 0} 题`;
         wrap.append(bar, text); bars.append(wrap);
       }
       const groupLabel = el('div', '', 'group-label');
@@ -148,28 +150,53 @@
   function renderRetrieval() {
     const definition = metrics[metric];
     const counts = report?.counts;
-    $('retrieval-stat').textContent = counts ? `检索段 ${counts.retrieved}/${counts.total} 个组合` : '';
+    $('retrieval-stat').textContent = counts ? `检索段 ${counts.retrieved}/${counts.total} 个组合 · ${report?.run?.retrieval_failed || 0} 失败` : '';
     renderLegend($('retrieval-legend'));
     renderChart($('retrieval-chart'), report?.series?.[definition.key], definition.key);
     $('retrieval-readout').textContent = readoutText(report?.series?.[definition.key], definition.key);
     for (const button of document.querySelectorAll('.metric-switch button')) button.setAttribute('aria-selected', String(button.dataset.metric === metric));
   }
+  function qualityMetric(target, label, value, note) {
+    const item = el('div', '', 'quality-metric');
+    item.append(el('span', label, 'label'), el('strong', value), el('small', note));
+    target.append(item);
+  }
+  function renderQuality() {
+    const q = report?.quality;
+    const enabled = q?.enabled;
+    const summary = $('generation-summary'); summary.replaceChildren();
+    const pipeline = $('pipeline-summary'); pipeline.replaceChildren();
+    $('generation-stat').textContent = enabled ? `完成 ${q.completed}/${q.total} 题 · ${q.failed} 失败` : '未运行生成评估';
+    $('generation-model').textContent = enabled ? `生成 / 裁判模型：${q.model}` : '';
+    const empty = enabled ? '尚无有效样本' : '未运行生成评估';
+    for (const [key, label] of [['answer_coverage', '答案要点覆盖率'], ['answer_complete', '完整回答率']]) {
+      const cell = q?.metrics?.[key];
+      qualityMetric(summary, label, percent(cell?.value), enabled ? `有效样本 ${cell?.n || 0} 题` : empty);
+    }
+    const faith = q?.metrics?.faithfulness, refusal = q?.metrics?.correct_refusal;
+    qualityMetric(pipeline, '忠实度', percent(faith?.value), enabled ? `有效样本 ${faith?.n || 0} 题` : empty);
+    qualityMetric(pipeline, '库外问题拒答通过率', percent(refusal?.value), enabled ? `通过 ${q.refusal_passed} / ${refusal?.n || 0} 题` : empty);
+    $('generation-chart').hidden = !enabled;
+    $('generation-scroll-hint').hidden = !enabled;
+    if (enabled) renderChart($('generation-chart'), {hybrid_rerank: q.coverage}, 'answer_coverage', ['hybrid_rerank']);
+    $('generation-note').textContent = enabled ? `已保存 ${q.generated} 份答案；裁判完成 ${q.completed} 题。柱高是每题要点覆盖率的平均值。` : '选择“检索 + 生成评估”新建运行，历史检索报告保持原结果。';
+  }
   let datasetVersion = '';
 
   function renderProgress(data) {
     const run = data.run; report = data;
-    $('progress').textContent = `${states[run.status] || run.status} · 检索 ${run.retrieved || 0}/${run.total} · ${run.failed} 失败`;
-    $('bar').max = run.total; $('bar').value = Math.max(run.retrieved || 0, run.completed + run.failed);
+    $('progress').textContent = `${states[run.status] || run.status} · 检索 ${run.retrieved || 0}/${run.total}${run.mode === 'end_to_end' ? ` · 生成评估 ${run.generation_completed || 0}/${run.generation_total}` : ''} · ${run.failed} 失败`;
+    $('bar').max = run.total + (run.generation_total || 0); $('bar').value = (run.retrieved || 0) + (run.retrieval_failed || 0) + (run.generation_completed || 0) + (run.generation_failed || 0);
     $('run-meta').textContent = `${run.knowledge_version} · 报告标注 ${data.meta.dataset_version} · 当时 ${run.issue_count} 道冲突题 · ${run.message || ''}${data.meta.dataset_version !== datasetVersion ? '；当前标注已更新，需新建运行' : ''}`;
     $('config').textContent = JSON.stringify(run.config, null, 2);
     const busy = runs.some(r => ['running', 'queued'].includes(r.status)) || ['running', 'queued'].includes(run.status);
-    $('start').disabled = busy; $('resume').disabled = busy || (run.retrieved || 0) >= run.total || run.mode !== "retrieval" || data.meta.dataset_version !== datasetVersion;
+    $('start').disabled = busy; $('resume').disabled = busy || ((run.retrieved || 0) >= run.total && (run.generation_completed || 0) >= (run.generation_total || 0)) || !["retrieval", "end_to_end"].includes(run.mode) || data.meta.dataset_version !== datasetVersion;
     $('stop').disabled = !['running', 'queued'].includes(run.status);
     $('exports').hidden = false;
     $('json-export').href = `/api/rag-eval/runs/${run.id}/export`;
     $('md-export').href = `/api/rag-eval/runs/${run.id}/export?format=markdown`;
     $('start').textContent = $('bucket').value ? '运行本桶' : '运行全部';
-    renderStats(); renderConclusions(); renderRetrieval();
+    renderStats(); renderConclusions(); renderRetrieval(); renderQuality();
   }
 
   async function loadHistory(selectId = currentRunId()) {
@@ -177,7 +204,7 @@
     const menu = $('history'); menu.replaceChildren();
     if (!runs.length) menu.append(el('option', '尚无运行'));
     for (const run of runs) {
-      const option = el('option', `${localTime(run.created_at)} · ${run.total / 4}题 · ${states[run.status] || run.status}`);
+      const option = el('option', `${localTime(run.created_at)} · ${run.total / 4}题 · ${run.mode === 'end_to_end' ? '端到端' : '检索 / 历史'} · ${states[run.status] || run.status}`);
       option.value = run.id; menu.append(option);
     }
     const chosen = selectId || runs[0]?.id || null;
@@ -186,9 +213,9 @@
   }
   function currentRunId() { return $('history').value || null; }
 
-  async function refresh() {
+  async function refresh(selectId) {
     try {
-      const chosen = await loadHistory();
+      const chosen = await loadHistory(selectId);
       if (!chosen) { notify('还没有评估运行。选一个分桶开跑，或直接运行全部 300 题。'); return; }
       const data = await api(`/runs/${chosen}/report`);
       const detail = await api(`/runs/${chosen}/progress`);
@@ -209,15 +236,16 @@
   function confirmRun(ids) {
     if (!ids.length) { notify('当前筛选没有题目。', true); return; }
     pendingIds = ids;
-    $('confirm-text').textContent = `本次运行 ${ids.length} 道题 × 4 种策略，共 ${ids.length * 4} 个组合。使用当前 ${datasetVersion} 修正标注；历史分数不会重算。`;
+    pendingMode = $('mode').value;
+    $('confirm-text').textContent = `本次检索 ${ids.length} 道题 × 4 种策略，共 ${ids.length * 4} 个组合。${pendingMode === 'end_to_end' ? `混合 + 重排每题检索完成后立即进入生成与裁判，共 ${ids.length} 题。生成 / 裁判模型：${currentConfig.llm_model}。` : ''}查询改写、生成与裁判共享最多 ${currentConfig.rag_eval_concurrency} 个模型请求并发。使用 ${datasetVersion} 标注，历史分数不重算。`;
     $('confirm').showModal();
   }
   $('confirm').addEventListener('close', async () => {
     if ($('confirm').returnValue !== 'start') return;
     try {
-      const run = await api('/runs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids: pendingIds})});
+      const run = await api('/runs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids: pendingIds, mode: pendingMode})});
       notify('已开始。关掉页面不会停止任务，可回来继续看。');
-      $('history').value = run.id; await refresh();
+      await refresh(run.id);
     } catch (error) { notify(error.message, true); }
   });
   $('start').addEventListener('click', () => confirmRun(targetCases().map(c => c.id)));
@@ -234,7 +262,8 @@
   async function init() {
     try {
       const data = await api('/dataset'); cases = data.cases;
-      datasetVersion = data.version;
+      datasetVersion = data.version; currentConfig = data.config;
+      renderQuality();
       $('issues-title').textContent = `标注冲突与知识依据 · 待处理 ${data.issue_count} 题 · 已修正 ${data.resolved_count} 题`;
       $('issues-note').textContent = `当前标注 ${data.version}。下方列出修正理由和当前知识依据；上方历史报告保留运行时的标注与分数。`;
       for (const c of cases.filter(c => c.resolution)) {

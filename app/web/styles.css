@@ -1148,11 +1148,12 @@ kbd {
 .answer-feedback button { border: 1px solid var(--line); border-radius: 7px; background: transparent; padding: 5px 9px; cursor: pointer; font-size: 16px; }
 .answer-feedback button[aria-pressed="true"] { background: var(--mint); border-color: var(--pine); opacity: 1; }
 .answer-feedback button:disabled { cursor: default; }
-.source-dialog { width: min(620px, calc(100vw - 32px)); max-height: 80vh; padding: 24px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: #fff; }
-.source-dialog::backdrop { background: rgb(20 40 30 / 30%); }
-.source-dialog h2 { font-size: 19px; margin: 8px 0 16px; }
-.source-dialog .source-path { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
-.source-dialog .source-original { font: inherit; font-size: 16px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.source-dialog a { color: var(--pine); }
-.source-dialog .source-close { float: right; border: 0; background: #edf3ef; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.source-popover { position: fixed; z-index: 100; display: flex; flex-direction: column; gap: 12px; width: min(400px, calc(100vw - 32px)); max-height: min(480px, calc(100dvh - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--surface); box-shadow: 0 10px 32px rgb(23 37 31 / 16%); }
+.source-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+.source-header h2 { font-size: 17px; line-height: 1.4; margin: 0; }
+.source-popover .source-path { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; max-height: 3em; overflow: auto; flex-shrink: 0; }
+.source-popover .source-original { min-height: 0; overflow: auto; overscroll-behavior: contain; font: inherit; font-size: 15px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.source-popover a { color: var(--pine); font-size: 14px; flex-shrink: 0; align-self: flex-start; }
+.source-popover .source-close { border: 0; background: var(--mint); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+.citation[aria-expanded="true"] { background: var(--mint); border-radius: 3px; }
 .citation:focus-visible, .answer-feedback button:focus-visible, .source-close:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; }

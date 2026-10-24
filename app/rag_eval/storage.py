@@ -85,6 +85,12 @@ class RunStorage:
             db.execute("INSERT OR REPLACE INTO retrievals VALUES (?,?,?,?)",
                        (run_id, payload["id"], payload["strategy"], json.dumps(payload, ensure_ascii=False)))
 
+    def get_retrieval(self, run_id: str, case_id: str, strategy: str) -> dict | None:
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM retrievals WHERE run_id=? AND case_id=? AND strategy=?",
+                             (run_id, case_id, strategy)).fetchone()
+        return json.loads(row[0]) if row else None
+
     def retrievals(self, run_id: str) -> list[dict]:
         with self.connect() as db:
             rows = db.execute("SELECT payload FROM retrievals WHERE run_id=? ORDER BY rowid", (run_id,)).fetchall()

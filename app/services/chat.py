@@ -18,7 +18,9 @@ from langchain_core.messages import (
 from ..config import Settings
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
-from ..knowledge.answering import EvidenceAnswer, REFUSAL, record_low_confidence
+from ..knowledge.answering import (
+    EvidenceAnswer, REFUSAL, record_low_confidence, citation_sources, answer_from_evidence, final_answer,
+)
 from ..prompts import chat_prompt
 from ..repositories.conversations import ensure_conversation
 from ..repositories.messages import (
@@ -250,15 +252,9 @@ async def stream_turn(
     # 第二次不交出工具：部分 OpenAI 兼容上游不识别 tool_choice="none"，
     # 会把工具调用写成正文标记。不绑定工具才能保证只收敛一次。
     if guard is not None:
-        sources = []
-        seen_ids = set()
         faq_outcomes = [o for o in outcomes if o.name == "query_faq"]
-        for outcome in faq_outcomes:
-            for item in outcome.data if outcome.ok and isinstance(outcome.data, list) else []:
-                if "id" in item and item["id"] not in seen_ids:
-                    seen_ids.add(item["id"])
-                    sources.append({**item, "citation": len(sources) + 1,
-                                    "url": f"/knowledge/chunks/{item['id']}/view"})
+        sources = citation_sources([item for outcome in faq_outcomes
+                                    for item in (outcome.data if outcome.ok and isinstance(outcome.data, list) else [])])
         trace["sources"] = sources
         business = [(c, o) for c, o in zip(calls, outcomes) if o.name != "query_faq" and o.ok]
         business_context = _tool_context([c for c, _ in business], [o for _, o in business], registry) if business else ""
@@ -272,7 +268,7 @@ async def stream_turn(
             result = EvidenceAnswer(sufficient=False, reason="本轮工具没有返回有效证据", answer="")
         else:
             try:
-                result = await guard.answer(message, sources, business_context)
+                result = await answer_from_evidence(guard, message, sources, business_context)
             except Exception:
                 trace["error"] = "生成阶段证据充分性检查失败"
                 result = EvidenceAnswer(sufficient=False, reason="生成阶段证据充分性检查失败", answer="")
@@ -282,7 +278,7 @@ async def stream_turn(
                                     entry_point, result.reason)
             final_text = REFUSAL
         else:
-            final_text = result.answer
+            final_text = final_answer(result)
             if sources:
                 yield ChatEvent("sources", {"sources": sources})
         tickets = [o.data["ticket_no"] for o in outcomes

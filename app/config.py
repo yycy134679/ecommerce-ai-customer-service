@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     database_url: str = Field(min_length=1)
     knowledge_dir: Path = Path("knowledge")
     rag_eval_dir: Path = Path("data/rag-eval")
+    rag_eval_concurrency: int = Field(default=10, gt=0, le=32)
     embedding_api_key: SecretStr = Field(min_length=1)
     embedding_base_url: str = Field(
         default="https://api.siliconflow.cn/v1", min_length=1

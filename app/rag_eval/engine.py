@@ -79,6 +79,6 @@ class EvaluationEngine:
             raise ValueError("评估向量快照数量不一致")
 
     async def plan(self, case):
-        normalized, expanded = await asyncio.to_thread(self.understanding.rewrite, case["query"])
+        normalized, expanded = await self.understanding.arewrite(case["query"])
         vector = await asyncio.to_thread(self.embeddings.embed_query, normalized)
         return {"normalized": normalized, "expanded": expanded, "vector": vector}

@@ -45,6 +45,29 @@ class EvidenceGuard:
         return result
 
 
+def citation_sources(hits: list[dict]) -> list[dict]:
+    """只保留可用知识块，去重后分配本轮引用编号。"""
+    sources, seen = [], set()
+    for item in hits:
+        if "id" not in item or item["id"] in seen or not item.get("eligible", True):
+            continue
+        seen.add(item["id"])
+        sources.append({**item, "citation": len(sources) + 1,
+                        "url": f"/knowledge/chunks/{item['id']}/view"})
+    return sources
+
+
+async def answer_from_evidence(guard, question: str, sources: list[dict], business_context: str = "") -> EvidenceAnswer:
+    """聊天与评估共用证据回答；上游错误交给调用方处理。"""
+    if not sources and not business_context:
+        return EvidenceAnswer(sufficient=False, reason="未召回达到置信度下限的知识块", answer="")
+    return await guard.answer(question, sources, business_context)
+
+
+def final_answer(result: EvidenceAnswer) -> str:
+    return result.answer if result.sufficient else REFUSAL
+
+
 def record_low_confidence(database, question: str, conversation_id: str, entry_point: str, reason: str):
     from ..db.models import LowConfidenceQuestion
     with database.session() as session:

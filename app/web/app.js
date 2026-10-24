@@ -23,11 +23,14 @@
   let activeController = null;
   let busy = false;
   let followOutput = true;
+  let activeSource = null;
+  let citationSequence = 0;
 
   updateSessionLabel();
   resizeInput();
 
   elements.messages.addEventListener("scroll", () => {
+    closeSource();
     const distance = elements.messages.scrollHeight - elements.messages.scrollTop - elements.messages.clientHeight;
     followOutput = distance < 96;
   });
@@ -290,7 +293,10 @@
             button.className = "citation";
             button.textContent = match[0];
             button.setAttribute("aria-label", `查看来源 ${match[1]}`);
-            button.addEventListener("click", () => showSource(source));
+            button.setAttribute("aria-expanded", "false");
+            button.setAttribute("aria-haspopup", "dialog");
+            button.dataset.sourceId = `source-${++citationSequence}`;
+            button.addEventListener("click", () => showSource(source, button));
             textBox.append(button);
           } else textBox.append(document.createTextNode(match[0]));
           offset = match.index + match[0].length;
@@ -346,33 +352,89 @@
     };
   }
 
-  function showSource(source) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "source-dialog";
+  function closeSource(restoreFocus = false) {
+    if (!activeSource) return;
+    const { panel, anchor } = activeSource;
+    activeSource = null;
+    panel.remove();
+    anchor.setAttribute("aria-expanded", "false");
+    anchor.removeAttribute("aria-controls");
+    if (restoreFocus && anchor.isConnected) anchor.focus({ preventScroll: true });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!activeSource) return;
+    if (activeSource.panel.contains(event.target) || activeSource.anchor.contains(event.target)) return;
+    closeSource();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !activeSource) return;
+    event.preventDefault();
+    closeSource(true);
+  });
+  document.addEventListener("focusin", (event) => {
+    if (activeSource && !activeSource.panel.contains(event.target) && event.target !== activeSource.anchor) {
+      closeSource();
+    }
+  });
+  window.addEventListener("resize", () => closeSource());
+  window.addEventListener("scroll", (event) => {
+    if (activeSource && !activeSource.panel.contains(event.target)) closeSource();
+  }, true);
+
+  function showSource(source, anchor) {
+    const isCurrent = activeSource?.anchor === anchor;
+    closeSource();
+    if (isCurrent) return;
+    const panel = document.createElement("section");
+    panel.id = anchor.dataset.sourceId;
+    panel.className = "source-popover";
+    panel.setAttribute("role", "dialog");
+    const header = document.createElement("div");
+    header.className = "source-header";
     const close = document.createElement("button");
     close.type = "button";
     close.className = "source-close";
     close.textContent = "关闭";
-    close.addEventListener("click", () => dialog.close());
+    close.addEventListener("click", () => closeSource(true));
     const title = document.createElement("h2");
-    title.id = "source-title";
+    title.id = `${panel.id}-title`;
     title.textContent = `来源 [${source.citation}]`;
-    dialog.setAttribute("aria-labelledby", title.id);
+    panel.setAttribute("aria-labelledby", title.id);
+    header.append(title, close);
     const path = document.createElement("p");
     path.className = "source-path";
     path.textContent = source.section_path || source.category;
     const original = document.createElement("div");
     original.className = "source-original";
+    original.tabIndex = 0;
+    original.setAttribute("role", "region");
+    original.setAttribute("aria-label", "知识块原文");
     original.textContent = source.answer;
     const link = document.createElement("a");
     link.textContent = "打开原文知识块";
     link.href = source.url;
     link.target = "_blank";
     link.rel = "noopener";
-    dialog.append(close, title, path, original, link);
-    dialog.addEventListener("close", () => dialog.remove());
-    document.body.append(dialog);
-    dialog.showModal();
+    panel.append(header, path, original, link);
+    document.body.append(panel);
+
+    const margin = 16;
+    const gap = 8;
+    const rect = anchor.getBoundingClientRect();
+    const below = Math.max(0, window.innerHeight - rect.bottom - gap - margin);
+    const above = Math.max(0, rect.top - gap - margin);
+    // 先量自然高度，再选方向，长原文只在可用高度内滚动。
+    const naturalHeight = panel.getBoundingClientRect().height;
+    const useBelow = below >= naturalHeight || below >= above;
+    panel.style.maxHeight = `${Math.min(480, useBelow ? below : above)}px`;
+    const { width, height } = panel.getBoundingClientRect();
+    panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))}px`;
+    panel.style.top = `${useBelow ? rect.bottom + gap : Math.max(margin, rect.top - gap - height)}px`;
+    activeSource = { panel, anchor };
+    anchor.setAttribute("aria-expanded", "true");
+    anchor.setAttribute("aria-controls", panel.id);
+    close.focus({ preventScroll: true });
   }
 
   function toolSummary(name, args) {
@@ -544,6 +606,7 @@
   }
 
   function clearConversation() {
+    closeSource();
     elements.messages.querySelectorAll(".message").forEach((node) => node.remove());
     elements.emptyState.hidden = false;
     elements.messages.scrollTop = 0;

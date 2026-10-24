@@ -73,7 +73,7 @@ def build(run: dict, results: list[dict], ledger_state: dict | None = None, retr
     retrieval_rows, seen = [], set()
     for item in retrievals or []:
         case = cases.get(item["id"])
-        if not case:
+        if not case or item.get("status", "completed") != "completed":
             continue
         seen.add((item["id"], item["strategy"]))
         retrieval_rows.append({"case": case, "strategy": item["strategy"], "hits": item.get("hits") or []})
@@ -119,8 +119,10 @@ def build(run: dict, results: list[dict], ledger_state: dict | None = None, retr
                         "delta": (colloquial_best[0] - colloquial[from_strategy])
                         if colloquial_best[0] is not None and colloquial.get(from_strategy) is not None else None},
     }
+    quality = generation_report(run, results)
     return {
-        "run": {k: v for k, v in run.items() if k != "snapshot"},
+        "run": {**{k: v for k, v in run.items() if k != "snapshot"}, "config": run["snapshot"]["config"]},
+        "quality": quality,
         "meta": {
             "dataset_total": len(run["snapshot"]["cases"]),
             "dataset_version": run.get("dataset_version", "pet300-v1"),
@@ -163,4 +165,43 @@ def markdown(report: dict) -> str:
     table("mrr", "检索排序 MRR", "所需章节在 Top-10 中最早出现位置的倒数；多章节题按章节组平均。")
     table("recall@5", "Recall@5", "Top-5 覆盖的必需章节组比例。")
     table("evidence", "证据覆盖", "Top-10 召回原文中出现的标准要点比例，机械匹配，不调用模型。")
+    quality = report.get("quality", {})
+    if quality.get("enabled"):
+        lines.extend(["", "## 生成质量（大模型端到端）", "",
+                      f"混合 + 重排；生成 / 裁判模型 `{quality['model']}`；完成 {quality['completed']}/{quality['total']}；失败 {quality['failed']}。",
+                      "", "| 分桶 | 答案要点覆盖率 | 有效题数 |", "| --- | ---: | ---: |"])
+        for bucket in (*report["buckets"], {"key": "overall", "label": "总体"}):
+            cell = quality["coverage"].get(bucket["key"], {"value": None, "n": 0})
+            value = "—" if cell["value"] is None else f"{cell['value']:.1%}"
+            lines.append(f"| {bucket['label']} | {value} | {cell['n']} |")
+        lines.extend(["", "## 上线管线表现", ""])
+        for key, label in (("answer_complete", "完整回答率"), ("faithfulness", "忠实度"), ("correct_refusal", "库外问题拒答通过率")):
+            cell = quality["metrics"][key]
+            value = "—" if cell["value"] is None else f"{cell['value']:.1%}"
+            lines.append(f"- {label}：{value}（有效样本 {cell['n']}）")
+        lines.append(f"- 库外问题拒答通过：{quality['refusal_passed']}/{quality['metrics']['correct_refusal']['n']} 题。")
+        lines.append("- 可答误拒的要点覆盖为 0；拒答和无事实答案不计忠实度；应拒答按题目标注判断。失败不计分。")
     return "\n".join(lines) + "\n"
+
+
+def generation_report(run: dict, results: list[dict]) -> dict:
+    """仅汇总新版单策略生成结果，旧运行仍按当时口径展示。"""
+    enabled = run.get("mode") == "end_to_end"
+    selected = [r for r in results if r.get("strategy") == "hybrid_rerank"] if enabled else []
+    done = [r for r in selected if r.get("status") == "completed"]
+    cases = {c["id"]: c for c in run["snapshot"]["cases"]}
+    coverage = {}
+    for key in (*dict(BUCKETS), ABSENT, "overall"):
+        group = [r for r in done if r["id"] in cases and (key == "overall" or cases[r["id"]]["bucket"] == key)]
+        value, n = _mean([r.get("metrics", {}).get("answer_coverage") for r in group])
+        coverage[key] = {"value": value, "n": n}
+    metrics = {}
+    for key in ("answer_coverage", "answer_complete", "faithfulness", "correct_refusal"):
+        value, n = _mean([r.get("metrics", {}).get(key) for r in done])
+        metrics[key] = {"value": value, "n": n}
+    return {"enabled": enabled, "strategy": "hybrid_rerank",
+            "model": run["snapshot"]["config"].get("llm_model"),
+            "total": run.get("generation_total", 0), "generated": sum("generation" in r for r in selected),
+            "completed": len(done), "failed": sum(r.get("status") == "failed" for r in selected),
+            "coverage": coverage, "metrics": metrics,
+            "refusal_passed": sum(r.get("metrics", {}).get("correct_refusal") == 1 for r in done)}
