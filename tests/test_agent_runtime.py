@@ -27,9 +27,13 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
                 "messages": [AIMessage(content="第一轮回答")],
                 "intent": "投诉",
                 "route": "投诉",
+                "retrieval_candidates": [{"id": 1}],
+                "retrieval_diagnostics": {"best_score": 0.2},
                 "evidence": [{"chunk_id": 1}],
+                "evidence_context": "旧证据",
                 "evidence_strength": "strong",
                 "final_answer": "旧回答",
+                "turn_status": "succeeded",
                 "agent_steps": 4,
                 "token_usage": {
                     "input_tokens": 10,
@@ -52,9 +56,13 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
     ]
     assert state["intent"] is None
     assert state["route"] is None
+    assert state["retrieval_candidates"] == []
+    assert state["retrieval_diagnostics"] == {}
     assert state["evidence"] == []
+    assert state["evidence_context"] == ""
     assert state["evidence_strength"] is None
     assert state["final_answer"] == ""
+    assert state["turn_status"] == "pending"
     assert state["agent_steps"] == 0
     assert state["token_usage"] == {
         "input_tokens": 0,
