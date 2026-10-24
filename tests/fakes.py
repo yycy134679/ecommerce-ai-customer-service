@@ -59,8 +59,25 @@ class FakeChatModel(BaseChatModel):
         self.seen.append(list(messages))
         if self.fail:
             raise RuntimeError("fake upstream failure")
-        text = self.turns.pop(0).get("text", "") if self.turns else ""
-        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=text))])
+        turn = self.turns.pop(0) if self.turns else {"text": ""}
+        if turn.get("fail"):
+            raise RuntimeError("fake upstream failure")
+        calls = [
+            {
+                "name": call["name"],
+                "args": call.get("args", {}),
+                "id": call.get("id", f"call_{index}"),
+                "type": "tool_call",
+            }
+            for index, call in enumerate(turn.get("tool_calls", []))
+        ]
+        return ChatResult(
+            generations=[
+                ChatGeneration(
+                    message=AIMessage(content=turn.get("text", ""), tool_calls=calls)
+                )
+            ]
+        )
 
     async def _astream(
         self,
