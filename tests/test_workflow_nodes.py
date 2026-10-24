@@ -426,6 +426,9 @@ def test_fallback_uses_fixed_text_without_weak_citations(make_app):
     assert "没有足够可靠" in update["final_answer"]
     assert "不该展示的弱证据" not in update["final_answer"]
     assert "[" not in update["final_answer"]
+    assert "转人工" not in update["final_answer"]
+    assert "建工单" not in update["final_answer"]
+    assert update["action_suggestions"] == []
     assert update["evidence"] == []
     assert update["evidence_context"] == ""
     assert update["stop_reason"] == "knowledge_low_score"

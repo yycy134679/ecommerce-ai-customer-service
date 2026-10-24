@@ -26,6 +26,7 @@ class ConversationState(TypedDict):
     evidence: list[dict[str, Any]]
     evidence_context: str
     evidence_strength: str | None
+    sources: list[dict[str, Any]]
     final_answer: str
     turn_status: str
     agent_steps: int
@@ -46,6 +47,7 @@ def reset_turn_fields() -> dict[str, Any]:
         "evidence": [],
         "evidence_context": "",
         "evidence_strength": None,
+        "sources": [],
         "final_answer": "",
         "turn_status": "pending",
         "agent_steps": 0,

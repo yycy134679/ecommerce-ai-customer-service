@@ -146,7 +146,7 @@
       "low_confidence": true,
       "tickets": 0,
       "agent_model_called": false,
-      "final_answer": "当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，也可以选择转人工或建工单。",
+      "final_answer": "当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，我会按补充信息继续查询。",
       "events": [
         "session",
         "token",

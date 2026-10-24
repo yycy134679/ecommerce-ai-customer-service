@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from tests.fakes import FakeChatModel
-from tests.helpers import chat, parse_sse
+from tests.helpers import chat, message_rows, parse_sse
 
 
 def test_stream_events_and_joined_reply(make_app):
@@ -44,13 +44,14 @@ def test_empty_message_returns_422(make_app):
     assert response.status_code == 422
 
 
-def test_agent_upstream_failure_ends_with_fixed_fallback(make_app):
+def test_agent_upstream_failure_ends_with_error_without_audit(make_app):
     model = FakeChatModel(fail=True)
     app = make_app(model)
     events = chat(app, "这轮会失败")
-    assert events[-1][0] == "done"
-    text = "".join(data["content"] for name, data in events if name == "token")
-    assert "没有足够可靠" in text
+    names = [name for name, _ in events]
+    assert names == ["session", "error"]
+    assert all(name != "done" for name in names)
+    assert message_rows(app, events[0][1]["session_id"]) == []
 
 
 def test_health(make_app):

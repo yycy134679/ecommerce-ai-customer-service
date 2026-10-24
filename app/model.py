@@ -13,6 +13,7 @@ def build_chat_model(settings: Settings) -> ChatOpenAI:
         base_url=settings.llm_base_url,
         temperature=settings.llm_temperature,
         reasoning_effort=settings.llm_reasoning_effort,
+        stream_usage=True,
     )
 
 

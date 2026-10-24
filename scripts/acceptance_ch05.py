@@ -249,6 +249,8 @@ def _check_weak_evidence(outcome: ScenarioOutcome) -> list[str]:
         failures.append(f"agent_steps={outcome.agent_steps}")
     if outcome.actions:
         failures.append(f"fallback 不应带动作：{outcome.actions!r}")
+    if "转人工" in outcome.final_answer or "建工单" in outcome.final_answer:
+        failures.append("弱证据兜底不应声称可以选择动作")
     if not outcome.low_confidence:
         failures.append("低置信度问题池没有本轮记录")
     if outcome.stop_reason != "knowledge_low_score":

@@ -51,6 +51,9 @@ def test_offline_acceptance_runs_five_graph_paths_through_http_stream() -> None:
     assert weak.sources == 0
     assert weak.tools == ()
     assert weak.agent_steps == 0
+    assert weak.actions == ()
+    assert "转人工" not in weak.final_answer
+    assert "建工单" not in weak.final_answer
     assert weak.stop_reason == "knowledge_low_score"
     assert weak.low_confidence is True
 

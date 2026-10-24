@@ -170,9 +170,18 @@ def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_t
     model = FakeChatModel(turns=[{"text": "退款一般在 1 到 3 个工作日到账。[1]"}])
     _, nodes, _ = react_nodes(make_app, model)
     evidence_context = "本轮知识证据（只能引用以下编号）：\n\n[1] 章节：售后政策 > 退款\n答案：退款在 1 到 3 个工作日到账。"
+    evidence = [
+        {
+            "id": 11,
+            "citation": 1,
+            "answer": "退款在 1 到 3 个工作日到账。",
+            "eligible": True,
+        }
+    ]
     state = turn_state(
         "退款多久到账？",
         route=ExitRoute.KNOWLEDGE.value,
+        evidence=evidence,
         evidence_context=evidence_context,
         evidence_strength="strong",
     )
@@ -194,6 +203,41 @@ def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_t
     assert "create_ticket" not in model.bind_calls[-1]["names"]
     assert state["final_answer"] == "退款一般在 1 到 3 个工作日到账。[1]"
     assert state["turn_status"] == "succeeded"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "退款一般在 1 到 3 个工作日到账。",
+        "退款一般在 1 到 3 个工作日到账。[2]",
+    ],
+)
+def test_knowledge_final_answer_requires_only_current_evidence_citations(make_app, text):
+    model = FakeChatModel(turns=[{"text": text}])
+    _, nodes, events = react_nodes(make_app, model)
+    state = turn_state(
+        "退款多久到账？",
+        route=ExitRoute.KNOWLEDGE.value,
+        evidence=[
+            {
+                "id": 11,
+                "citation": 1,
+                "answer": "退款在 1 到 3 个工作日到账。",
+                "eligible": True,
+            }
+        ],
+        evidence_context="本轮知识证据（只能引用以下编号）：\n\n[1] 章节：售后政策 > 退款\n答案：退款在 1 到 3 个工作日到账。",
+        evidence_strength="strong",
+    )
+
+    update = asyncio.run(nodes.agent_llm(state))
+    apply_update(state, update)
+
+    assert nodes.route_after_agent_llm(state) == "fallback"
+    assert state["turn_status"] == "failed"
+    assert state["stop_reason"] == "agent_invalid_citation"
+    assert state["final_answer"] == ""
+    assert not [event for event in events if event["kind"] == "token"]
 
 
 def test_suggest_actions_only_enters_state_and_does_not_create_a_ticket(make_app):

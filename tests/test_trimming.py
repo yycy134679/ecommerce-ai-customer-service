@@ -1,3 +1,4 @@
+from fastapi.testclient import TestClient
 from langchain_core.messages import ToolMessage
 from langchain_core.messages.utils import count_tokens_approximately
 
@@ -143,3 +144,43 @@ def test_trimming_keeps_tool_call_pairs(make_app):
     assert tool_ids <= call_ids
     assert call_ids == tool_ids
     assert sent[0].type == "human"
+
+
+def test_checkpoint_history_is_trimmed_for_model_without_mutating_saved_state(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "订单"},
+        turns=[
+            {"text": "第一轮回答" + "补充说明" * 30},
+            {"text": "第二轮回答"},
+            {"text": "第三轮回答"},
+        ],
+    )
+    app = make_app(model, history_max_tokens=70)
+
+    with TestClient(app) as client:
+        for message in (
+            "第一轮问题" + "详细描述" * 30,
+            "第二轮问题",
+            "第三轮问题",
+        ):
+            response = client.post(
+                "/chat/stream",
+                json={"message": message, "session_id": "checkpoint-trim"},
+            )
+            assert response.status_code == 200
+        snapshot = client.portal.call(
+            app.state.agent_runtime.graph.aget_state,
+            {"configurable": {"thread_id": "checkpoint-trim"}},
+        )
+
+    sent = model.seen[-1]
+    history = sent[1:-1]
+    assert count_tokens_approximately(history) <= 70
+    assert sent[-1].content == "第三轮问题"
+    assert "第二轮问题" in [message.content for message in history]
+    assert all("第一轮问题" not in str(message.content) for message in sent)
+    assert [message.content for message in snapshot.values["messages"]][::2] == [
+        "第一轮问题" + "详细描述" * 30,
+        "第二轮问题",
+        "第三轮问题",
+    ]

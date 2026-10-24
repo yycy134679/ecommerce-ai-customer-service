@@ -106,7 +106,7 @@ COMPLAINT_ACTIONS = (
 SMALL_TALK_REPLY = "你好，我是售后客服，可以帮你查询订单、物流和售后问题。"
 EVIDENCE_FALLBACK = (
     "当前没有足够可靠的依据回答这个问题，我无法确认。"
-    "你可以补充商品型号或具体情况，也可以选择转人工或建工单。"
+    "你可以补充商品型号或具体情况，我会按补充信息继续查询。"
 )
 
 GATE_CRITERIA = {
@@ -593,6 +593,7 @@ class WorkflowNodes:
                 "evidence": [],
                 "evidence_context": "",
                 "evidence_strength": "weak",
+                "sources": [],
                 "stop_reason": decision.stop_reason,
                 "trace": trace,
             }
@@ -602,6 +603,7 @@ class WorkflowNodes:
             "evidence": sources,
             "evidence_context": build_evidence_context(sources),
             "evidence_strength": "strong",
+            "sources": sources,
             "stop_reason": None,
             "trace": trace,
         }
@@ -695,7 +697,7 @@ class WorkflowNodes:
             ),
         }
         if clear_evidence:
-            result.update(evidence=[], evidence_context="")
+            result.update(evidence=[], evidence_context="", sources=[])
         if clear_evidence and evidence_strength is None:
             result["evidence_strength"] = None
         elif evidence_strength is not None:

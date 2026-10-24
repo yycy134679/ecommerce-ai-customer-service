@@ -30,6 +30,6 @@ final_answer=你好，我是售后客服，可以帮你查询订单、物流和�
 intent=退款退货 route=知识类 forced_rag=True gate=未通过 agent_steps=0
 tools=无 actions=无 stop_reason=knowledge_low_score
 sources=0 tickets=0 low_confidence=是 events=session,token,done
-final_answer=当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，也可以选择转人工或建工单。
+final_answer=当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，我会按补充信息继续查询。
 
 汇总：5/5 通过
