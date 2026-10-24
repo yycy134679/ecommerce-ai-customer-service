@@ -17,7 +17,17 @@
     newChat: document.querySelector("#new-chat"),
     sessionLabel: document.querySelector("#session-label"),
     announcer: document.querySelector("#announcer"),
+    ticketDialog: document.querySelector("#ticket-dialog"),
+    ticketForm: document.querySelector("#ticket-form"),
+    ticketType: document.querySelector("#ticket-type"),
+    ticketDescription: document.querySelector("#ticket-description"),
+    ticketError: document.querySelector("#ticket-form-error"),
+    ticketCancel: document.querySelector(".ticket-cancel"),
+    ticketSubmit: document.querySelector(".ticket-submit"),
   };
+
+  const actionLabels = { transfer_human: "转人工", create_ticket: "建工单" };
+  const actionOrder = ["transfer_human", "create_ticket"];
 
   let sessionId = "";
   let activeController = null;
@@ -25,6 +35,9 @@
   let followOutput = true;
   let activeSource = null;
   let citationSequence = 0;
+  let ticketTrigger = null;
+  let ticketSuccess = null;
+  let ticketSubmitting = false;
 
   updateSessionLabel();
   resizeInput();
@@ -72,6 +85,7 @@
     setBusy(false);
     sessionId = "";
     updateSessionLabel();
+    closeTicketDialog(false);
     clearConversation();
     elements.input.value = "";
     resizeInput();
@@ -94,6 +108,7 @@
     let completed = false;
     let receivedText = false;
     let streamError = "";
+    let actions = [];
 
     try {
       const response = await fetch("/chat/stream", {
@@ -144,6 +159,11 @@
           return;
         }
 
+        if (event === "actions" && Array.isArray(data.items)) {
+          actions = normalizeActions(data.items);
+          return;
+        }
+
         if (event === "done") {
           completed = true;
           return;
@@ -167,7 +187,7 @@
         if (!receivedText) {
           assistant.text.textContent = "这轮没有收到文字回复，请再试一次。";
         }
-        if (receivedText) assistant.complete(sources);
+        if (receivedText || actions.length) assistant.complete(sources, actions);
         announce(assistant.text.textContent || "客服回复完成。");
       }
     } catch (error) {
@@ -279,7 +299,7 @@
           : `${item.label} · 查询失败`;
         announce(`${item.label}失败`);
       },
-      complete(sources) {
+      complete(sources, actions = []) {
         const content = text.textContent;
         const sourceMap = new Map(sources.map((item) => [String(item.citation), item]));
         textBox.replaceChildren();
@@ -302,6 +322,10 @@
           offset = match.index + match[0].length;
         }
         textBox.append(document.createTextNode(content.slice(offset)));
+        if (actions.length) {
+          article.classList.add("message--with-actions");
+          bubble.append(createActionPanel(actions));
+        }
         const feedback = document.createElement("div");
         feedback.className = "answer-feedback";
         feedback.setAttribute("aria-label", "回答满意度");
@@ -351,6 +375,212 @@
       },
     };
   }
+
+  function normalizeActions(items) {
+    const available = new Set(
+      items
+        .map((item) => item && item.type)
+        .filter((type) => Object.hasOwn(actionLabels, type)),
+    );
+    return actionOrder
+      .filter((type) => available.has(type))
+      .map((type) => ({ type }));
+  }
+
+  function createActionPanel(actions) {
+    const panel = document.createElement("section");
+    panel.className = "message-actions";
+    panel.setAttribute("aria-label", "后续操作");
+
+    const hint = document.createElement("p");
+    hint.className = "message-actions__hint";
+    hint.textContent = "需要进一步处理的话";
+
+    const row = document.createElement("div");
+    row.className = "message-actions__buttons";
+    const notices = document.createElement("div");
+    notices.className = "message-action-notices";
+    notices.hidden = true;
+    const transferStatus = document.createElement("p");
+    transferStatus.className = "message-action-status message-action-status--transfer";
+    transferStatus.setAttribute("role", "status");
+    transferStatus.hidden = true;
+    const ticketStatus = document.createElement("p");
+    ticketStatus.className = "message-action-status message-action-status--ticket";
+    ticketStatus.setAttribute("role", "status");
+    ticketStatus.hidden = true;
+    notices.append(transferStatus, ticketStatus);
+
+    let transferred = false;
+    for (const action of actions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "message-action";
+      button.dataset.action = action.type;
+      button.textContent = actionLabels[action.type];
+
+      if (action.type === "transfer_human") {
+        button.addEventListener("click", () => {
+          if (transferred) return;
+          transferred = true;
+          transferStatus.textContent = "已转接人工客服";
+          transferStatus.hidden = false;
+          notices.hidden = false;
+          appendHumanGreeting();
+          announce("已转接人工客服，客服小猫向你问好。");
+        });
+      } else {
+        button.addEventListener("click", () => {
+          closeSource();
+          openTicketDialog(button, (ticketNo) => {
+            ticketStatus.textContent = `工单已创建 ${ticketNo}`;
+            ticketStatus.hidden = false;
+            notices.hidden = false;
+            button.disabled = true;
+            announce(`工单已创建，工单号 ${ticketNo}`);
+          });
+        });
+      }
+      row.append(button);
+    }
+
+    panel.append(hint, row, notices);
+    return panel;
+  }
+
+  function appendHumanGreeting() {
+    const article = document.createElement("article");
+    article.className = "message message--assistant message--human";
+
+    const head = document.createElement("div");
+    head.className = "message-head";
+    const mark = document.createElement("span");
+    mark.className = "mini-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "猫";
+    const author = document.createElement("span");
+    author.className = "author";
+    author.textContent = "客服小猫";
+    const time = document.createElement("time");
+    time.textContent = timeFormatter.format(new Date());
+    head.append(mark, author, time);
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble bubble--assistant bubble--human";
+    const text = document.createElement("p");
+    text.className = "bubble-text";
+    text.textContent = "我在。先别着急，把情况留在这里，需要补充信息时我会再问你。";
+    bubble.append(text);
+    article.append(head, bubble);
+    elements.messages.append(article);
+    followOutput = true;
+    scrollToBottom("smooth");
+  }
+
+  function setTicketError(message = "") {
+    elements.ticketError.textContent = message;
+    elements.ticketError.hidden = !message;
+  }
+
+  function setTicketSubmitting(value) {
+    ticketSubmitting = value;
+    elements.ticketForm.setAttribute("aria-busy", String(value));
+    elements.ticketSubmit.disabled = value;
+    elements.ticketCancel.disabled = value;
+    elements.ticketSubmit.textContent = value ? "正在提交…" : "提交工单";
+  }
+
+  function openTicketDialog(trigger, onSuccess) {
+    if (ticketSubmitting) return;
+    ticketTrigger = trigger;
+    ticketSuccess = onSuccess;
+    elements.ticketForm.reset();
+    setTicketError();
+    setTicketSubmitting(false);
+    if (!elements.ticketDialog.open) elements.ticketDialog.showModal();
+    window.requestAnimationFrame(() => elements.ticketType.focus({ preventScroll: true }));
+  }
+
+  function closeTicketDialog(restoreFocus = true) {
+    const trigger = ticketTrigger;
+    ticketTrigger = null;
+    ticketSuccess = null;
+    if (elements.ticketDialog.open) elements.ticketDialog.close();
+    if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
+  }
+
+  elements.ticketCancel.addEventListener("click", () => closeTicketDialog());
+  elements.ticketDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (!ticketSubmitting) closeTicketDialog();
+  });
+  elements.ticketDialog.addEventListener("click", (event) => {
+    if (event.target === elements.ticketDialog && !ticketSubmitting) closeTicketDialog();
+  });
+  elements.ticketForm.addEventListener("input", () => {
+    if (!ticketSubmitting) setTicketError();
+  });
+  elements.ticketForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (ticketSubmitting) return;
+    setTicketError();
+
+    if (!elements.ticketType.value) {
+      setTicketError("请选择反馈类别，并填写反馈描述。");
+      elements.ticketType.focus();
+      return;
+    }
+    if (!elements.ticketDescription.value.trim()) {
+      setTicketError("请填写反馈描述，再提交工单。");
+      elements.ticketDescription.focus();
+      return;
+    }
+    if (!sessionId) {
+      setTicketError("会话还没有准备好，请稍后再试。");
+      return;
+    }
+
+    const trigger = ticketTrigger;
+    const onSuccess = ticketSuccess;
+    setTicketSubmitting(true);
+    try {
+      const response = await fetch("/api/actions/create-ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          ticket_type: elements.ticketType.value,
+          description: elements.ticketDescription.value.trim(),
+        }),
+      });
+      if (!response.ok) {
+        let detail = "";
+        try {
+          const failure = await response.json();
+          if (typeof failure.detail === "string") detail = failure.detail;
+        } catch { /* 非 JSON 错误仍使用统一提示。 */ }
+        throw new Error(detail ? `工单没有创建成功：${detail}` : "工单没有创建成功，请稍后重试。");
+      }
+      const result = await response.json();
+      if (typeof result.ticket_no !== "string" || !result.ticket_no) {
+        throw new Error("工单已提交，但没有收到工单号，请稍后重试。");
+      }
+
+      setTicketSubmitting(false);
+      closeTicketDialog(false);
+      if (trigger?.isConnected) {
+        onSuccess?.(result.ticket_no);
+        const panel = trigger.closest(".message-actions");
+        const nextAction = panel?.querySelector('[data-action="transfer_human"]:not(:disabled)');
+        (nextAction || elements.input).focus({ preventScroll: true });
+      }
+    } catch (error) {
+      setTicketSubmitting(false);
+      const message = error instanceof Error ? error.message : "工单没有创建成功，请稍后重试。";
+      setTicketError(message);
+      elements.ticketSubmit.focus();
+    }
+  });
 
   function closeSource(restoreFocus = false) {
     if (!activeSource) return;
