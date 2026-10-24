@@ -26,6 +26,7 @@ class FakeChatModel(BaseChatModel):
     structured_method: str | None = None
     structured_calls: int = 0
     seen: list[list[BaseMessage]] = Field(default_factory=list)
+    structured_seen: list[list[BaseMessage]] = Field(default_factory=list)
     bind_calls: list[dict[str, Any]] = Field(default_factory=list)
     delay: float = 0.0
 
@@ -155,9 +156,10 @@ class FakeChatModel(BaseChatModel):
     ) -> RunnableLambda:
         self.structured_method = method
 
-        async def run(_: Any) -> Any:
+        async def run(messages: Any) -> Any:
             if self.fail:
                 raise RuntimeError("fake upstream failure")
+            self.structured_seen.append(list(messages))
             self.structured_calls += 1
             item = (
                 self.structured_queue.pop(0)

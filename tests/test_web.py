@@ -98,6 +98,8 @@ def test_chat_page_contains_empty_grouped_ticket_dialog(make_app):
     assert 'value="投诉"' in html
     assert 'value="咨询"' in html
     assert "反馈类别" in html and "反馈描述" in html
+    assert "不会自动转接人工客服" in html
+    assert "不需要再次转人工" not in html
 
 
 def test_chat_assets_wire_actions_to_ticket_endpoint(make_app):

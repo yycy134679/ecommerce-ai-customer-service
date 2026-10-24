@@ -1,0 +1,35 @@
+第五章五场景验收
+模式：offline
+说明：使用离线确定性假模型、固定知识报告和临时 SQLite；不代表真实模型、Milvus 或 MySQL 验收。
+
+[1] 知识问题：强制检索、过闸、引用  PASS
+intent=退款退货 route=知识类 forced_rag=True gate=通过 agent_steps=1
+tools=无 actions=无 stop_reason=agent_answered
+sources=1 tickets=0 low_confidence=否 events=session,sources,token,done
+final_answer=退款在 1 到 3 个工作日到账。[1]
+
+[2] 订单 1001：先查订单再查物流  PASS
+intent=物流 route=业务数据类 forced_rag=False gate=未应用 agent_steps=3
+tools=query_order → query_logistics actions=无 stop_reason=agent_answered
+sources=0 tickets=0 low_confidence=否 events=session,tool_start,tool_end,tool_start,tool_end,token,done
+final_answer=订单 1001 正在运输中，物流单号已按订单结果查询。
+
+[3] 投诉：固定回复与两个独立动作  PASS
+intent=投诉 route=投诉 forced_rag=False gate=未应用 agent_steps=0
+tools=无 actions=transfer_human → create_ticket stop_reason=complaint_fixed_reply
+sources=0 tickets=0 low_confidence=否 events=session,token,actions,done
+final_answer=很抱歉这次体验让你不满意。我可以帮你转人工，也可以帮你建一张工单，由人工客服继续跟进。你可以从下面两个操作中选择。
+
+[4] 闲聊：固定回复，不进入 Agent  PASS
+intent=闲聊 route=闲聊 forced_rag=False gate=未应用 agent_steps=0
+tools=无 actions=无 stop_reason=small_talk_fixed_reply
+sources=0 tickets=0 low_confidence=否 events=session,token,done
+final_answer=你好，我是售后客服，可以帮你查询订单、物流和售后问题。
+
+[5] 弱证据：闸门短路、无引用、写问题池  PASS
+intent=退款退货 route=知识类 forced_rag=True gate=未通过 agent_steps=0
+tools=无 actions=无 stop_reason=knowledge_low_score
+sources=0 tickets=0 low_confidence=是 events=session,token,done
+final_answer=当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，也可以选择转人工或建工单。
+
+汇总：5/5 通过
