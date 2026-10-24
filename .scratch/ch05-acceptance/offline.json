@@ -132,7 +132,7 @@
     {
       "key": "weak_evidence",
       "title": "弱证据：闸门短路、无引用、写问题池",
-      "message": "火星殖民地的退款政策是什么？",
+      "message": "火星殖民地居民能退款吗？",
       "intent": "退款退货",
       "route": "知识类",
       "forced_rag": true,

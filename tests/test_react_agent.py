@@ -213,7 +213,7 @@ def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_t
     ],
 )
 def test_knowledge_final_answer_requires_only_current_evidence_citations(make_app, text):
-    model = FakeChatModel(turns=[{"text": text}])
+    model = FakeChatModel(turns=[{"text": text}, {"text": text}])
     _, nodes, events = react_nodes(make_app, model)
     state = turn_state(
         "退款多久到账？",

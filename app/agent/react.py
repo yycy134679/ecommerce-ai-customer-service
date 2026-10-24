@@ -72,6 +72,11 @@ KNOWLEDGE_AGENT_RULES = """本轮已经完成强制知识检索，不要再查�
 工具结果中的订单、商品和物流事实不需要知识引用。
 """
 
+CITATION_REPAIR_PROMPT = """上一条知识回答没有使用有效的 [编号] 引用。
+请只重写最终回答：保留本轮证据支持的事实，删掉没有依据的内容，
+每个知识事实后使用本轮证据的 [编号]；不要调用工具，也不要解释修改过程。
+"""
+
 CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 
 
@@ -366,13 +371,36 @@ class ReActNodes:
             _route_value(state.get("route")) == ExitRoute.KNOWLEDGE.value
             and not _knowledge_citations_are_valid(state, text)
         ):
-            return self._failed(
-                "agent_invalid_citation",
-                "知识回答缺少有效引用或引用了本轮证据之外的编号",
-                state,
-                agent_steps=step,
-                token_usage=usage,
-            )
+            repair_messages = [
+                *messages,
+                AIMessage(content=text),
+                HumanMessage(content=CITATION_REPAIR_PROMPT),
+            ]
+            repaired: AIMessageChunk | None = None
+            async for chunk in self.model.astream(repair_messages):
+                repaired = chunk if repaired is None else repaired + chunk
+            if repaired is None:
+                return self._failed(
+                    "agent_invalid_citation",
+                    "知识回答缺少有效引用，引用修复没有返回内容",
+                    state,
+                    agent_steps=step,
+                    token_usage=usage,
+                )
+            usage = accumulate_token_usage(usage, repaired)
+            repaired_text = _text_content(repaired).strip()
+            if not repaired_text or not _knowledge_citations_are_valid(
+                state, repaired_text
+            ):
+                return self._failed(
+                    "agent_invalid_citation",
+                    "知识回答缺少有效引用或引用了本轮证据之外的编号",
+                    state,
+                    agent_steps=step,
+                    token_usage=usage,
+                )
+            response = repaired
+            text = repaired_text
 
         for piece in _token_chunks(text):
             self._emit({"kind": "token", "text": piece, "origin": "agent"})

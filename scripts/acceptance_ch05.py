@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import tempfile
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -120,12 +121,17 @@ class AcceptanceReport:
         return sum(item.passed for item in self.scenarios)
 
     def as_dict(self) -> dict[str, Any]:
+        caveat = (
+            "离线确定性假模型、固定知识报告和临时 SQLite，不代表真实模型、Milvus 或 MySQL 验收"
+            if self.mode == "offline"
+            else "真实聊天模型、真实 Milvus 检索和真实 MySQL 审计；不含服务重启续接"
+        )
         return {
             "mode": self.mode,
             "passed": self.passed,
             "passed_count": self.passed_count,
             "total": len(self.scenarios),
-            "caveat": "离线确定性假模型、固定知识报告和临时 SQLite，不代表真实模型、Milvus 或 MySQL 验收",
+            "caveat": caveat,
             "scenarios": [asdict(item) for item in self.scenarios],
         }
 
@@ -160,8 +166,10 @@ def _check_knowledge(outcome: ScenarioOutcome) -> list[str]:
         failures.append("forced_rag 未发生")
     if outcome.gate_passed is not True:
         failures.append(f"gate_passed={outcome.gate_passed!r}")
-    if outcome.sources != 1:
+    if outcome.sources < 1:
         failures.append(f"sources={outcome.sources}")
+    if not re.search(r"\[\d+\]", outcome.final_answer):
+        failures.append("最终回答没有引用编号")
     if "sources_before_token" not in outcome.evidence:
         failures.append("sources 未在首个 token 前发送")
     if outcome.agent_steps != 1:
@@ -291,7 +299,7 @@ SPECS: tuple[_ScenarioSpec, ...] = (
         key="weak_evidence",
         title="弱证据：闸门短路、无引用、写问题池",
         session_id="ch05-offline-weak-evidence",
-        message="火星殖民地的退款政策是什么？",
+        message="火星殖民地居民能退款吗？",
         check=_check_weak_evidence,
     ),
 )

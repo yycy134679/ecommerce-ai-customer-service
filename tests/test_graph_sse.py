@@ -160,7 +160,7 @@ def test_knowledge_answer_without_only_current_citations_falls_back_without_sour
 ):
     model = FakeChatModel(
         structured_args={"intent": "退款退货"},
-        turns=[{"text": answer}],
+        turns=[{"text": answer}, {"text": answer}],
     )
     app = make_app(model)
     app.state.knowledge = StaticKnowledge(strong_report())
@@ -175,6 +175,29 @@ def test_knowledge_answer_without_only_current_citations_falls_back_without_sour
     )
     assert message_rows(app, "invalid-citation")[1][1].startswith(
         "当前没有足够可靠的依据"
+    )
+
+
+def test_knowledge_answer_without_citation_is_repaired_once(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "退款退货"},
+        turns=[
+            {"text": "退款会在 1 到 3 个工作日到账。"},
+            {"text": "退款会在 1 到 3 个工作日到账。[1]"},
+        ],
+    )
+    app = make_app(model)
+    app.state.knowledge = StaticKnowledge(strong_report())
+
+    events = chat(app, "退款多久到账？", session_id="citation-repair")
+
+    names = [name for name, _ in events]
+    assert names.index("sources") < names.index("token")
+    assert "".join(
+        data["content"] for name, data in events if name == "token"
+    ) == "退款会在 1 到 3 个工作日到账。[1]"
+    assert message_rows(app, "citation-repair")[1][1] == (
+        "退款会在 1 到 3 个工作日到账。[1]"
     )
 
 
