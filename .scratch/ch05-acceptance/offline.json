@@ -1,0 +1,160 @@
+{
+  "mode": "offline",
+  "passed": true,
+  "passed_count": 5,
+  "total": 5,
+  "caveat": "离线确定性假模型、固定知识报告和临时 SQLite，不代表真实模型、Milvus 或 MySQL 验收",
+  "scenarios": [
+    {
+      "key": "knowledge",
+      "title": "知识问题：强制检索、过闸、引用",
+      "message": "退款多久到账？",
+      "intent": "退款退货",
+      "route": "知识类",
+      "forced_rag": true,
+      "gate_passed": true,
+      "gate_reason": "重排证据达到下限",
+      "agent_steps": 1,
+      "tools": [],
+      "actions": [],
+      "stop_reason": "agent_answered",
+      "sources": 1,
+      "low_confidence": false,
+      "tickets": 0,
+      "agent_model_called": true,
+      "final_answer": "退款在 1 到 3 个工作日到账。[1]",
+      "events": [
+        "session",
+        "sources",
+        "token",
+        "done"
+      ],
+      "evidence": [
+        "sources_before_token"
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "key": "order",
+      "title": "订单 1001：先查订单再查物流",
+      "message": "订单 1001 的物流到哪了？",
+      "intent": "物流",
+      "route": "业务数据类",
+      "forced_rag": false,
+      "gate_passed": null,
+      "gate_reason": null,
+      "agent_steps": 3,
+      "tools": [
+        "query_order",
+        "query_logistics"
+      ],
+      "actions": [],
+      "stop_reason": "agent_answered",
+      "sources": 0,
+      "low_confidence": false,
+      "tickets": 0,
+      "agent_model_called": true,
+      "final_answer": "订单 1001 正在运输中，物流单号已按订单结果查询。",
+      "events": [
+        "session",
+        "tool_start",
+        "tool_end",
+        "tool_start",
+        "tool_end",
+        "token",
+        "done"
+      ],
+      "evidence": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "key": "complaint",
+      "title": "投诉：固定回复与两个独立动作",
+      "message": "我要投诉这次售后。",
+      "intent": "投诉",
+      "route": "投诉",
+      "forced_rag": false,
+      "gate_passed": null,
+      "gate_reason": null,
+      "agent_steps": 0,
+      "tools": [],
+      "actions": [
+        "transfer_human",
+        "create_ticket"
+      ],
+      "stop_reason": "complaint_fixed_reply",
+      "sources": 0,
+      "low_confidence": false,
+      "tickets": 0,
+      "agent_model_called": false,
+      "final_answer": "很抱歉这次体验让你不满意。我可以帮你转人工，也可以帮你建一张工单，由人工客服继续跟进。你可以从下面两个操作中选择。",
+      "events": [
+        "session",
+        "token",
+        "actions",
+        "done"
+      ],
+      "evidence": [
+        "actions_after_token_before_done"
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "key": "small_talk",
+      "title": "闲聊：固定回复，不进入 Agent",
+      "message": "你好",
+      "intent": "闲聊",
+      "route": "闲聊",
+      "forced_rag": false,
+      "gate_passed": null,
+      "gate_reason": null,
+      "agent_steps": 0,
+      "tools": [],
+      "actions": [],
+      "stop_reason": "small_talk_fixed_reply",
+      "sources": 0,
+      "low_confidence": false,
+      "tickets": 0,
+      "agent_model_called": false,
+      "final_answer": "你好，我是售后客服，可以帮你查询订单、物流和售后问题。",
+      "events": [
+        "session",
+        "token",
+        "done"
+      ],
+      "evidence": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "key": "weak_evidence",
+      "title": "弱证据：闸门短路、无引用、写问题池",
+      "message": "火星殖民地的退款政策是什么？",
+      "intent": "退款退货",
+      "route": "知识类",
+      "forced_rag": true,
+      "gate_passed": false,
+      "gate_reason": "强制检索未通过证据闸：重排最高分未达到配置下限",
+      "agent_steps": 0,
+      "tools": [],
+      "actions": [],
+      "stop_reason": "knowledge_low_score",
+      "sources": 0,
+      "low_confidence": true,
+      "tickets": 0,
+      "agent_model_called": false,
+      "final_answer": "当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，也可以选择转人工或建工单。",
+      "events": [
+        "session",
+        "token",
+        "done"
+      ],
+      "evidence": [],
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

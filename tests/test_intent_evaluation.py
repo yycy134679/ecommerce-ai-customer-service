@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.agent.workflow import WorkflowNodes
+from scripts.evaluate_intents import (
+    IntentPrediction,
+    IntentSample,
+    evaluate_predictions,
+    load_intent_dataset,
+    main,
+    render_report,
+    run_workflow_evaluation,
+)
+from tests.fakes import FakeChatModel
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DATASET = ROOT / "evaluations/intents/ch05-intents.jsonl"
+
+
+def sample(
+    sample_id: str,
+    label: str,
+    text: str,
+    history: tuple[dict[str, str], ...] = (),
+) -> IntentSample:
+    return IntentSample(
+        id=sample_id,
+        text=text,
+        label=label,
+        history=history,
+        note="",
+    )
+
+
+def test_metrics_count_invalid_labels_and_exceptions_as_wrong() -> None:
+    samples = [
+        sample("one", "物流", "订单 1001 的快递到哪了？"),
+        sample("two", "订单", "订单 1001 买了什么？"),
+        sample("three", "投诉", "我要投诉。"),
+    ]
+    predictions = [
+        IntentPrediction(label="物流"),
+        IntentPrediction(label="退款"),
+        IntentPrediction(label=None, error="RuntimeError：上游超时"),
+    ]
+
+    report = evaluate_predictions(samples, predictions)
+
+    assert report.total == 3
+    assert report.correct == 1
+    assert report.accuracy == 1 / 3
+    assert report.per_class["物流"]["accuracy"] == 1.0
+    assert report.per_class["订单"]["accuracy"] == 0.0
+    assert report.confusion["订单"]["<错误>"] == 1
+    assert report.confusion["投诉"]["<错误>"] == 1
+    assert [item.sample_id for item in report.errors] == ["two", "three"]
+    assert report.errors[0].predicted == "<错误>"
+    assert "无效标签：退款" in (report.errors[0].error or "")
+    assert "RuntimeError" in (report.errors[1].error or "")
+
+
+def test_workflow_evaluation_uses_production_classifier_and_recent_context() -> None:
+    model = FakeChatModel(
+        structured_queue=[{"intent": "物流"}, {"intent": "退款退货"}]
+    )
+    workflow = WorkflowNodes(
+        model=model,
+        knowledge=None,  # type: ignore[arg-type]
+        database=None,  # type: ignore[arg-type]
+    )
+    samples = [
+        sample("follow-up", "物流", "那它现在到哪了？", history=(
+            {"role": "user", "content": "订单 1001 发货了吗？"},
+            {"role": "assistant", "content": "订单 1001 已发货。"},
+        )),
+        sample("refund", "退款退货", "退款多久到账？"),
+    ]
+
+    predictions = __import__("asyncio").run(
+        run_workflow_evaluation(samples, workflow)
+    )
+
+    assert [item.label for item in predictions] == ["物流", "退款退货"]
+    assert len(model.structured_seen) == 2
+    prompt_payload = model.structured_seen[0][-1].content
+    assert "订单 1001 发货了吗" in prompt_payload
+    assert "那它现在到哪了" in prompt_payload
+
+
+def test_checked_in_dataset_covers_all_intents_and_ambiguous_follow_ups() -> None:
+    samples = load_intent_dataset(DATASET)
+
+    assert len(samples) >= 35
+    assert {item.label for item in samples} == {
+        "物流",
+        "订单",
+        "商品咨询",
+        "退款退货",
+        "售后",
+        "投诉",
+        "闲聊",
+    }
+    counts: dict[str, int] = {}
+    for item in samples:
+        counts[item.label] = counts.get(item.label, 0) + 1
+    assert all(count >= 5 for count in counts.values())
+    assert len({item.id for item in samples}) == len(samples)
+    assert any(
+        item.label == "投诉" and "订单 1001" in item.text and "投诉" in item.text
+        for item in samples
+    )
+    assert any(item.history for item in samples)
+    assert any(
+        item.history
+        and any(word in item.text for word in ("那", "它", "这单"))
+        for item in samples
+    )
+
+
+def test_dataset_loader_rejects_unknown_gold_label(tmp_path: Path) -> None:
+    path = tmp_path / "bad.jsonl"
+    path.write_text(
+        json.dumps(
+            {"id": "bad", "text": "我要退款", "label": "退款", "history": []},
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="未知意图标签"):
+        load_intent_dataset(path)
+
+
+def test_report_and_dry_run_are_explicitly_offline(tmp_path: Path, capsys) -> None:
+    samples = [
+        sample("one", "物流", "订单 1001 到哪了？"),
+        sample("two", "闲聊", "你好"),
+    ]
+    report = evaluate_predictions(
+        samples,
+        [IntentPrediction(label="物流"), IntentPrediction(label="物流")],
+    )
+
+    rendered = render_report(report, mode="离线假模型演练")
+
+    assert "总准确率：1/2（50.0%）" in rendered
+    assert "混淆矩阵（行=标注，列=预测）" in rendered
+    assert "错误样例" in rendered
+    assert "不代表真实模型效果" in rendered
+
+    path = tmp_path / "tiny.jsonl"
+    path.write_text(
+        "\n".join(
+            json.dumps(item, ensure_ascii=False)
+            for item in [
+                {
+                    "id": "one",
+                    "text": "订单 1001 到哪了？",
+                    "label": "物流",
+                    "history": [],
+                },
+                {
+                    "id": "two",
+                    "text": "你好",
+                    "label": "闲聊",
+                    "history": [],
+                },
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    assert main(["--dataset", str(path), "--dry-run"]) == 0
+    output = capsys.readouterr().out
+    assert "离线假模型演练" in output
+    assert "不代表真实模型效果" in output

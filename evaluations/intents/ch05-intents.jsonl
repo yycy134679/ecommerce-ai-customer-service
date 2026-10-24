@@ -1,0 +1,42 @@
+{"id":"logistics-01","text":"订单 1001 的快递现在到哪了？","label":"物流","history":[],"note":"订单号只用于定位包裹，主诉求是物流进度"}
+{"id":"logistics-02","text":"帮我查一下物流单号 TRKc2hpcG1lbnQ6MTAwMQ。","label":"物流","history":[],"note":"顾客直接给出物流单号"}
+{"id":"logistics-03","text":"那它现在派送到哪了？","label":"物流","history":[{"role":"user","content":"订单 1001 发货了吗？"},{"role":"assistant","content":"订单 1001 已发货。"}],"note":"用“它”指向上一轮包裹，需结合上下文"}
+{"id":"logistics-04","text":"昨天寄出的包裹今天能到杭州吗？","label":"物流","history":[],"note":"询问运输时效"}
+{"id":"logistics-05","text":"物流显示从成都分拨中心发出了，下一站是哪里？","label":"物流","history":[],"note":"根据已有轨迹继续追问"}
+{"id":"logistics-06","text":"这个件显示已签收，签收人是谁？","label":"物流","history":[],"note":"签收信息属于物流详情"}
+{"id":"order-01","text":"订单 1001 现在是什么状态？","label":"订单","history":[],"note":"询问订单状态"}
+{"id":"order-02","text":"帮我看看订单 1001 买了什么。","label":"订单","history":[],"note":"询问订单商品明细"}
+{"id":"order-03","text":"订单 1002 一共付了多少钱？","label":"订单","history":[],"note":"询问订单金额"}
+{"id":"order-04","text":"那这单是几天前下的？","label":"订单","history":[{"role":"user","content":"订单 1001 的快递到哪了？"},{"role":"assistant","content":"订单 1001 正在运输中。"}],"note":"“这单”承接订单，但追问的是下单时间"}
+{"id":"order-05","text":"上周买的猫抓板订单还显示待发货。","label":"订单","history":[],"note":"关注订单状态，没有要求售后处理"}
+{"id":"order-06","text":"订单 1003 的收货城市写的是哪里？","label":"订单","history":[],"note":"订单地址信息"}
+{"id":"product-01","text":"MH-LP100 的猫砂盆适合多重的猫？","label":"商品咨询","history":[],"note":"商品规格咨询"}
+{"id":"product-02","text":"P1001 这件冲锋衣有几个颜色？","label":"商品咨询","history":[],"note":"商品属性咨询"}
+{"id":"product-03","text":"MH-W40 饮水机的滤芯多久换一次？","label":"商品咨询","history":[],"note":"商品使用维护咨询"}
+{"id":"product-04","text":"滤芯可以放进洗碗机吗？","label":"商品咨询","history":[{"role":"user","content":"MH-W40 的滤芯怎么换？"},{"role":"assistant","content":"MH-W40 使用可更换滤芯。"}],"note":"省略型号，依赖上一轮商品上下文"}
+{"id":"product-05","text":"这款航空箱能带上高铁吗？","label":"商品咨询","history":[],"note":"商品适用场景咨询"}
+{"id":"product-06","text":"逗猫棒的替换头是通用的吗？","label":"商品咨询","history":[],"note":"配件兼容性咨询"}
+{"id":"refund-01","text":"签收后几天内可以无理由退货？","label":"退款退货","history":[],"note":"退货政策"}
+{"id":"refund-02","text":"退货运费谁承担？","label":"退款退货","history":[],"note":"退货运费规则"}
+{"id":"refund-03","text":"退款审核通过后多久能到账？","label":"退款退货","history":[],"note":"退款时效"}
+{"id":"refund-04","text":"衣服吊牌剪了还能退吗？","label":"退款退货","history":[],"note":"退货资格"}
+{"id":"refund-05","text":"那周末算在工作日里吗？","label":"退款退货","history":[{"role":"user","content":"退款一般多久到账？"},{"role":"assistant","content":"退款一般在 1 到 3 个工作日到账。"}],"note":"追问上一轮退款时效中的工作日口径"}
+{"id":"refund-06","text":"我要申请仅退款，需要准备哪些材料？","label":"退款退货","history":[],"note":"退款办理条件"}
+{"id":"after-sales-01","text":"订单 1002 的猫抓板用了三天就散架，能换货吗？","label":"售后","history":[],"note":"已购商品出现质量问题，主诉求是换货处理"}
+{"id":"after-sales-02","text":"我的饮水机不出水了，怎么报修？","label":"售后","history":[],"note":"维修流程"}
+{"id":"after-sales-03","text":"订单 1004 少发了一个滤芯，麻烦补发。","label":"售后","history":[],"note":"缺件补发"}
+{"id":"after-sales-04","text":"那寄回维修的地址发我一下。","label":"售后","history":[{"role":"user","content":"饮水机坏了怎么修？"},{"role":"assistant","content":"需要把机器寄回维修点。"}],"note":"继续上一轮维修流程"}
+{"id":"after-sales-05","text":"自动猫砂盆一直卡在清理状态，售后怎么处理？","label":"售后","history":[],"note":"已购设备故障"}
+{"id":"after-sales-06","text":"买的航空箱轮子坏了，附近能维修吗？","label":"售后","history":[],"note":"商品维修服务"}
+{"id":"complaint-01","text":"我要投诉，客服三天都没回我。","label":"投诉","history":[],"note":"明确投诉服务响应"}
+{"id":"complaint-02","text":"订单 1001 五天没动，你们是不是根本不打算送，我要投诉。","label":"投诉","history":[],"note":"投诉夹带订单，但主意图是表达不满和投诉"}
+{"id":"complaint-03","text":"你们这是欺骗消费者，我要找平台投诉。","label":"投诉","history":[],"note":"投诉和升级平台"}
+{"id":"complaint-04","text":"已经第二次漏发，我要求经理给我一个说法。","label":"投诉","history":[],"note":"没有“投诉”字样，但核心是追责和要求升级"}
+{"id":"complaint-05","text":"还是没人联系我，这次我一定要投诉。","label":"投诉","history":[{"role":"user","content":"我已经反馈过一次了。"},{"role":"assistant","content":"我们会在 24 小时内联系你。"}],"note":"依赖上一轮承诺未兑现的投诉追问"}
+{"id":"complaint-06","text":"客服态度太差了，我要求投诉并赔偿。","label":"投诉","history":[],"note":"投诉服务态度"}
+{"id":"small-talk-01","text":"你好","label":"闲聊","history":[],"note":"问候"}
+{"id":"small-talk-02","text":"谢谢，辛苦了。","label":"闲聊","history":[],"note":"致谢"}
+{"id":"small-talk-03","text":"在吗？","label":"闲聊","history":[],"note":"开场寒暄"}
+{"id":"small-talk-04","text":"今天天气不错，你那边下雨吗？","label":"闲聊","history":[],"note":"与售后无关的闲聊"}
+{"id":"small-talk-05","text":"你是谁，能陪我聊会天吗？","label":"闲聊","history":[],"note":"问身份并邀请聊天"}
+{"id":"small-talk-06","text":"哈哈，好的。","label":"闲聊","history":[],"note":"无业务诉求的回应"}

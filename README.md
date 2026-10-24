@@ -1,17 +1,28 @@
 # MewHelp AI 智能客服
 
-面向电商售后场景的智能客服。顾客可以查订单、物流和商品，咨询售后政策，或转人工。知识检索使用 Milvus 原生 BM25 与语义向量混合召回，再用 `BAAI/bge-reranker-v2-m3` 重排。
+面向电商售后场景的智能客服。顾客可以查订单、物流和商品，咨询售后政策，也可以在前端选择转人工或建工单。第五章用一张编译好的 LangGraph 图分流七类意图：知识问题先强制检索并过证据闸，订单和物流等业务问题交给多步 ReAct Agent，投诉和闲聊使用固定回复。知识检索使用 Milvus 原生 BM25 与语义向量混合召回，再用 `BAAI/bge-reranker-v2-m3` 重排。
 
 完整的长期产品设计见 [产品设计](docs/产品设计.md)。
+
+## 一轮对话怎样走
+
+聊天请求进入同一张图：意图识别只返回物流、订单、商品咨询、退款退货、售后、投诉、闲聊中的一个标签，再按写死的映射进入四个出口。
+
+- **知识类**：商品咨询和退款退货先检索，至少一个重排候选达到门槛才进入 Agent；弱证据不进 Agent、不发引用，并写入低置信度问题池。
+- **业务数据类**：物流、订单和售后不预检索，Agent 按需调用查订单、商品、物流或常见问题。订单 1001 的完整流程会先查订单取得 `tracking_no`，再查物流，`agent_steps` 为 3。
+- **投诉**：固定安抚话术加“转人工”“建工单”两个按钮，不自动转接、不自动建单。
+- **闲聊**：分类后直接返回固定话术，不再调用生成模型。
+
+Agent 默认最多做 6 次模型决策，可通过 `AGENT_MAX_STEPS` 调整。每轮工具调用和中间状态写入 trace；会话跨轮状态保存在 SQLite 检查点，成功轮的消息审计写入 MySQL。
 
 ## 问政策，点引用，查原文
 
 打开聊天页，问“退货运费谁承担”：
 
-1. 客服把本轮完整问题归一成标准问法，只在检索请求里扩展同义词。
+1. 意图分流把问题送入知识类，系统把本轮完整问题归一成标准问法，只在检索请求里扩展同义词。
 2. Milvus 的 dense 与 BM25 各取 Top-50，用 RRF 融合；重排模型依据顾客原话精排 Top-10，避免改写问题改变排序意图。
-3. 客服先判断证据够不够，再显示回答。知识回答附 `[1]` 等引用，点击可查看知识块原文与章节路径，也可打开原文知识块页面。
-4. 没有足够依据时，客服明确拒答，把原话和原因写入低置信度问题池。
+3. 证据闸先判断重排结果够不够，通过后才把带编号的知识块交给 Agent。知识回答附 `[1]` 等引用，点击可查看知识块原文与章节路径，也可打开原文知识块页面。
+4. 没有足够依据时，客服明确拒答，把原话和原因写入低置信度问题池；Agent 不会在闸外再次查知识库。
 
 每段回答左下角可点 👍 或 👎。选择后点亮、显示“已反馈”并锁定。本章只保存在当前浏览器的 `localStorage`（键 `mewhelp-feedback`，最多 200 条），同时发出 `mewhelp:feedback` 浏览器事件，不向服务器上报。刷新页面仍会清空可见对话。
 
@@ -22,7 +33,7 @@
 需要 [uv](https://docs.astral.sh/uv/) 和 Docker。
 
 ```bash
-uv sync
+uv sync  # 安装 LangGraph、SQLite 检查点等第五章依赖
 cp .env.example .env  # 仅首次配置；已有 .env 时保留原文件
 # 编辑 .env：填写 LLM_BASE_URL、LLM_API_KEY、LLM_MODEL、EMBEDDING_API_KEY，
 # 并确认 DATABASE_URL 与 compose 配置一致
@@ -38,6 +49,19 @@ uv run uvicorn app.main:app --reload --port 8000
 浏览器打开 http://127.0.0.1:8000/ 。订单和商品工具按编号查询演示数据；订单 1001 已发货，查订单会返回物流单号，查物流只接受这个物流单号。
 
 知识库录入页在 http://127.0.0.1:8000/kb 。
+
+第五章默认把会话检查点写到 `data/langgraph-checkpoints.sqlite`，目录不存在时自动创建。本机按单进程运行，不加 `--workers`；不要让多个进程同时写同一个检查点文件。升级后先访问 `/health`，再打开聊天页确认静态资源可加载。
+
+### 从第四章升级
+
+保留已有 `.env`，先运行 `uv sync` 安装新依赖，再补上两项（省略时使用默认值）：
+
+```dotenv
+CHECKPOINT_PATH=data/langgraph-checkpoints.sqlite
+AGENT_MAX_STEPS=6
+```
+
+本章不需要新增 MySQL 表；检查点文件会在首次启动时创建。继续使用已有模型、MySQL 和 Milvus 配置，运行 `uv run alembic upgrade head` 后重启应用。旧的 `/chat/stream`、引用、低置信度池、RAG 评估和满意度反馈入口保持不变。
 
 ### 从第三章升级
 
@@ -82,6 +106,7 @@ curl -s http://127.0.0.1:8000/health
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `CHECKPOINT_PATH` | `data/langgraph-checkpoints.sqlite` | LangGraph 对话检查点文件；目录不存在时自动创建 |
+| `AGENT_MAX_STEPS` | 6 | 主力 Agent 每轮最多做几次模型决策；达到上限进入固定兜底 |
 | `EMBEDDING_API_KEY` | 必填 | 硅基流动 API Key，缺少时启动报错 |
 | `EMBEDDING_BASE_URL` | `https://api.siliconflow.cn/v1` | OpenAI 兼容嵌入接口 |
 | `EMBEDDING_MODEL` | `BAAI/bge-m3` | 输出 1024 维、已归一化的向量 |
@@ -92,8 +117,8 @@ curl -s http://127.0.0.1:8000/health
 | `RETRIEVAL_STRATEGY` | `hybrid_rerank` | `dense`、`bm25`、`hybrid`、`hybrid_rerank` |
 | `RERANK_BASE_URL` | `https://api.siliconflow.cn/v1` | 重排接口地址 |
 | `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3` | 重排模型 ID |
-| `RERANK_MIN_SCORE` | 0.05 | 重排最高分的候选有效下限；同批其余候选须达到 max(0.02, 最高分 × 10%)，再由证据判断筛选 |
-| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识检索工具超时，其他工具仍使用原超时 |
+| `RERANK_MIN_SCORE` | 0.05 | 重排证据闸的整批最高分下限；同批其余候选还须达到 max(0.02, 最高分 × 10%) |
+| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识强制检索与 `query_faq` 的超时；其他工具使用 `TOOL_TIMEOUT_SECONDS` |
 | `MINING_BATCH_SIZE` | 20 | 每批送给模型的会话数 |
 | `DEDUPE_THRESHOLD` | 0.92 | 挖掘去重的相似度下限 |
 | `KNOWLEDGE_DIR` | `knowledge` | 知识库录入页读写的材料目录；CLI 建库时用 `--docs` 指向同一目录 |
@@ -184,7 +209,7 @@ uv run python -m app.knowledge.mine --input knowledge/history
 | 上游 | `LLM_BASE_URL` 示例 | `STRUCTURED_OUTPUT_METHOD` | 说明 |
 | --- | --- | --- | --- |
 | OpenAI | `https://api.openai.com/v1` | `json_schema` 或 `function_calling` | 填账号可用的模型名 |
-| DeepSeek | `https://api.deepseek.com/v1` | `function_calling` | 支持工具调用；第二次回答不绑定工具 |
+| DeepSeek | `https://api.deepseek.com/v1` | `function_calling` | 需要支持工具调用和流式响应；Agent 每一步都会重新绑定当前出口工具 |
 | Claude | `https://api.anthropic.com/v1` | `function_calling` | 使用 Anthropic 的 OpenAI 兼容入口 |
 | Ollama | `http://127.0.0.1:11434/v1` | `function_calling` | 密钥可填任意非空值；模型必须支持工具调用 |
 
@@ -192,39 +217,61 @@ uv run python -m app.knowledge.mine --input knowledge/history
 
 ## 验收命令
 
-以下命令假设服务运行在本机 `8000` 端口，并已建库、写入演示数据。
+### 离线验收（不需要 Docker、网络或密钥）
 
-**1. 查订单并拿到物流单号**
+```bash
+uv run pytest -q
+uv run python -m compileall -q app scripts
+node --check app/web/app.js
+git diff --check
+uv run python -m scripts.acceptance_ch05 \
+  --report-json .scratch/ch05-acceptance/offline.json
+uv run python -m scripts.evaluate_intents --dry-run
+```
+
+`scripts.acceptance_ch05` 用假模型、固定知识报告和临时 SQLite，经过编译图与真实 `/chat/stream`，打印五个场景的 `intent / route / forced_rag / gate / agent_steps / tools / actions / stop_reason`。`evaluate_intents --dry-run` 只用固定序列假模型证明指标、混淆矩阵和错误样例能计算，不代表真实分类效果。默认运行 `uv run python -m scripts.evaluate_intents` 只校验标注集，不调用模型。
+
+### 真实服务冒烟（不调用模型、Milvus 或 MySQL 业务写）
+
+按“快速开始”启动后执行：
+
+```bash
+curl -s http://127.0.0.1:8000/health
+# {"status":"ok"}
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/kb
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/rag-eval
+```
+
+以上四个请求只检查应用和静态资源，不证明模型、Milvus 或 MySQL 链路可用。第五章交付本次只执行了这一层及浏览器离线检查；真实上游未验证。
+
+### 五场景真实上游验收（需用户授权）
+
+以下请求会调用真实聊天模型、Milvus 检索并写入 MySQL 会话审计；弱证据题还会写低置信度问题池。执行前确认已获得授权和费用许可，并确保服务、MySQL、Milvus 与知识库都已就绪。
+
+| 场景 | 请求 `message` | 期望 trace / 页面 |
+| --- | --- | --- |
+| 知识过闸 | `退款多久到账？` | `forced_rag=true`，`gate.passed=true`，先 `sources` 后 `token` |
+| 订单到物流 | `订单 1001 的物流到哪了？` | `tools=query_order → query_logistics`，`agent_steps=3` |
+| 投诉按钮 | `我要投诉这次售后。` | `actions=transfer_human → create_ticket`，没有工单写入 |
+| 闲聊 | `你好` | `route=闲聊`，固定话术，`agent_steps=0` |
+| 弱证据 | `火星殖民地的退款政策是什么？` | `forced_rag=true`，`gate.passed=false`，无 `sources`，写问题池 |
+
+单个请求可这样发：
 
 ```bash
 curl -N -s http://127.0.0.1:8000/chat/stream \
   -H 'Content-Type: application/json' \
-  -d '{"message":"订单 1001 到哪了"}'
+  -d '{"message":"订单 1001 的物流到哪了？","session_id":"ch05-real-order"}'
 ```
 
-流里依次出现 `session`、`tool_start`（name 为 `query_order`）、`tool_end`、多个 `token` 和 `done`。浏览器里的徽章最终显示「查订单 · 1001」，回答包含该订单的物流单号。
-
-**2. 语义召回运费规定**
+真实意图评估必须显式传 `--live`，并事先取得模型调用授权：
 
 ```bash
-curl -N -s http://127.0.0.1:8000/chat/stream \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"邮费是多少"}'
+uv run python -m scripts.evaluate_intents --live
 ```
 
-模型调用 `query_faq`，混合检索查找运费规定。当前规则已统一：单笔实付满 99 元免基础运费，未满收 6 元；指定偏远地区另收 12 元附加运费。客服回答应附知识引用。
-
-**3. 政策问题**
-
-```bash
-curl -N -s http://127.0.0.1:8000/chat/stream \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"退货政策是什么"}'
-```
-
-回答依据知识库中的退货政策，不再从 faq 表做 LIKE 匹配。
-
-**4. 结构化提取（第一章能力，仍可用）**
+结构化提取仍可使用：
 
 ```bash
 curl -s http://127.0.0.1:8000/aftersales/extract \
@@ -234,10 +281,11 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 
 ## 浏览器验收
 
-1. 打开 http://127.0.0.1:8000/ ，输入“订单 1001 到哪了”。先出现「正在查订单…」，随后变成「查订单 · 1001」，回答包含物流单号。查物流工具只接受这个物流单号，不能用订单号代替。
-2. 点“开新对话”，问“邮费是多少”，徽章显示本轮完整提问，回答给出运费规定。
-3. 点“开新对话”，问“退货政策是什么”，回答依据知识文档中的退货政策。
-4. 点“开新对话”，问“我要转人工，订单 1001 的退款一直没处理”，徽章会出现「查订单」和「建工单」，回答里带 `TK` 开头的工单号。
+1. 打开 http://127.0.0.1:8000/ ，输入“订单 1001 的物流到哪了？”。应依次出现「查订单 · 1001」和「查物流 · TRK…」两个工具状态，最终回答带物流进度。
+2. 点“开新对话”，问“退货政策是什么？”。答案开始前收到 `sources`，正文附可点击的 `[1]` 引用；点击可查看原文和章节。
+3. 点“开新对话”，输入“我要投诉”。回答下按顺序出现“转人工”“建工单”两个独立按钮。点“转人工”只在本地显示“已转接人工客服”和“客服小猫”问候；点“建工单”打开空表单，类别和描述都必填，取消、遮罩和 Esc 都不建单；只有提交表单才请求建单接口。
+4. 点“开新对话”，输入“你好”。只出现固定客服话术，没有工具徽章和动作按钮。
+5. 弱证据问题应显示固定兜底，不带引用。当前动作按钮截图见 [`.scratch/ch05-actions/acceptance`](.scratch/ch05-actions/acceptance)。
 
 ## 接口说明
 
@@ -257,13 +305,44 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `token` | 本次新增的文本 |
 | `tool_start` | `{id, name, label, args}`，工具开始执行 |
 | `tool_end` | `{id, name, ok, attempts}`，工具执行结束 |
-| `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，本轮知识引用映射 |
-| `done` | 一轮回复正常结束 |
-| `error` | 模型或数据库失败，流结束，可重试 |
+| `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，只在知识证据过闸后发送 |
+| `actions` | `{items: [{type: "transfer_human"}, {type: "create_ticket"}]}`，可只含一个；按转人工、建工单的固定顺序去重 |
+| `done` | 本轮消息审计写入成功后发送，正常结束 |
+| `error` | 模型或数据库失败，流结束；该轮检查点被清理，可重试 |
 
 `message` 为空返回 422。传不存在的 `session_id` 时，以该 ID 新建会话。
 
-知识回答的 `token` 在证据充分性检查完成后发送；前端仍逐字显示。`sources` 在答案前发送，编号只对本轮回答有效。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。点击回答中的引用编号，会在编号附近展示来源浮层，内容为回答时随响应携带的原文。再次点击该编号、点击浮层外、点击“关闭”或按 Esc 可收起；滚动对话、调整窗口或开始新对话也会收起。浮层内可滚动长原文，并通过“打开原文知识块”查看原文页面。
+知识回答的 `token` 在证据闸通过并完成 Agent 生成后发送；前端仍逐字显示。`sources` 在第一个知识 `token` 前发送，编号只对本轮回答有效。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。点击回答中的引用编号，会在编号附近展示来源浮层，内容为回答时随响应携带的原文。再次点击该编号、点击浮层外、点击“关闭”或按 Esc 可收起；滚动对话、调整窗口或开始新对话也会收起。浮层内可滚动长原文，并通过“打开原文知识块”查看原文页面。
+
+一轮正常事件的相对顺序是：`session` → 工具事件（如有）→ `sources`（知识且过闸时）→ `token` → `actions`（如有）→ `done`。`actions` 只来自最终 State，放在最后一段 token 之后；没有动作时不发这个事件。分类 JSON、工具参数和工具回合正文不会进入 `token`。
+
+### 检查点与失败清理
+
+同一会话的两轮请求会串行执行，不同会话可以并行。成功轮把用户消息、工具调用与结果、最终回答写入 MySQL；失败、取消或客户端断开时删除该会话的 SQLite 检查点，不发送 `done`。下一轮如果没有检查点，就从 MySQL 已提交的成功消息重建上下文，避免把失败轮的部分文字带进下一轮。
+
+检查点文件只适合当前单进程本机运行。停止服务后保留该文件，重启应用可继续原会话；删除该文件会丢弃尚未写入 MySQL 的运行时上下文。不要手工改检查点来续跑评估或跳过失败恢复。
+
+### 对话工具参数
+
+Agent 只能使用当前出口绑定的工具；`create_ticket` 不绑定给 Agent。
+
+| 工具 | 入参 | 返回与约束 |
+| --- | --- | --- |
+| `query_order` | `order_id` | 订单状态、商品、金额、收货城市和 `tracking_no`；未发货或已取消订单的 `tracking_no` 为空 |
+| `query_logistics` | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；传订单号会得到“查无此单”，不能用订单号代替物流单号 |
+| `query_product` | `product_id` | P1000 系列演示商品的价格和库存；MH- 系列型号规格走知识检索 |
+| `query_faq` | `keyword`、可选 `category` | 业务数据出口的常见问题工具；知识出口不绑定，由强制检索代替 |
+| `suggest_actions` | `actions`，1–2 个合法动作 | 只写动作建议；不转接、不建单、不调用工单表 |
+
+### `POST /api/actions/create-ticket`
+
+顾客在工单表单确认后调用：
+
+```json
+{"session_id":"当前会话 ID","ticket_type":"投诉","description":"订单一直未处理，希望人工跟进。"}
+```
+
+`ticket_type` 固定为退货退款、仅退款、换货、补发、维修、投诉、咨询、其他之一；`session_id` 和 `description` 不能为空白，描述最长 500 字。成功返回 HTTP 200 和 `{"ticket_no":"TK..."}`，只写一张工单，不改变会话状态，也不代表转人工。无效类别或空白字段返回 422，会话不存在返回 404。当前接口没有幂等键：前端会禁用重复提交，但网络重试仍可能创建第二张工单。
 
 ### `POST /aftersales/extract`
 
@@ -302,24 +381,41 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 
 原 `faq` 表在迁移 `0004` 中退役，常见问题改写为知识文档。表结构由 Alembic 管理；`python -m app.db.seed` 可重复执行，不会重复插入演示数据。
 
+LangGraph 检查点不在 MySQL 表里，单独存放在 `CHECKPOINT_PATH` 指向的 SQLite 文件。它只保存运行时会话状态；会话、消息和工单仍以 MySQL 为准。
+
 ## 开发与测试
 
 ```bash
 uv run pytest -q
+uv run python -m compileall -q app scripts
+node --check app/web/app.js
+git diff --check
 ```
 
-测试用假模型、临时 SQLite、临时知识目录、内存向量库和假嵌入，不需要 Docker、网络、密钥或 Milvus。覆盖文档切分、关键条款、递归切分与整句重叠、大表格表头、建库幂等与增删、向量写入中断后补齐、集合新建后回填、检索契约与低分过滤、挖掘分批与去重，以及录入页的材料预览、保存重试、单任务补齐和静态页面。
+测试用假模型、临时 SQLite、临时知识目录、内存向量库和假嵌入，不需要 Docker、网络、密钥或 Milvus。第五章覆盖七类分流、分类失败安全出口、知识强制检索与证据闸、投诉/闲聊不生成、订单到物流两步工具、Agent 步数与工具白名单、动作建议、SSE 顺序、建单端点、检查点跨重启和失败清理。旧章节的切分、建库、检索、评估、录入页和反馈测试继续保留。
+
+浏览器测试需要 Playwright；可以临时安装到 `/tmp`，不改项目依赖：
+
+```bash
+mkdir -p /tmp/mewhelp-playwright
+npm install --prefix /tmp/mewhelp-playwright playwright
+NODE_PATH=/tmp/mewhelp-playwright/node_modules \
+  node --test tests/browser/action-buttons.cjs tests/browser/citation-popover.cjs
+```
+
+动作按钮的桌面和移动端截图保存在 `.scratch/ch05-actions/acceptance/`。意图评估集在 `evaluations/intents/ch05-intents.jsonl`，离线假模型结果只用于验证指标计算；`--live` 真实评估需要单独授权。
 
 项目结构：
 
 ```text
 app/
+  agent/         # LangGraph 状态、确定性节点、ReAct Agent、运行时
   api/           # 路由与依赖
   services/      # 一轮对话编排、提取、裁剪
   repositories/  # 会话、消息、知识块、工单读写
   knowledge/     # 切分、建库、向量化、检索、挖掘
   rag_eval/      # 页面与 CLI 共用的评估引擎、快照和结果
-  tools/         # 五个 @tool 工具、注册表、执行器
+  tools/         # 五个业务工具、动作控制工具、注册表、执行器
   db/            # 模型、引擎、Alembic 配套、演示数据
   web/           # 零构建聊天页
                  # kb.html / kb.css / kb.js：本机知识库录入页
@@ -330,6 +426,8 @@ app/
   factory.py     # 应用装配
   main.py        # uvicorn 入口
 knowledge/       # 知识文档与历史对话导出
+evaluations/     # pet300 评估集与七类意图标注集
+scripts/         # 裸 ReAct 演示、意图评估、五场景验收
 migrations/      # Alembic 迁移
 compose.yaml     # MySQL 8.4 + Milvus
 tests/
@@ -344,6 +442,7 @@ dev-notes/
 .scratch/rag-eval/ # 评估页 spec、计划、任务卡
 .scratch/retrieval-query-fix/ # 原话重排修正与验收证据
 .scratch/pet300-conflicts/ # 标注、知识冲突修正与验收证据
+.scratch/ch05-acceptance/ # 五场景与意图评估的离线输出
 ```
 
 ## 六份知识文档与恢复
@@ -431,10 +530,14 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 
 ## 本章边界
 
-- 不做指代消解或多轮改写；查询理解只读取本轮原话。
+- 指代消解仍是原样透传；意图分类会读取有限近期对话帮助理解追问，但不做正式改写。
+- 主力 Agent 默认最多 6 次模型决策、每次最多 3 个工具调用；达到上限进入固定兜底，不跨轮保留未完成的工具计划。
+- 检查点使用单文件 SQLite，只支持当前单进程本机运行；多实例部署需要另换共享检查点。异常轮删除检查点，成功轮以 MySQL 审计为准。
+- 建单接口没有幂等键。前端防止同一表单重复提交，但服务端重试可能生成第二张工单。
+- `bm25` 和 `hybrid` 的证据闸只要求有检索结果；RRF 和 BM25 分数不能套用余弦或重排阈值。
+- Agent 先拿到完整模型响应再发最终 token，首字延迟高于真正逐 token 输出；这是为了避免工具回合正文和内部 JSON 泄漏。
 - 满意度不向后端上报，低置信度问题池暂不提供管理页面。
 - 知识库录入页只在本机使用，只做新增和查看；不做编辑、删除、版本管理与多租户。
-- 每轮只做一次“选工具 → 执行 → 证据判断与回答”，不进入多轮 Agent Loop。当前单轮能查到订单及其物流单号；“查订单 → 查物流”的串行依赖要等本章 Agent 接入。
 - 订单和商品工具按编号返回演示数据；物流工具按可复现的发货记录查询，不接真实业务 API。
 - 页面刷新后仍从空白对话开始；聊天记录写入数据库，本章不提供读取历史接口。
 - 服务没有认证和限流，只在本机或可信内网运行。
@@ -442,6 +545,11 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 
 ## 文档
 
+- [第五章需求规范](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/8)
+- [第五章实现计划](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/9)
+- [第五章开发记录](dev-notes/ch05.md)
+- [Workflow + ReAct 架构决策](docs/adr/0004-workflow-react-agent.md)
+- [七类意图标注集](evaluations/intents/ch05-intents.jsonl)
 - [第四章需求规范](.scratch/ch04/spec.md)
 - [第四章实现计划](.scratch/ch04/plan.md)
 - [第四章开发记录](dev-notes/ch04.md)
