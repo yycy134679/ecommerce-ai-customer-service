@@ -204,7 +204,7 @@ def test_generation_and_judgment_share_policy_without_annotations_or_extra_calls
     payload = json.loads(model.requests[0][2][-1].content)
     assert set(payload) == {'question', 'knowledge', 'business_tools'}
     assert 'points' not in payload and 'should_refuse' not in payload
-    for text in ['报价前置条件', '时限', '部分', '免责尾句']:
+    for text in ['报价前置条件', '时限', '部分', '免责尾句', '总起句', '自查项', '面单改寄']:
         assert text in GENERATION_INSTRUCTIONS
     for text in ['fact', 'recommendation', 'information_request', 'capability_boundary', '逐字摘录', '跨权益',
                  '选购结论', '产品属性', '故障排查', '产品使用因果']:
