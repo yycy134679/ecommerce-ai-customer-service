@@ -401,6 +401,8 @@ node --check app/web/app.js
 git diff --check
 ```
 
+推送 `main` 或提交 PR 时，GitHub Actions 会跑 pytest、`compileall` 和 `node --check`；`git diff --check` 仍在本地收尾时执行。
+
 测试用假模型、临时 SQLite、临时知识目录、内存向量库和假嵌入，不需要 Docker、网络、密钥或 Milvus。第五章覆盖七类分流、分类失败安全出口、知识强制检索与证据闸、投诉/闲聊不生成、订单到物流两步工具、Agent 步数与工具白名单、动作建议、SSE 顺序、建单端点、检查点跨重启和失败清理。旧章节的切分、建库、检索、评估、录入页和反馈测试继续保留。
 
 浏览器测试需要 Playwright；可以临时安装到 `/tmp`，不改项目依赖：
