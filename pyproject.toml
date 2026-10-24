@@ -4,12 +4,15 @@ version = "0.1.0"
 description = "MewHelp 电商售后智能客服"
 requires-python = ">=3.11"
 dependencies = [
+    "aiosqlite==0.22.1",
     "alembic==1.16.5",
     "cryptography==50.0.2",
     "fastapi==0.146.0",
     "httpx==0.28.1",
     "langchain-core==1.6.12",
     "langchain-openai==1.7.2",
+    "langgraph==1.2.17",
+    "langgraph-checkpoint-sqlite==3.1.2",
     "pydantic-settings==2.16.0",
     "pymilvus==2.6.17",
     "pymysql==1.1.3",

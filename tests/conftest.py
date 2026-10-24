@@ -31,9 +31,12 @@ def make_app(tmp_path):
             "database_url": (
                 f"sqlite+pysqlite:///{tmp_path}/test-{counter['value']}.sqlite"
             ),
+            "checkpoint_path": (
+                f"{tmp_path}/checkpoints-{counter['value']}.sqlite"
+            ),
         }
         values.update(overrides)
-        app = create_app(Settings(**values))
+        app = create_app(Settings(**values), chat_model=model)
         Base.metadata.create_all(app.state.database.engine)
         store = InMemoryVectorStore()
         embeddings = FakeEmbeddings()
