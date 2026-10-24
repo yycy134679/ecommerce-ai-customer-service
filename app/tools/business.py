@@ -67,7 +67,7 @@ class TrackingNoArgs(BaseModel):
 
     tracking_no: str = Field(
         min_length=8,
-        max_length=57,
+        max_length=58,
         pattern=rf"^{TRACKING_PREFIX}[A-Za-z0-9_-]{{6,55}}$",
         description="物流单号，必须使用 query_order 返回的 tracking_no；订单号不能代替物流单号",
     )

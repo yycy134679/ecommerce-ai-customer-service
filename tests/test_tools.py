@@ -87,6 +87,14 @@ def test_logistics_tool_only_accepts_tracking_number():
         query_logistics.invoke({"tracking_no": tracking_no, "order_id": "1001"})
 
 
+def test_logistics_schema_accepts_tracking_number_for_longest_order_id():
+    order = query_order.invoke({"order_id": "A" * 31 + "1"})
+    assert order["status"] == "已发货"
+    tracking_no = order["tracking_no"]
+    assert len(tracking_no) == 58
+    assert query_logistics.invoke({"tracking_no": tracking_no})["order_id"] == order["order_id"]
+
+
 def test_faq_tool_uses_vector_search_and_supports_miss(make_app):
     app = make_app(FakeChatModel(), retrieval_min_score=0.1)
     index_chunks(
