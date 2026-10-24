@@ -20,6 +20,21 @@ def test_stream_events_and_joined_reply(make_app):
     assert "测试店铺" in model.seen[0][0].content
 
 
+def test_legacy_chat_path_does_not_bind_the_agent_control_tool_yet(make_app):
+    model = FakeChatModel(turns=[{"text": "好的"}])
+    app = make_app(model)
+
+    chat(app, "测试")
+
+    assert model.bind_calls[-1]["names"] == [
+        "query_order",
+        "query_product",
+        "query_logistics",
+        "query_faq",
+        "create_ticket",
+    ]
+
+
 def test_empty_message_returns_422(make_app):
     app = make_app(FakeChatModel())
     with TestClient(app) as client:

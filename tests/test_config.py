@@ -50,3 +50,4 @@ def test_checkpoint_path_defaults_to_local_data_directory():
         database_url="sqlite+pysqlite:///:memory:",
     )
     assert settings.checkpoint_path == Path("data/langgraph-checkpoints.sqlite")
+    assert settings.agent_max_steps == 6
