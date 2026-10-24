@@ -58,7 +58,7 @@ test('编造台账：真实隔离API、逐条保存、失败重试、草稿保�
   let second = card.locator('form[data-claim-index="3"]');
   await first.waitFor();
   assert.match(await card.locator('.ledger-version').innerText(), /pet300-v2/);
-  assert.match(await card.locator('.ledger-version').innerText(), /evidence-statements-v2/);
+  assert.match(await card.locator('.ledger-version').innerText(), /evidence-statements-v3/);
   assert.match(await card.locator('.ledger-answer').innerText(), /<img src=x/);
   assert.equal(await page.evaluate(() => window.ledgerUnsafe), undefined);
   const originalReport = await (await page.request.get(base + '/api/rag-eval/runs/new/report')).json();

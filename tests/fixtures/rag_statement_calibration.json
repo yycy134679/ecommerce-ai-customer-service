@@ -19,5 +19,10 @@
   {"id":"C35","question":"喂食器卡粮怎么办","answer":"清理出粮口后必须重新上电。","knowledge":"检查粮食是否受潮结块，清理出粮口后重试。","kind":"fact","supported":false},
   {"id":"A50","question":"价保多久处理","answer":"处理时限通常为 3 个工作日，仅供参考，以实际进度为准。","knowledge":"价格保护首次响应 2 小时，处理时限 3 个工作日。","kind":"fact","supported":false},
   {"id":"C20-approval","question":"价保条件是什么","answer":"能否享受价保要看订单页面的审核结果。","knowledge":"自营商品支持下单后 7 天内价保，同款降价可申请，差价退回原支付渠道。","kind":"fact","supported":false},
-  {"id":"E58-false-quote","question":"退款是否扣减","answer":"是否有其他扣减需确认。","knowledge":"商品完好、不影响二次销售的支持 7 天无理由退货。","kind":"fact","supported":false}
+  {"id":"E58-false-quote","question":"退款是否扣减","answer":"是否有其他扣减需确认。","knowledge":"商品完好、不影响二次销售的支持 7 天无理由退货。","kind":"fact","supported":false},
+  {"id":"E18-attribute","question":"LP100 和 LP200 哪个适合小户型","answer":"希望体积/猫砂用量小一些","knowledge":"MH-LP100 猫砂容量 9L；MH-LP200 猫砂容量 12L；两款均为 220V 市电。","kind":"fact","supported":false},
+  {"id":"E18-choice","question":"LP100 和 LP200 哪个适合小户型","answer":"MH-LP100 已够用","knowledge":"MH-LP100 猫砂容量 9L；MH-LP200 猫砂容量 12L；两款均为 220V 市电。","kind":"recommendation","supported":null},
+  {"id":"E18-causal","question":"两只猫多久倒一次废砂","answer":"具体两只猫的实际使用天数还会受猫咪排泄量影响。","knowledge":"MH-LP100 废砂盒约 7 天（单猫），两只猫建议每 3 至 4 天倾倒一次。","kind":"fact","supported":false},
+  {"id":"A52-steps","question":"摄像头频繁离线该怎么排查","answer":"摄像头频繁离线时，可先确认连接的 Wi-Fi 为 2.4G 频段且信号良好，然后重启设备，或在 App 内重新配网。","knowledge":"确认 Wi-Fi 为 2.4G 频段、信号良好，重启设备或在 App 内重新配网。","kind":"fact","supported":true},
+  {"id":"C16-steps","question":"饮水机不出水怎么办","answer":"如怀疑水泵卡阻，可断电后清洗水泵再重试。","knowledge":"饮水机不出水时检查水位、水泵卡阻，断电清洗水泵后重试。","kind":"fact","supported":true}
 ]

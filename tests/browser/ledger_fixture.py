@@ -33,7 +33,7 @@ for modern, rid in ((False, "old"), (True, "new")):
         for strategy in (["hybrid_rerank"] if modern else ["dense", "bm25", "hybrid", "hybrid_rerank"]):
             result = result_record(modern, strategy, cid)
             if modern:
-                result["judgment"]["rubric_version"] = "evidence-statements-v2"
+                result["judgment"]["rubric_version"] = "evidence-statements-v3"
             if modern and cid == "T1":
                 result["generation"]["answer"] += '\n<img src=x onerror="window.ledgerUnsafe=true">\n' + "历史答案中的其他说明。\n" * 12
                 result["generation"]["sources"][0]["answer"] += "\n退货需满足完好条件，未承诺到账日期，也未规定赠品。" * 30

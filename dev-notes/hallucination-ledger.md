@@ -23,7 +23,7 @@
 - `GET /api/rag-eval/runs/{run_id}/ledger/{case_id}/{strategy}` 读取完整个案。
 - `PUT /api/rag-eval/runs/{run_id}/ledger/{case_id}/{strategy}/claims/{claim_index}` 保存 `status` 和 `note`。状态值为 `pending / confirmed / false_positive / uncertain`。
 - JSON 导出的 `claim_reviews` 仅包含混合重排的人工审阅记录，原始 `results` 仍完整保留；Markdown 下载的台账仅包含混合重排个案及人工结论。人工复核不重算原裁判指标。
-- `evidence-statements-v2` 裁判先分类表达，再把事实写入 `claims`。一般建议、补充信息请求和权限说明保存在 `statement_reviews`，不进入台账或忠实度分母。旧裁判记录不重新分类，详见 [误报修正记录](rag-judge-fix.md)。
+- 当前 `evidence-statements-v3` 裁判先分类表达，再把事实写入 `claims`。一般建议、补充信息请求和权限说明保存在 `statement_reviews`，不进入台账或忠实度分母。v3 补充了选购理由中的产品属性、故障排查操作和产品使用因果的边界；旧 v2 记录不重新分类，详见 [误报修正记录](rag-judge-fix.md)。
 
 
 ## 初版验收（2026-10-24，策略范围收窄前）
@@ -57,3 +57,5 @@ NODE_PATH=/path/to/node_modules node --test tests/browser/claim-ledger.cjs tests
 ## 24 题真实复评后的提醒（2026-10-24）
 
 新运行 `d3e3dccf31f745b484d6909d2e14b37d` 的 24 题台账为 0 个标记个案、0 条标记陈述，但人工对照发现 2 题 3 处表达分类漏查。0 标记只说明当前裁判没有判出无依据事实，不能当作人工确认“没有编造”。详细结果见 [24 题真实复评记录](rag-judge-recheck-20261024.md)。
+
+v3 已补上这三类边界并增加离线样本；v3 的真实分类效果尚未复测。

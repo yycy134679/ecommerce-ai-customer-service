@@ -90,6 +90,35 @@ def test_mixed_sentence_keeps_business_rule_even_when_prefixed_with_advice():
     assert metrics['faithfulness'] == 0
 
 
+def test_selection_reason_splits_product_attribute_from_recommendation():
+    answer = '希望体积/猫砂用量小一些：MH-LP100 已够用。'
+    items = [statement('希望体积/猫砂用量小一些', supported=False),
+             statement('MH-LP100 已够用', 'recommendation', None)]
+    saved, metrics, *_ = evaluate(answer, items)
+    assert [s['kind'] for s in saved['statement_reviews']] == ['fact', 'recommendation']
+    assert [c['text'] for c in saved['claims']] == ['希望体积/猫砂用量小一些']
+    assert metrics['faithfulness'] == 0
+
+
+def test_usage_causality_is_fact_and_can_be_flagged():
+    answer = '具体两只猫的实际使用天数还会受猫咪排泄量影响。'
+    saved, metrics, *_ = evaluate(answer, [statement(answer, supported=False)])
+    assert [s['kind'] for s in saved['statement_reviews']] == ['fact']
+    assert [c['text'] for c in saved['claims']] == [answer]
+    assert metrics['faithfulness'] == 0
+
+
+@pytest.mark.parametrize('answer', [
+    '摄像头频繁离线时，可先确认连接的 Wi-Fi 为 2.4G 频段且信号良好，然后重启设备，或在 App 内重新配网。',
+    '如怀疑水泵卡阻，可断电后清洗水泵再重试。',
+])
+def test_troubleshooting_steps_are_scored_as_supported_facts(answer):
+    saved, metrics, *_ = evaluate(answer, [statement(answer, supported=True)])
+    assert [s['kind'] for s in saved['statement_reviews']] == ['fact']
+    assert saved['claims'][0]['supported'] is True
+    assert metrics['faithfulness'] == 1
+
+
 def test_refusal_with_unsupported_fact_is_not_correct_refusal():
     answer = '我无法确认，但保证明天到账。'
     saved, metrics, *_ = evaluate(answer, [statement('我无法确认', 'capability_boundary', None),
@@ -177,7 +206,8 @@ def test_generation_and_judgment_share_policy_without_annotations_or_extra_calls
     assert 'points' not in payload and 'should_refuse' not in payload
     for text in ['报价前置条件', '时限', '部分', '免责尾句']:
         assert text in GENERATION_INSTRUCTIONS
-    for text in ['fact', 'recommendation', 'information_request', 'capability_boundary', '逐字摘录', '跨权益']:
+    for text in ['fact', 'recommendation', 'information_request', 'capability_boundary', '逐字摘录', '跨权益',
+                 '选购结论', '产品属性', '故障排查', '产品使用因果']:
         assert text in JUDGE_INSTRUCTIONS
 
 
