@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     history_max_tokens: int = Field(default=2000, gt=0)
     database_url: str = Field(min_length=1)
     checkpoint_path: Path = Path("data/langgraph-checkpoints.sqlite")
+    agent_max_steps: int = Field(default=6, ge=1)
     knowledge_dir: Path = Path("knowledge")
     rag_eval_dir: Path = Path("data/rag-eval")
     rag_eval_concurrency: int = Field(default=10, gt=0, le=32)

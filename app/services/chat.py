@@ -30,6 +30,7 @@ from ..repositories.messages import (
     list_messages,
 )
 from ..tools.executor import ToolContext, execute_calls
+from ..tools.actions import AGENT_CONTROL_TOOL_NAMES
 from ..tools.registry import ToolRegistry
 from .events import ChatEvent
 from .trimming import trimmed_history
@@ -163,7 +164,10 @@ async def stream_turn(
     messages = prompt_value.to_messages()
 
     guard = getattr(knowledge, "guard", None)
-    first_bound = model.bind_tools(registry.tools)
+    # T6 切换生产入口前，旧聊天链路继续使用原来的工具集合和工具协议。
+    first_bound = model.bind_tools(
+        [tool for tool in registry.tools if tool.name not in AGENT_CONTROL_TOOL_NAMES]
+    )
     first_text_parts: list[str] = []
     accumulated: Any = None
     async for chunk in first_bound.astream(messages):

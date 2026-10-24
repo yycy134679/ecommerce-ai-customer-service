@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from langchain_core.tools import BaseTool
 
 from ..db.database import Database
+from .actions import suggest_actions
 from .business import (
     create_ticket_tool,
     query_faq,
@@ -54,6 +55,7 @@ def build_registry(database: Database) -> ToolRegistry:
             ToolSpec(query_product, "查商品"),
             ToolSpec(query_logistics, "查物流"),
             ToolSpec(query_faq, "查常见问题", requires=frozenset({"knowledge"})),
+            ToolSpec(suggest_actions, "操作建议", retryable=False),
             ToolSpec(
                 create_ticket_tool,
                 "建工单",

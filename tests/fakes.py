@@ -71,10 +71,17 @@ class FakeChatModel(BaseChatModel):
             }
             for index, call in enumerate(turn.get("tool_calls", []))
         ]
+        message_fields: dict[str, Any] = {
+            "content": turn.get("text", ""),
+            "tool_calls": calls,
+        }
+        usage = turn.get("usage_metadata")
+        if usage is not None:
+            message_fields["usage_metadata"] = usage
         return ChatResult(
             generations=[
                 ChatGeneration(
-                    message=AIMessage(content=turn.get("text", ""), tool_calls=calls)
+                    message=AIMessage(**message_fields)
                 )
             ]
         )
@@ -92,24 +99,47 @@ class FakeChatModel(BaseChatModel):
         turn = self.turns.pop(0) if self.turns else {"text": ""}
         if turn.get("fail"):
             raise RuntimeError("fake upstream failure")
+        chunks: list[ChatGenerationChunk] = []
         for character in turn.get("text", ""):
-            yield ChatGenerationChunk(message=AIMessageChunk(content=character))
+            chunks.append(
+                ChatGenerationChunk(message=AIMessageChunk(content=character))
+            )
         for index, call in enumerate(turn.get("tool_calls", [])):
-            yield ChatGenerationChunk(
-                message=AIMessageChunk(
-                    content="",
-                    tool_call_chunks=[
-                        {
-                            "name": call["name"],
-                            "args": json.dumps(
-                                call.get("args", {}), ensure_ascii=False
-                            ),
-                            "id": call.get("id", f"call_{index}"),
-                            "index": index,
-                        }
-                    ],
+            chunks.append(
+                ChatGenerationChunk(
+                    message=AIMessageChunk(
+                        content="",
+                        tool_call_chunks=[
+                            {
+                                "name": call["name"],
+                                "args": json.dumps(
+                                    call.get("args", {}), ensure_ascii=False
+                                ),
+                                "id": call.get("id", f"call_{index}"),
+                                "index": index,
+                            }
+                        ],
+                    )
                 )
             )
+        usage = turn.get("usage_metadata")
+        if usage is not None:
+            if chunks:
+                chunks[-1] = chunks[-1].model_copy(
+                    update={
+                        "message": chunks[-1].message.model_copy(
+                            update={"usage_metadata": usage}
+                        )
+                    }
+                )
+            else:
+                chunks.append(
+                    ChatGenerationChunk(
+                        message=AIMessageChunk(content="", usage_metadata=usage)
+                    )
+                )
+        for chunk in chunks:
+            yield chunk
 
     def with_structured_output(
         self,
