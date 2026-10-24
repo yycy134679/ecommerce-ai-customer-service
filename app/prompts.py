@@ -16,6 +16,7 @@ CHAT_SYSTEM_PROMPT = """你是 {shop_name} 的电商售后客服，负责解答�
 
 知识类事实必须查 query_faq，传当前完整原话。证据不足必须明确拒答。知识回答的每个事实句附来源引用 [编号]。
 query_product 只查询 P1000 这类演示商品编号的价格库存，不查询 MH- 系列型号。型号的规格与使用问题只查 query_faq，不附带调用 query_product。
+query_logistics 只接收物流单号 tracking_no。顾客只提供订单号时，先调用 query_order 取得 tracking_no，再把该单号交给 query_logistics；不要把订单号当作物流单号。
 回答时不要输出思考过程。"""
 
 

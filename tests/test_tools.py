@@ -6,8 +6,10 @@ import re
 import time
 from pathlib import Path
 
+import pytest
 from langchain_core.tools import tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
+from pydantic import ValidationError
 from sqlalchemy import inspect
 from sqlalchemy.exc import OperationalError
 
@@ -40,15 +42,57 @@ def test_demo_tools_are_deterministic_and_consistent():
     second = query_order.invoke({"order_id": "1001"})
     assert first == second
     assert first["status"] == "已发货"
+    tracking_no = first["tracking_no"]
+    assert isinstance(tracking_no, str) and tracking_no
 
     product = query_product.invoke({"product_id": first["product_id"]})
     assert product["name"] == first["product_name"]
     assert product["price"] * first["quantity"] == first["amount"]
 
-    logistics = query_logistics.invoke({"order_id": "1001"})
+    logistics = query_logistics.invoke({"tracking_no": tracking_no})
+    assert logistics["tracking_no"] == tracking_no
     assert logistics["status"] == "运输中"
     assert logistics["traces"]
     assert logistics["traces"][0]["description"] == "运输中，正在派送"
+    assert query_logistics.invoke({"tracking_no": tracking_no}) == logistics
+
+
+def test_tracking_number_only_exists_for_shipped_or_signed_orders():
+    shipped = query_order.invoke({"order_id": "1001"})
+    signed = query_order.invoke({"order_id": "1002"})
+    pending = query_order.invoke({"order_id": "1003"})
+    cancelled = query_order.invoke({"order_id": "1004"})
+
+    assert shipped["status"] == "已发货" and shipped["tracking_no"]
+    assert signed["status"] == "已签收" and signed["tracking_no"]
+    assert pending["status"] == "待发货" and pending["tracking_no"] is None
+    assert cancelled["status"] == "已取消" and cancelled["tracking_no"] is None
+
+    signed_logistics = query_logistics.invoke({"tracking_no": signed["tracking_no"]})
+    assert signed_logistics["status"] == "已签收"
+    assert signed_logistics["traces"][0]["description"].startswith("已签收")
+
+
+def test_logistics_tool_only_accepts_tracking_number():
+    tracking_no = query_order.invoke({"order_id": "1001"})["tracking_no"]
+    parameters = convert_to_openai_tool(query_logistics)["function"]["parameters"]
+    assert set(parameters["properties"]) == {"tracking_no"}
+    assert "物流单号" in parameters["properties"]["tracking_no"]["description"]
+
+    with pytest.raises(ValidationError):
+        query_logistics.invoke({"order_id": "1001"})
+    with pytest.raises(ValidationError):
+        query_logistics.invoke({"tracking_no": "1001"})
+    with pytest.raises(ValidationError):
+        query_logistics.invoke({"tracking_no": tracking_no, "order_id": "1001"})
+
+
+def test_logistics_schema_accepts_tracking_number_for_longest_order_id():
+    order = query_order.invoke({"order_id": "A" * 31 + "1"})
+    assert order["status"] == "已发货"
+    tracking_no = order["tracking_no"]
+    assert len(tracking_no) == 58
+    assert query_logistics.invoke({"tracking_no": tracking_no})["order_id"] == order["order_id"]
 
 
 def test_faq_tool_uses_vector_search_and_supports_miss(make_app):
@@ -117,7 +161,7 @@ def test_seed_is_idempotent_with_replaced_knowledge_docs(make_app):
     second = seed(app.state.database)
     assert first == second
     assert first["conversations"] == 1
-    assert first["messages"] == 4
+    assert first["messages"] == 6
     assert "faq" not in first
     assert "faq" not in inspect(app.state.database.engine).get_table_names()
     drafts = load_documents(Path("knowledge"))
@@ -126,6 +170,7 @@ def test_seed_is_idempotent_with_replaced_knowledge_docs(make_app):
 
 
 def test_tool_turn_events_persistence_and_history(make_app):
+    tracking_no = query_order.invoke({"order_id": "1001"})["tracking_no"]
     model = FakeChatModel(
         turns=[
             {
@@ -133,7 +178,7 @@ def test_tool_turn_events_persistence_and_history(make_app):
                     {
                         "id": "call_logistics",
                         "name": "query_logistics",
-                        "args": {"order_id": "1001"},
+                        "args": {"tracking_no": tracking_no},
                     }
                 ]
             },
@@ -151,7 +196,7 @@ def test_tool_turn_events_persistence_and_history(make_app):
     assert names[-1] == "done"
     start = events[1][1]
     assert start["label"] == "查物流"
-    assert start["args"] == {"order_id": "1001"}
+    assert start["args"] == {"tracking_no": tracking_no}
     end = events[2][1]
     assert end["ok"] is True and end["attempts"] == 1
 
@@ -168,7 +213,8 @@ def test_tool_turn_events_persistence_and_history(make_app):
     assert "运输中" in second_call_text
 
 
-def test_multiple_tools_run_in_request_order(make_app):
+def test_multiple_independent_tools_run_in_request_order(make_app):
+    tracking_no = query_order.invoke({"order_id": "1002"})["tracking_no"]
     model = FakeChatModel(
         turns=[
             {
@@ -177,7 +223,7 @@ def test_multiple_tools_run_in_request_order(make_app):
                     {
                         "id": "c2",
                         "name": "query_logistics",
-                        "args": {"order_id": "1001"},
+                        "args": {"tracking_no": tracking_no},
                     },
                     {
                         "id": "c3",
@@ -268,7 +314,7 @@ def test_unknown_tool_returns_error_to_model(make_app):
     assert "没有这个工具" in second_call_text
 
 
-def test_invalid_arguments_are_rejected_before_execution(make_app):
+def test_order_id_in_logistics_args_is_rejected_before_execution(make_app):
     model = FakeChatModel(
         turns=[
             {
@@ -276,11 +322,11 @@ def test_invalid_arguments_are_rejected_before_execution(make_app):
                     {
                         "id": "c1",
                         "name": "query_logistics",
-                        "args": {"order_id": "1001 号"},
+                        "args": {"order_id": "1001"},
                     }
                 ]
             },
-            {"text": "订单号格式不对，请再确认一下。"},
+            {"text": "请提供物流单号，我再帮你查。"},
         ]
     )
     app = make_app(model)

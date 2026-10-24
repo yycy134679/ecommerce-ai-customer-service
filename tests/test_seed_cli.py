@@ -21,6 +21,6 @@ def test_seed_cli_only_requires_database_url(tmp_path, monkeypatch, capsys):
 
     output = capsys.readouterr().out
     assert "会话 1 个" in output
-    assert "消息 4 条" in output
+    assert "消息 6 条" in output
     counts = seed_module.seed(Database(database_url))
-    assert counts == {"conversations": 1, "messages": 4, "tickets": 1}
+    assert counts == {"conversations": 1, "messages": 6, "tickets": 1}

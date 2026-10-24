@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import random
 from datetime import datetime, timedelta
 from typing import Annotated
 
 from langchain_core.tools import InjectedToolArg, tool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
@@ -38,6 +40,8 @@ STATUS_BY_DIGIT = [
 
 CITIES = ["杭州", "上海", "南京", "苏州", "宁波", "合肥", "武汉", "成都"]
 CARRIERS = ["顺丰速运", "中通快递", "圆通速递", "京东物流"]
+TRACKING_PREFIX = "TRK"
+TRACKING_PAYLOAD_PREFIX = "shipment:"
 
 
 class OrderIdArgs(BaseModel):
@@ -55,6 +59,17 @@ class ProductIdArgs(BaseModel):
         max_length=32,
         pattern=r"^[A-Za-z0-9]+$",
         description="商品编号，例如 P1001",
+    )
+
+
+class TrackingNoArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tracking_no: str = Field(
+        min_length=8,
+        max_length=58,
+        pattern=rf"^{TRACKING_PREFIX}[A-Za-z0-9_-]{{6,55}}$",
+        description="物流单号，必须使用 query_order 返回的 tracking_no；订单号不能代替物流单号",
     )
 
 
@@ -98,8 +113,8 @@ def _product_for_id(product_id: str) -> dict[str, object]:
     }
 
 
-def _order_for_id(order_id: str) -> dict[str, object]:
-    """演示用订单数据：按订单号生成，同一号码每次一致。"""
+def _base_order_for_id(order_id: str) -> dict[str, object]:
+    """演示用订单数据：按订单号生成，不包含物流单号。"""
 
     rng = _stable_random(order_id)
     last = order_id[-1]
@@ -129,23 +144,34 @@ def _order_for_id(order_id: str) -> dict[str, object]:
     }
 
 
-def _logistics_for_id(order_id: str) -> dict[str, object]:
-    order = _order_for_id(order_id)
-    status = order["status"]
-    if status not in {"已发货", "已签收"}:
-        return {
-            "order_id": order_id,
-            "carrier": None,
-            "tracking_no": None,
-            "status": "尚未发货",
-            "current_location": None,
-            "estimated_delivery": None,
-            "traces": [],
-        }
+def _tracking_no_for_order(order: dict[str, object]) -> str | None:
+    if order["status"] not in {"已发货", "已签收"}:
+        return None
+    # 单号做可逆编码而不是直接拼接订单号，避免 Agent 凭订单号猜出单号而绕过 query_order。
+    payload = f"{TRACKING_PAYLOAD_PREFIX}{order['order_id']}".encode("utf-8")
+    token = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+    return f"{TRACKING_PREFIX}{token}"
+
+
+def _order_for_id(order_id: str) -> dict[str, object]:
+    """返回订单及其物流单号；只有已发货和已签收订单有物流单号。"""
+
+    order = _base_order_for_id(order_id)
+    shipment = _shipment_for_order(order)
+    order["tracking_no"] = shipment["tracking_no"] if shipment else None
+    return order
+
+
+def _shipment_for_order(order: dict[str, object]) -> dict[str, object] | None:
+    """按订单生成可复现的发货记录；订单查询和物流详情共用这一份数据。"""
+
+    order_id = str(order["order_id"])
+    tracking_no = _tracking_no_for_order(order)
+    if tracking_no is None:
+        return None
 
     rng = _stable_random("logistics:" + order_id)
     carrier = rng.choice(CARRIERS)
-    tracking_no = carrier[:2] + f"{rng.randrange(10**11, 10**12)}"
     city = order["shipping_city"]
     base = datetime(2026, 10, 17, 18, 0) + timedelta(hours=rng.randint(0, 12))
     traces = [
@@ -165,7 +191,7 @@ def _logistics_for_id(order_id: str) -> dict[str, object]:
             "description": "运输中，正在派送",
         },
     ]
-    if status == "已签收":
+    if order["status"] == "已签收":
         traces.append(
             {
                 "time": (base + timedelta(hours=3)).strftime("%m-%d %H:%M"),
@@ -178,18 +204,49 @@ def _logistics_for_id(order_id: str) -> dict[str, object]:
         "order_id": order_id,
         "carrier": carrier,
         "tracking_no": tracking_no,
-        "status": "已签收" if status == "已签收" else "运输中",
+        "status": "已签收" if order["status"] == "已签收" else "运输中",
         "current_location": latest_location,
         "estimated_delivery": (
-            "已签收" if status == "已签收" else (base + timedelta(days=1)).strftime("%Y-%m-%d")
+            "已签收"
+            if order["status"] == "已签收"
+            else (base + timedelta(days=1)).strftime("%Y-%m-%d")
         ),
         "traces": list(reversed(traces)),
     }
 
 
+def _shipment_for_order_id(order_id: str) -> dict[str, object] | None:
+    return _shipment_for_order(_base_order_for_id(order_id))
+
+
+def _logistics_for_tracking_no(tracking_no: str) -> dict[str, object]:
+    try:
+        token = tracking_no.removeprefix(TRACKING_PREFIX)
+        padded = token + "=" * (-len(token) % 4)
+        payload = base64.urlsafe_b64decode(padded).decode("utf-8")
+        if not payload.startswith(TRACKING_PAYLOAD_PREFIX):
+            raise ValueError("物流单号前缀不匹配")
+        order_id = payload.removeprefix(TRACKING_PAYLOAD_PREFIX)
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        shipment = None
+    else:
+        shipment = _shipment_for_order_id(order_id)
+    if shipment is None or shipment["tracking_no"] != tracking_no:
+        return {
+            "order_id": None,
+            "carrier": None,
+            "tracking_no": tracking_no,
+            "status": "查无此单",
+            "current_location": None,
+            "estimated_delivery": None,
+            "traces": [],
+        }
+    return shipment
+
+
 @tool("query_order", args_schema=OrderIdArgs)
 def query_order(order_id: str) -> dict[str, object]:
-    """查询订单状态、金额、下单时间、商品和收货城市。真实场景应调用电商系统订单 API。"""
+    """查询订单状态、金额、商品、收货城市和物流单号。已发货或已签收订单的 tracking_no 可用于 query_logistics。"""
 
     return _order_for_id(order_id)
 
@@ -201,11 +258,11 @@ def query_product(product_id: str) -> dict[str, object]:
     return _product_for_id(product_id)
 
 
-@tool("query_logistics", args_schema=OrderIdArgs)
-def query_logistics(order_id: str) -> dict[str, object]:
-    """查询订单的物流状态、承运商、当前位置、预计送达时间和物流轨迹。真实场景应调用物流系统 API。"""
+@tool("query_logistics", args_schema=TrackingNoArgs)
+def query_logistics(tracking_no: str) -> dict[str, object]:
+    """按物流单号查询承运商、物流状态、当前位置、预计送达时间和轨迹；物流单号来自 query_order，不能传订单号。"""
 
-    return _logistics_for_id(order_id)
+    return _logistics_for_tracking_no(tracking_no)
 
 
 @tool("query_faq", args_schema=FaqArgs)
