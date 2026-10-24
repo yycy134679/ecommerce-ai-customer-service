@@ -23,9 +23,10 @@
 - **读取 issue**：`gh issue view <number> --json number,title,body,labels,comments`。
 - **列出 issue**：`gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` 并配合适当的 `--label` 和 `--state` 过滤。
 - **将 issue 设为父 issue 的子 issue**：`gh issue create --parent <parent> ...`，或之后运行 `gh issue edit <parent> --add-sub-issue <child>`（`gh` 2.94+）。旧版 `gh`：`gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>`（数据库 ID，如下文 **阻塞** 所述）。若不支持 sub-issues，则在子 issue 正文顶部写 `Part of #<parent>`。
-- **评论 issue**：`gh issue comment <number> --body "..."`
+- **评论 issue**：短评论可用 `gh issue comment <number> --body "..."`。正文有多行、反引号或引号时，先写到临时文件，再运行 `gh issue comment <number> --body-file <file>`；不要把带反引号的正文直接塞进双引号参数，shell 会先执行反引号里的内容。
+- **编辑已有评论**：`gh issue view <number> --json comments` 返回的是 GraphQL id，不能直接用于 REST。先用 `gh api repos/<owner>/<repo>/issues/comments --jq '.[-1].id'` 取数字 id，再用 `gh api --method PATCH repos/<owner>/<repo>/issues/comments/<id> --input <json-file>` 更新。
 - **应用 / 移除标签**：`gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **关闭**：`gh issue close <number> --comment "..."`
+- **关闭**：`gh issue close <number> --comment "..."`。多行说明按评论规则先写文件，再运行 `gh issue close <number> --comment "$(cat <file>)"`。
 
 从 `git remote -v` 推断仓库——在克隆内运行时 `gh` 会自动这么做。
 
