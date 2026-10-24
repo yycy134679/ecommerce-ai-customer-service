@@ -184,3 +184,32 @@ def test_query_rewrite_async_keeps_sync_contract():
     expected = understanding.rewrite("退不退")
     assert asyncio.run(understanding.arewrite("退不退")) == expected == ("退货", "退不退\n退货\n退换政策")
     assert recorded[0] == recorded[1]
+
+
+def test_query_plan_carries_scope_judgment_without_changing_rewrite():
+    recorded = []
+
+    class Model:
+        def with_structured_output(self, schema, method):
+            assert schema is QueryPlan
+            return self
+
+        def invoke(self, messages):
+            recorded.append(messages)
+            return QueryPlan(
+                normalized="火星殖民地的退款政策是什么？",
+                out_of_scope=True,
+                scope_reason="火星殖民地不属于本店售后范围",
+            )
+
+    understanding = QueryUnderstanding(Model())
+    normalized, expanded, plan = understanding.rewrite_with_plan(
+        "火星殖民地的退款政策是什么？"
+    )
+
+    assert plan.out_of_scope is True
+    assert plan.scope_reason == "火星殖民地不属于本店售后范围"
+    assert (normalized, expanded) == understanding.rewrite(
+        "火星殖民地的退款政策是什么？"
+    ) == ("火星殖民地的退款政策是什么？", "火星殖民地的退款政策是什么？\n火星殖民地的退款政策是什么？")
+    assert "out_of_scope" in recorded[0][0].content

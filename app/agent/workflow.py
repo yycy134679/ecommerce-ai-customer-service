@@ -109,6 +109,11 @@ EVIDENCE_FALLBACK = (
     "当前没有足够可靠的依据回答这个问题，我无法确认。"
     "你可以补充商品型号或具体情况，我会按补充信息继续查询。"
 )
+SCOPE_FALLBACK = (
+    "这个问题不在本店售后范围内，我无法回答。"
+    "你可以问订单、物流、退款、发票或商品相关的问题。"
+)
+OUT_OF_SCOPE_CRITERION = "问题主体和场景属于本店电商售后范围"
 
 GATE_CRITERIA = {
     "dense": "dense：至少一个候选的相似度达到下限",
@@ -210,6 +215,18 @@ def evaluate_evidence_gate(
             "knowledge_gate_error",
             (),
             criterion,
+        )
+    if diagnostics.get("out_of_scope") is True:
+        scope_reason = str(diagnostics.get("scope_reason") or "").strip()
+        reason = "问题超出本店售后范围"
+        if scope_reason:
+            reason = f"{reason}：{scope_reason}"
+        return EvidenceGateDecision(
+            False,
+            reason,
+            "knowledge_out_of_scope",
+            (),
+            OUT_OF_SCOPE_CRITERION,
         )
     if not items:
         return EvidenceGateDecision(
@@ -550,6 +567,8 @@ class WorkflowNodes:
             "candidate_scores": candidate_scores,
             "batch_min_score": diagnostics.get("batch_min_score"),
             "batch_eligible": diagnostics.get("batch_eligible"),
+            "out_of_scope": diagnostics.get("out_of_scope"),
+            "scope_reason": diagnostics.get("scope_reason"),
             "candidate_count": len(candidates),
             "error": error,
         }
@@ -603,6 +622,8 @@ class WorkflowNodes:
             "candidate_scores": retrieval.get("candidate_scores", []),
             "batch_min_score": retrieval.get("batch_min_score"),
             "batch_eligible": retrieval.get("batch_eligible"),
+            "out_of_scope": diagnostics.get("out_of_scope"),
+            "scope_reason": diagnostics.get("scope_reason"),
             "eligible_count": len(sources),
         }
         trace = _merge_trace(state, evidence_gate=gate_trace)
@@ -696,9 +717,14 @@ class WorkflowNodes:
                 for call in (message.tool_calls or [])
             )
         ]
+        text = (
+            SCOPE_FALLBACK
+            if stop_reason == "knowledge_out_of_scope"
+            else EVIDENCE_FALLBACK
+        )
         return self._fixed_response(
             state,
-            EVIDENCE_FALLBACK,
+            text,
             stop_reason,
             [],
             clear_evidence=True,

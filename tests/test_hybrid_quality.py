@@ -213,6 +213,10 @@ def test_reranking_uses_original_even_when_rewrite_adds_return_intent(make_app):
     class Understanding:
         def rewrite(self, question):
             return "退货邮费由谁承担", question + "\n退货邮费由谁承担\n运费"
+
+        def rewrite_with_plan(self, question):
+            normalized, expanded = self.rewrite(question)
+            return normalized, expanded, None
     class IntentReranker:
         def rank(self, query, documents):
             assert documents[0].startswith("运费怎么算\n")

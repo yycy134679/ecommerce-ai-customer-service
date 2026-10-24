@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.knowledge.errors import KnowledgeUnavailable
 from app.knowledge.retrieval import KnowledgeBase
+from app.knowledge.understanding import QueryPlan
 from app.routes import get_knowledge_dep
 from tests.fakes import FakeChatModel
 from tests.helpers import index_chunks
@@ -147,3 +148,41 @@ def test_empty_search_has_query_diagnostics_without_reranking(make_app, strategy
     second = kb.search_with_diagnostics("退货邮费")
     assert second["diagnostics"]["original_query"] == "退货邮费"
     assert report["diagnostics"]["original_query"] == "邮费是多少"
+
+
+def test_search_diagnostics_carry_scope_judgment(make_app):
+    app = make_app(FakeChatModel())
+    ids = index_chunks(
+        app,
+        [dict(category="退款", questions="退款多久到账？", answer="1 到 3 个工作日。")],
+    )
+
+    class Store:
+        def retrieve(self, *args, **kwargs):
+            return [(ids[0], 0.03)]
+
+    class Reranker:
+        def rank(self, query, documents):
+            return [(0, 0.9)]
+
+    class Understanding:
+        def rewrite_with_plan(self, question):
+            return question, question, QueryPlan(
+                normalized=question,
+                out_of_scope=True,
+                scope_reason="火星殖民地不属于本店售后范围",
+            )
+
+    kb = KnowledgeBase(
+        app.state.database,
+        Store(),
+        app.state.embeddings,
+        strategy="hybrid_rerank",
+        understanding=Understanding(),
+        reranker=Reranker(),
+    )
+
+    report = kb.search_with_diagnostics("火星殖民地的退款政策是什么？")
+
+    assert report["diagnostics"]["out_of_scope"] is True
+    assert "火星殖民地" in report["diagnostics"]["scope_reason"]

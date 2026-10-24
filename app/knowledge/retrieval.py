@@ -66,7 +66,10 @@ class KnowledgeBase:
         if strategy not in {"dense", "bm25", "hybrid", "hybrid_rerank"}:
             raise ValueError("未知检索策略")
         try:
-            normalized, expanded = self.understanding.rewrite(keyword) if self.understanding else (keyword, keyword)
+            if self.understanding:
+                normalized, expanded, plan = self.understanding.rewrite_with_plan(keyword)
+            else:
+                normalized, expanded, plan = keyword, keyword, None
             vector = [] if strategy == "bm25" else self._embeddings.embed_query(normalized)
             if strategy == "dense" and category is None and self.strategy == "dense":
                 hits = self._store.search(vector, self._top_k)
@@ -82,6 +85,8 @@ class KnowledgeBase:
             "normalized_query": normalized,
             "expanded_query": expanded,
             "rerank_query": keyword if strategy == "hybrid_rerank" else None,
+            "out_of_scope": bool(getattr(plan, "out_of_scope", False)),
+            "scope_reason": getattr(plan, "scope_reason", "") or None,
             "best_score": None,
             "batch_min_score": self.rerank_min_score if strategy == "hybrid_rerank" else None,
             "batch_eligible": None,

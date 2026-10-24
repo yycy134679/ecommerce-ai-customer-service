@@ -261,8 +261,16 @@ def _check_weak_evidence(outcome: ScenarioOutcome) -> list[str]:
         failures.append("弱证据兜底不应声称可以选择动作")
     if not outcome.low_confidence:
         failures.append("低置信度问题池没有本轮记录")
-    if outcome.stop_reason != "knowledge_low_score":
+    if outcome.stop_reason not in {
+        "knowledge_low_score",
+        "knowledge_out_of_scope",
+    }:
         failures.append(f"stop_reason={outcome.stop_reason!r}")
+    if outcome.stop_reason == "knowledge_out_of_scope":
+        if "不在本店售后范围" not in outcome.final_answer:
+            failures.append("超范围兜底没有说明范围")
+        if "商品型号" in outcome.final_answer:
+            failures.append("超范围兜底不应该要求补充商品型号")
     return failures
 
 
@@ -299,7 +307,7 @@ SPECS: tuple[_ScenarioSpec, ...] = (
         key="weak_evidence",
         title="弱证据：闸门短路、无引用、写问题池",
         session_id="ch05-offline-weak-evidence",
-        message="火星殖民地居民能退款吗？",
+        message="火星殖民地的退款政策是什么？",
         check=_check_weak_evidence,
     ),
 )

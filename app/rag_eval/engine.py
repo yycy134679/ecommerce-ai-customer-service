@@ -23,6 +23,9 @@ class FixedUnderstanding:
     def rewrite(self, question: str):
         return self.plan["normalized"], self.plan["expanded"]
 
+    def rewrite_with_plan(self, question: str):
+        return self.plan["normalized"], self.plan["expanded"], None
+
 
 class FixedEmbeddings:
     def __init__(self, vector):

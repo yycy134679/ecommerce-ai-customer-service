@@ -108,7 +108,10 @@ def candidate(item_id=11, *, eligible=True, score=0.9):
     }
 
 
-def hybrid_report(items=None, *, batch_eligible=True, best_score=0.9):
+def hybrid_report(
+    items=None, *, batch_eligible=True, best_score=0.9,
+    out_of_scope=False, scope_reason=None,
+):
     items = [candidate()] if items is None else items
     return {
         "results": items,
@@ -121,6 +124,8 @@ def hybrid_report(items=None, *, batch_eligible=True, best_score=0.9):
             "batch_min_score": 0.05,
             "batch_eligible": batch_eligible,
             "candidate_min_score": 0.02,
+            "out_of_scope": out_of_scope,
+            "scope_reason": scope_reason,
         },
     }
 
@@ -366,6 +371,24 @@ def test_score_gate_uses_each_strategy_own_contract(
         assert "有检索结果即可" in decision.criterion
 
 
+def test_out_of_scope_question_fails_before_score_gate():
+    decision = evaluate_evidence_gate(
+        "hybrid_rerank",
+        [candidate(eligible=True)],
+        {
+            "batch_eligible": True,
+            "best_score": 0.9,
+            "out_of_scope": True,
+            "scope_reason": "火星殖民地不属于本店售后范围",
+        },
+    )
+
+    assert decision.passed is False
+    assert decision.stop_reason == "knowledge_out_of_scope"
+    assert "火星殖民地" in decision.reason
+    assert decision.criterion == "问题主体和场景属于本店电商售后范围"
+
+
 @pytest.mark.parametrize(
     "report,error,best_score,reason_fragment",
     [
@@ -375,6 +398,15 @@ def test_score_gate_uses_each_strategy_own_contract(
             None,
             0.01,
             "证据闸",
+        ),
+        (
+            hybrid_report(
+                out_of_scope=True,
+                scope_reason="火星殖民地不属于本店售后范围",
+            ),
+            None,
+            0.9,
+            "超出本店售后范围",
         ),
         (None, KnowledgeUnavailable("重排服务暂时不可用"), None, "检索失败"),
     ],
@@ -468,6 +500,21 @@ def test_fallback_uses_fixed_text_without_weak_citations(make_app):
     assert update["evidence_context"] == ""
     assert update["stop_reason"] == "knowledge_low_score"
     assert model.messages == []
+
+
+def test_out_of_scope_fallback_does_not_ask_for_product_model(make_app):
+    _, nodes = workflow_nodes(make_app, FakeChatModel())
+    state = turn_state(
+        "火星殖民地的退款政策是什么？",
+        stop_reason="knowledge_out_of_scope",
+    )
+
+    update = nodes.fallback_reply(state)
+
+    assert "不在本店售后范围" in update["final_answer"]
+    assert "商品型号" not in update["final_answer"]
+    assert "[" not in update["final_answer"]
+    assert update["stop_reason"] == "knowledge_out_of_scope"
 
 
 def test_trace_and_structured_log_show_forced_rag_gate_and_session(make_app):
