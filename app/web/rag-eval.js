@@ -197,12 +197,13 @@
     $('md-export').href = `/api/rag-eval/runs/${run.id}/export?format=markdown`;
     $('start').textContent = $('bucket').value ? '运行本桶' : '运行全部';
     renderStats(); renderConclusions(); renderRetrieval(); renderQuality();
+    document.dispatchEvent(new CustomEvent('rag-eval:updated', {detail: {runId: run.id}}));
   }
 
   async function loadHistory(selectId = currentRunId()) {
     const data = await api('/runs'); runs = data.runs;
     const menu = $('history'); menu.replaceChildren();
-    if (!runs.length) menu.append(el('option', '尚无运行'));
+    if (!runs.length) { const option = el('option', '尚无运行'); option.value = ''; menu.append(option); }
     for (const run of runs) {
       const option = el('option', `${localTime(run.created_at)} · ${run.total / 4}题 · ${run.mode === 'end_to_end' ? '端到端' : '检索 / 历史'} · ${states[run.status] || run.status}`);
       option.value = run.id; menu.append(option);

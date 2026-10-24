@@ -40,6 +40,7 @@ test('生成评估页：历史空状态、单策略图、确认、停止续跑�
       res.setHeader('Content-Type', 'application/json');
       let value = {};
       if (url.endsWith('/dataset')) value = {version: 'pet300-v2', cases: bucketKeys.map((bucket, i) => ({id: `T${i}`, bucket, issues: []})), config: {llm_model: model, rag_eval_concurrency: 10}, issue_count: 0, resolved_count: 33};
+      else if (url.endsWith('/ledger')) value = {items: [], total: 0, scope_total: 0, pages: 0, counts: {all: 0, pending: 0, confirmed: 0, false_positive: 0, uncertain: 0}};
       else if (url.endsWith('/runs') && req.method === 'POST') {
         let body = ''; for await (const chunk of req) body += chunk;
         posted.push(JSON.parse(body));
@@ -59,7 +60,7 @@ test('生成评估页：历史空状态、单策略图、确认、停止续跑�
       res.end(JSON.stringify(value)); return;
     }
     const file = url === '/rag-eval' ? 'rag-eval.html' : url.slice(1);
-    if (!['rag-eval.html', 'rag-eval.css', 'rag-eval.js'].includes(file)) {res.writeHead(404); res.end(); return;}
+    if (!['rag-eval.html', 'rag-eval.css', 'rag-eval.js', 'rag-ledger.js'].includes(file)) {res.writeHead(404); res.end(); return;}
     res.setHeader('Content-Type', {'html': 'text/html', 'css': 'text/css', 'js': 'text/javascript'}[file.split('.').pop()]);
     res.end(await fs.readFile(path.resolve(__dirname, '../../app/web', file)));
   });

@@ -24,6 +24,10 @@ class RunStorage:
                     run_id TEXT NOT NULL, case_id TEXT NOT NULL, disposition TEXT NOT NULL,
                     note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,
                     PRIMARY KEY(run_id, case_id));
+                CREATE TABLE IF NOT EXISTS claim_reviews (
+                    run_id TEXT NOT NULL, case_id TEXT NOT NULL, strategy TEXT NOT NULL, claim_index INTEGER NOT NULL,
+                    status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,
+                    PRIMARY KEY(run_id, case_id, strategy, claim_index));
                 CREATE TABLE IF NOT EXISTS retrievals (
                     run_id TEXT NOT NULL, case_id TEXT NOT NULL, strategy TEXT NOT NULL, payload TEXT NOT NULL,
                     PRIMARY KEY(run_id, case_id, strategy));
@@ -54,6 +58,25 @@ class RunStorage:
         with self.connect() as db:
             rows = db.execute("SELECT payload FROM results WHERE run_id=? ORDER BY rowid", (run_id,)).fetchall()
         return [json.loads(r[0]) for r in rows]
+
+    def get_result(self, run_id: str, case_id: str, strategy: str) -> dict | None:
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM results WHERE run_id=? AND case_id=? AND strategy=?",
+                             (run_id, case_id, strategy)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def claim_reviews(self, run_id: str) -> list[dict]:
+        with self.connect() as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT * FROM claim_reviews WHERE run_id=? ORDER BY case_id, strategy, claim_index",
+                              (run_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_claim_review(self, run_id, case_id, strategy, claim_index, status, note):
+        from datetime import datetime, timezone
+        with self.connect() as db:
+            db.execute("INSERT OR REPLACE INTO claim_reviews VALUES (?,?,?,?,?,?,?)",
+                       (run_id, case_id, strategy, claim_index, status, note, datetime.now(timezone.utc).isoformat()))
 
     def save_result(self, run_id: str, result: dict):
         with self.connect() as db:

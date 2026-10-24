@@ -86,8 +86,13 @@ class RecordingModel:
                 outer.requests.append((schema, method, json.loads(messages[-1].content)))
                 if schema is EvidenceAnswer:
                     return EvidenceAnswer(sufficient=True, answer="支持七天退货。[1]", reason="有证据")
-                return judgment(supported=() if not outer.requests[-1][2]["knowledge"] else (True,),
-                                refused=not outer.requests[-1][2]["knowledge"])
+                payload = outer.requests[-1][2]
+                has_sources = bool(payload["knowledge"])
+                return judging.JudgeResponse(
+                    points=[dict(point_id=p["point_id"], covered=has_sources, reason="逐项检查") for p in payload["points"]],
+                    statements=[dict(text=payload["answer"], kind="fact" if has_sources else "capability_boundary",
+                                     supported=True if has_sources else None, citations=[1] if has_sources else [], reason="分类检查")],
+                    refused=not has_sources, refusal_reason="按最终答案判断")
         return Bound()
 
 

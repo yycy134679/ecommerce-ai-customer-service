@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MewHelp · RAG 四策略评估报告</title>
-<link rel="stylesheet" href="/rag-eval.css?v=10"><script defer src="/rag-eval.js?v=10"></script>
+<link rel="stylesheet" href="/rag-eval.css?v=12"><script defer src="/rag-eval.js?v=12"></script><script defer src="/rag-ledger.js?v=3"></script>
 </head>
 <body>
 <header class="topbar">
@@ -68,6 +68,21 @@
     <div class="panel-head"><h2 id="pipeline-title">上线管线表现</h2></div>
     <div class="quality-summary" id="pipeline-summary" aria-live="polite"></div>
     <p class="panel-note">忠实度看答案中的事实有多少得到本轮证据支持，拒答和无事实答案不计入。库外拒答按每题“应拒答”标注判断，通过要求明确拒答且不夹带无依据的事实。</p>
+  </section>
+
+  <section class="panel" id="claim-ledger" aria-labelledby="ledger-title">
+    <div class="panel-head"><h2 id="ledger-title">编造个案台账</h2><span class="panel-stat" id="ledger-total"></span></div>
+    <p class="panel-note">只收录“混合 + 重排”的端到端结果。裁判标记的陈述是待核对的候选，人工确认后才计入“确认编造”。同题跨运行分别计数，人工结论不改原评分。</p>
+    <div class="ledger-toolbar">
+      <label class="field">历史范围<select id="ledger-scope"><option value="all">全部历史</option><option value="current">当前运行</option></select></label>
+      <label class="field">审阅状态<select id="ledger-status"><option value="pending">待审阅</option><option value="all">全部状态</option><option value="confirmed">确认编造</option><option value="false_positive">裁判误判</option><option value="uncertain">暂无法判断</option></select></label>
+      <button id="ledger-refresh" type="button">刷新列表</button>
+    </div>
+    <p class="panel-note" id="ledger-counts"></p>
+    <p class="ledger-feedback" id="ledger-notice" role="status" aria-live="polite"></p>
+    <p class="panel-note" id="ledger-drafts" hidden></p>
+    <div id="ledger"></div>
+    <div class="ledger-pagination"><button id="ledger-prev" type="button" disabled>上一页</button><span id="ledger-page">第 1 页</span><button id="ledger-next" type="button" disabled>下一页</button></div>
   </section>
 
   <details class="all-issues panel"><summary id="issues-title">标注冲突与知识依据</summary><p id="issues-note" class="panel-note"></p><div id="issues-list"></div></details>

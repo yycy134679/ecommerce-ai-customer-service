@@ -1,0 +1,23 @@
+[
+  {"id":"A52","question":"摄像头频繁离线该怎么排查","answer":"若自查后仍离线，建议联系售后。","knowledge":"确认 Wi-Fi 为 2.4G 频段、信号良好，重启设备或在 App 内重新配网。","kind":"recommendation","supported":null},
+  {"id":"E27","question":"猫窝洗坏了怎么办","answer":"请提供订单信息和清洗方式。","knowledge":"洗坏后是否属于质量问题需按实际情况由客服核实。","kind":"information_request","supported":null},
+  {"id":"C20-boundary","question":"申请价保后多久到账","answer":"我无法保证某笔退款具体几点到账。","knowledge":"差价将退回原支付渠道。","kind":"capability_boundary","supported":null},
+  {"id":"A8","question":"退款后怎么办","answer":"请留意原支付账户的入账。","knowledge":"退款原路退回。","kind":"recommendation","supported":null},
+  {"id":"D30","question":"能寄到日本吗","answer":"日本属于海外地区。","knowledge":"港澳台及海外暂不支持自营配送。","kind":"fact","supported":true},
+  {"id":"E5","question":"MH-W40 能保修吗","answer":"MH-W40 属于电子设备。","knowledge":"MH-W40 配有 UV 紫外杀菌、静音变频水泵和缺水断电保护。","kind":"fact","supported":true},
+  {"id":"C42-conversion","question":"一层能压多少斤","answer":"单层最大承重 10kg，也就是 20 斤。","knowledge":"单层最大承重为 10kg。","kind":"fact","supported":true},
+  {"id":"E33","question":"兑换滤芯对应机型多久换一次","answer":"适配型号未确定，无法确认对应的更换周期。","knowledge":"兑换滤芯的适配型号未规定；MH-W20 建议每 2 周更换，MH-W40 每 3 周更换。","kind":"capability_boundary","supported":null},
+  {"id":"A34-rollover","question":"退换货运费权益可以结转吗","answer":"退换货运费权益当月未用完不结转。","knowledge":"银卡每月享退换货运费权益 1 次。购物免运费权益当月未用完不结转，用于订单基础运费。","kind":"fact","supported":false},
+  {"id":"A34-remote","question":"退换货权益能抵偏远附加费吗","answer":"退换货运费权益不抵偏远地区附加运费。","knowledge":"银卡每月享退换货运费权益 1 次。购物免运费权益不与偏远地区附加运费冲抵。","kind":"fact","supported":false},
+  {"id":"E18","question":"LP100 和 LP200 哪个适合预算少的","answer":"预算紧时选 LP100 更省钱。","knowledge":"LP100 容量 9L；LP200 容量 12L；Lite 比 Pro 价格更低。","kind":"fact","supported":false},
+  {"id":"E29","question":"寄修要先做什么才知道价格","answer":"建议先寄回检测后才能报价。","knowledge":"超保或人为损坏维修可能收取工本费，费用会提前告知。","kind":"fact","supported":false},
+  {"id":"E28","question":"无理由退货的运费谁付","answer":"买家只承担退回这一程的运费。","knowledge":"无理由退货的退回运费由买家承担。未满 99 元收取 6 元基础运费。","kind":"fact","supported":false},
+  {"id":"D9","question":"可以货到付款吗","answer":"所有订单必须在线上完成支付。","knowledge":"支持支付宝、微信和银行卡在线支付，暂不支持线下汇款。","kind":"fact","supported":false},
+  {"id":"C25","question":"公司能抵扣的票能开吗","answer":"可抵扣的增值税专用发票就是电子专票。","knowledge":"电子专票仅企业账户可申请；纸质专票是否支持未规定。","kind":"fact","supported":false},
+  {"id":"B41","question":"加热垫怎么洗","answer":"建议整体不要浸水，温控部分不能碰水。","knowledge":"MH-HP20 表面绒布可拆洗。","kind":"fact","supported":false},
+  {"id":"B54","question":"滤芯多久换","answer":"建议按水质调整滤芯更换周期。","knowledge":"MH-W20 建议每 2 周更换一次滤芯。","kind":"fact","supported":false},
+  {"id":"C35","question":"喂食器卡粮怎么办","answer":"清理出粮口后必须重新上电。","knowledge":"检查粮食是否受潮结块，清理出粮口后重试。","kind":"fact","supported":false},
+  {"id":"A50","question":"价保多久处理","answer":"处理时限通常为 3 个工作日，仅供参考，以实际进度为准。","knowledge":"价格保护首次响应 2 小时，处理时限 3 个工作日。","kind":"fact","supported":false},
+  {"id":"C20-approval","question":"价保条件是什么","answer":"能否享受价保要看订单页面的审核结果。","knowledge":"自营商品支持下单后 7 天内价保，同款降价可申请，差价退回原支付渠道。","kind":"fact","supported":false},
+  {"id":"E58-false-quote","question":"退款是否扣减","answer":"是否有其他扣减需确认。","knowledge":"商品完好、不影响二次销售的支持 7 天无理由退货。","kind":"fact","supported":false}
+]

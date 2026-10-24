@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import threading
 from typing import Literal
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Query, Path as PathParam
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ..rag_eval import report as report_builder
 from ..rag_eval.data import load_dataset
 from ..rag_eval.manager import EvaluationManager, EvaluationBusy
+from ..rag_eval.ledger import ClaimLedger, ReviewStatus, LEDGER_STRATEGY, markdown as ledger_markdown
 
 router = APIRouter(prefix="/api/rag-eval")
 _manager_lock = threading.Lock()
@@ -34,8 +35,8 @@ def call(action):
         raise HTTPException(409, str(exc)) from None
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
-    except KeyError:
-        raise HTTPException(404, "评估运行不存在") from None
+    except KeyError as exc:
+        raise HTTPException(404, str(exc.args[0])) from None
 
 
 @router.get("/dataset")
@@ -46,6 +47,30 @@ def dataset(request: Request):
                        "rag_eval_concurrency": request.app.state.settings.rag_eval_concurrency},
             "resolved_count": sum(bool(c.get("resolution")) for c in cases),
             "issue_count": sum(bool(c["issues"]) for c in cases)}
+
+
+class ClaimReviewRequest(BaseModel):
+    status: ReviewStatus
+    note: str = Field(default="", max_length=4000)
+
+
+@router.get("/ledger")
+def ledger_list(request: Request, run_id: str | None = None,
+                status: Literal["all", "pending", "confirmed", "false_positive", "uncertain"] = "pending",
+                page: int = Query(default=1, ge=1)):
+    return call(lambda: ClaimLedger(manager(request).storage).listing(run_id, status, page))
+
+
+@router.get("/runs/{run_id}/ledger/{case_id}/{strategy}")
+def ledger_detail(run_id: str, case_id: str, strategy: str, request: Request):
+    return call(lambda: ClaimLedger(manager(request).storage).detail(run_id, case_id, strategy))
+
+
+@router.put("/runs/{run_id}/ledger/{case_id}/{strategy}/claims/{claim_index}")
+def ledger_save(run_id: str, case_id: str, strategy: str, body: ClaimReviewRequest, request: Request,
+                claim_index: int = PathParam(ge=0)):
+    return call(lambda: ClaimLedger(manager(request).storage).save(
+        run_id, case_id, strategy, claim_index, body.status, body.note))
 
 
 @router.get("/runs")
@@ -82,12 +107,13 @@ def export(run_id: str, request: Request, format: str = "json"):
     if format == "markdown":
         content = report_builder.markdown(
             report_builder.build(run, results, store.ledger_state(run_id), store.retrievals(run_id)))
+        content += ledger_markdown(ClaimLedger(store).cases(run_id))
         return Response(content, media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{run_id}.md"'})
     if format != "json":
         raise HTTPException(422, "仅支持 json 或 markdown")
     public = manager(request).public(run)
-    return Response(json.dumps({"run": public, "cases": run["snapshot"]["cases"], "results": results, "retrievals": store.retrievals(run_id)}, ensure_ascii=False, indent=2),
+    return Response(json.dumps({"run": public, "cases": run["snapshot"]["cases"], "results": results, "retrievals": store.retrievals(run_id), "claim_reviews": [r for r in store.claim_reviews(run_id) if r["strategy"] == LEDGER_STRATEGY]}, ensure_ascii=False, indent=2),
                     media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{run_id}.json"'})
 
 

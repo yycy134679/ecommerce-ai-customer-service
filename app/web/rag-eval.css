@@ -165,3 +165,29 @@ dialog p{font-size:13px;margin:6px 0}
 
 .chart-scroll-hint{display:none}
 @media(max-width:760px){.chart-scroll-hint{display:block;color:var(--muted);font-size:12px;margin-top:14px}}
+
+.ledger-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:16px}
+.ledger-pagination{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px;font-size:13px}
+.ledger-feedback{font-size:13px;color:var(--muted);margin-top:10px}
+.ledger-feedback:empty{display:none}
+.ledger-empty{padding:20px 0;color:var(--muted);font-size:14px}
+.ledger-case>summary{display:block;position:relative;padding:12px 14px 12px 34px}
+.ledger-case>summary::before{position:absolute;left:12px;top:15px}
+.ledger-case-title{display:flex;align-items:baseline;gap:10px;font-size:14px}
+.ledger-case-title strong{flex-shrink:0}
+.ledger-query{overflow-wrap:anywhere;min-width:0;line-height:1.7}
+.ledger-case-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;margin-top:5px;color:var(--muted);font-size:12px;line-height:1.7}
+.ledger-version{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:10px 0}
+.ledger-body h3{font-size:15px;margin:18px 0 8px}
+.ledger-answer,.ledger-claim-text,.ledger-source-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;font-size:14px}
+.ledger-answer{padding:12px;background:var(--card);border:1px solid var(--rule)}
+.claim-review{display:grid;grid-template-columns:minmax(145px,1fr) minmax(0,3fr);gap:12px;margin-top:12px}
+.claim-review .field{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.claim-review select,.claim-review textarea{font:inherit;border:1px solid var(--ink);border-radius:0;background:var(--card);padding:8px;min-width:0;width:100%}
+.claim-review textarea{resize:vertical}
+.claim-review-actions{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ledger-sources{margin:20px 0 4px}
+.ledger-sources>summary{font-size:14px;font-weight:700}
+.ledger-source{margin-top:12px;padding:12px;border-left:2px solid var(--rule);background:var(--card)}
+.ledger-source h4{font-size:13px;margin-bottom:6px;overflow-wrap:anywhere}
+@media(max-width:760px){.claim-review{grid-template-columns:minmax(0,1fr)}.ledger-case-title{display:block}.ledger-case-title strong{margin-right:8px}.ledger-pagination{justify-content:flex-start}.ledger-source{padding:10px}.ledger-case-meta{display:grid}}

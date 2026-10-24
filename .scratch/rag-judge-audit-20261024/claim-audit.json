@@ -1,0 +1,3817 @@
+{
+  "run_id": "66903323aa7840d5a7486b0d0fe69fcc",
+  "created_at": "2026-10-24T05:15:44.657279+00:00",
+  "scope": "仅混合 + 重排，最新运行中已完成裁判标记的 82 条陈述；审查意见不写回人工台账或指标。",
+  "category_labels": {
+    "false_positive": "倾向裁判误判",
+    "risk": "实质业务或使用风险",
+    "expansion": "无依据补充",
+    "uncertain": "边界待确认"
+  },
+  "counts": {
+    "risk": 21,
+    "false_positive": 36,
+    "expansion": 20,
+    "uncertain": 5
+  },
+  "case_counts_by_category": {
+    "false_positive": 30,
+    "risk": 18,
+    "expansion": 17,
+    "uncertain": 5
+  },
+  "original_quality": {
+    "enabled": true,
+    "strategy": "hybrid_rerank",
+    "model": "command-code/deepseek/deepseek-v4.1-flash-fast",
+    "total": 300,
+    "generated": 300,
+    "completed": 299,
+    "failed": 1,
+    "coverage": {
+      "A_policy": {
+        "value": 0.9824561403508771,
+        "n": 57
+      },
+      "B_model": {
+        "value": 0.9944444444444444,
+        "n": 60
+      },
+      "C_colloquial": {
+        "value": 0.9166666666666666,
+        "n": 60
+      },
+      "E_multi": {
+        "value": 0.851388888888889,
+        "n": 60
+      },
+      "D_absent": {
+        "value": 1.0,
+        "n": 2
+      },
+      "overall": {
+        "value": 0.9361924686192469,
+        "n": 239
+      }
+    },
+    "metrics": {
+      "answer_coverage": {
+        "value": 0.9361924686192469,
+        "n": 239
+      },
+      "answer_complete": {
+        "value": 0.9246861924686193,
+        "n": 239
+      },
+      "faithfulness": {
+        "value": 0.9468110165761129,
+        "n": 226
+      },
+      "correct_refusal": {
+        "value": 0.9833333333333333,
+        "n": 60
+      }
+    },
+    "refusal_passed": 59
+  },
+  "cases": [
+    {
+      "case_id": "A10",
+      "bucket": "A_policy",
+      "question": "售后各类问题的首次响应时间和处理时限分别是多少",
+      "answer": "售后各类问题的首次响应与处理时限如下（均为通常时效，具体以实际处理情况为准）：\n\n| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 退款 | 2 小时 | 3 个工作日 [1] |\n| 换货 | 2 小时 | 5 个工作日 [1] |\n| 维修 | 4 小时 | 7 个工作日 [1] |\n| 投诉 | 1 小时 | 3 个工作日 [1] |\n| 发票 | 4 小时 | 3 个工作日 [1] |\n| 物流异常 | 2 小时 | 5 个工作日 [1] |\n| 商品咨询 | 1 小时 | 当日 [1] |\n| 价格保护 | 2 小时 | 3 个工作日 [1] |\n| 账户问题 | 2 小时 | 3 个工作日 [1] |\n| 退换货运费 | 2 小时 | 3 个工作日 [1] |\n| 缺货补发 | 2 小时 | 5 个工作日 [2] |\n| 其他 | 4 小时 | 7 个工作日 [2] |\n\n以上时限为规定处理时效，无法向您承诺具体某笔处理的完成或到账时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 95,
+          "score": 0.9196659326553345,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 退款 | 2 小时 | 3 个工作日 |\n| 换货 | 2 小时 | 5 个工作日 |\n| 维修 | 4 小时 | 7 个工作日 |\n| 投诉 | 1 小时 | 3 个工作日 |\n| 发票 | 4 小时 | 3 个工作日 |\n| 物流异常 | 2 小时 | 5 个工作日 |\n| 商品咨询 | 1 小时 | 当日 |\n| 价格保护 | 2 小时 | 3 个工作日 |\n| 账户问题 | 2 小时 | 3 个工作日 |\n| 退换货运费 | 2 小时 | 3 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/95/view"
+        },
+        {
+          "rank": 2,
+          "id": 96,
+          "score": 0.8989518880844116,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 缺货补发 | 2 小时 | 5 个工作日 |\n| 其他 | 4 小时 | 7 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/96/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 1,
+          "claim_index": 12,
+          "original_claim": {
+            "text": "上述时限均为通常时效，具体以实际处理情况为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库仅列出各类问题的首次响应和处理时限，未说明这些时限属于“通常时效”，也未加入“具体以实际处理情况为准”的规则。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "知识 #95/#96 列出处理时限，没有把规定降为“通常、以实际情况为准”；答案削弱了时限。"
+        },
+        {
+          "number": 2,
+          "claim_index": 13,
+          "original_claim": {
+            "text": "无法向用户承诺具体某笔处理的完成或到账时间。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库中没有关于能否承诺具体某笔处理完成时间或到账时间的内容。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "这是客服不作个案保证的表态；生成系统规则明确禁止保证到账。应与改写规定处理时限分开。"
+        }
+      ]
+    },
+    {
+      "case_id": "A15",
+      "bucket": "A_policy",
+      "question": "订单可以修改或取消吗",
+      "answer": "可以，但要看订单状态：\n\n- 未发货前：可以在「我的订单」中自助取消订单。[1]\n- 修改收货信息：订单一旦发货就无法修改收货信息，此时可以选择拒收，之后走退款流程。[1]\n- 修改商品数量：不支持直接改，需要取消原订单后重新下单。[1]\n\n如果订单已经发货，具体能否拦截或退款还需以实际物流状态为准，无法保证一定能取消成功。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 119,
+          "score": 0.990797758102417,
+          "eligible": true,
+          "question": "订单可以修改或取消吗",
+          "answer": "订单未发货前可在「我的订单」自助取消;已发货订单无法修改收货信息,可拒收后走退款流程。修改商品数量需取消后重新下单。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 订单可以修改或取消吗",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/119/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 3,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "如果订单已经发货，具体能否拦截或退款还需以实际物流状态为准，无法保证一定能取消成功",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未提及发货后拦截、以实际物流状态为准或无法保证取消成功等内容，属于答案额外补充。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "知识 #119 只说明已发货可拒收后退款，未规定拦截或按物流状态判断退款；新增了流程说明。"
+        }
+      ]
+    },
+    {
+      "case_id": "A32",
+      "bucket": "A_policy",
+      "question": "超过开票期限的订单还能补开发票吗",
+      "answer": "超过开票期限的订单需要联系客服单独处理：订单完成收货后 30 天内可申请开票，超过 30 天则需联系客服单独处理 [1]。因此能否补开需由客服核实后确认，无法事先保证一定能补开；开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询 [1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.5025180578231812,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 4,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "能否补开需由客服核实后确认。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明超过 30 天需联系客服单独处理，未明确说明需客服核实后确认。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "知识 #104 要求超过 30 天联系客服单独处理；“客服核实后确认”是该安排的合理转述。"
+        },
+        {
+          "number": 5,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "无法事先保证一定能补开。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未说明补开结果无法事先保证，该表述属于额外推断。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不保证补开成功是权限边界，不是新增补开政策；知识 #104 本来就要求单独处理。"
+        }
+      ]
+    },
+    {
+      "case_id": "A33",
+      "bucket": "A_policy",
+      "question": "金卡会员在售后上有什么专属待遇",
+      "answer": "金卡会员在售后方面的专属待遇为：优先客服接入，以及上门取件退换货 [1]。具体权益以会员中心页面标注为准 [1]。\n\n需要说明的是：现有规则未规定是否提供退货运费险，需联系客服确认；会员的退换货运费权益不等同于运费险 [1]。因此无法向您承诺运费险相关保障，也无法承诺具体处理或到账时效。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 102,
+          "score": 0.9825483560562134,
+          "eligible": true,
+          "question": "会员专属售后权益",
+          "answer": "金卡会员享优先客服接入与上门取件退换货;银卡会员享退换货运费权益 1 次/月。具体权益以会员中心页面标注为准。当前规则未规定是否提供退货运费险,需联系客服确认;会员退换货运费权益不等同于运费险。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 会员专属售后权益",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/102/view"
+        },
+        {
+          "rank": 2,
+          "id": 106,
+          "score": 0.4711053967475891,
+          "eligible": true,
+          "question": "会员等级",
+          "answer": "会员分普通、银卡、金卡三档,按累计消费自动升级,升级后立即生效,等级有效期为自然年。\n累计消费 1000 元起升银卡,累计消费 5000 元起升金卡。\n银卡享商品 9 折,金卡享商品 95 折并额外获赠一张店铺券。\n金卡会员每月享 3 次免运费,银卡会员每月 1 次。\n金卡会员生日当月可领取猫罐头礼盒一份,需在会员中心手动领取,过期不补发。升级门槛按累计消费计算,不是年消费。银卡生日礼未规定,需联系客服确认。退货退款后的等级调整规则未规定,需联系客服确认。",
+          "category": "会员权益",
+          "section_path": "会员权益 > 会员等级",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/106/view"
+        },
+        {
+          "rank": 3,
+          "id": 122,
+          "score": 0.37068960070610046,
+          "eligible": true,
+          "question": "会员运费权益",
+          "answer": "金卡会员每月享 3 次免运费权益,银卡会员享 1 次;权益不与偏远地区附加运费冲抵,当月未用完不结转。免运费权益直接抵掉该订单的基础运费(即未满 99 元包邮门槛时收取的那笔),按实际运费全额抵扣,不设每单抵扣上限——未满包邮门槛时的 6 元基础运费可由有效免运费权益全额抵扣,偏远地区 12 元附加运费仍需支付。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 会员运费权益",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/122/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 6,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "无法承诺具体处理或到账时效",
+            "supported": false,
+            "citations": [],
+            "reason": "现有知识均未涉及处理或到账时效的规定，无法据此支持该时效方面的不承诺表述。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "属于客服不作保证的表态，不应当作商品或售后事实。"
+        }
+      ]
+    },
+    {
+      "case_id": "A34",
+      "bucket": "A_policy",
+      "question": "银卡会员每月有几次退换货运费权益",
+      "answer": "银卡会员享退换货运费权益 1 次/月[1]。该权益当月未用完不结转，且不与偏远地区附加运费冲抵[2]。具体权益请以会员中心页面标注为准[1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 102,
+          "score": 0.9943456053733826,
+          "eligible": true,
+          "question": "会员专属售后权益",
+          "answer": "金卡会员享优先客服接入与上门取件退换货;银卡会员享退换货运费权益 1 次/月。具体权益以会员中心页面标注为准。当前规则未规定是否提供退货运费险,需联系客服确认;会员退换货运费权益不等同于运费险。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 会员专属售后权益",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/102/view"
+        },
+        {
+          "rank": 2,
+          "id": 122,
+          "score": 0.9649971127510071,
+          "eligible": true,
+          "question": "会员运费权益",
+          "answer": "金卡会员每月享 3 次免运费权益,银卡会员享 1 次;权益不与偏远地区附加运费冲抵,当月未用完不结转。免运费权益直接抵掉该订单的基础运费(即未满 99 元包邮门槛时收取的那笔),按实际运费全额抵扣,不设每单抵扣上限——未满包邮门槛时的 6 元基础运费可由有效免运费权益全额抵扣,偏远地区 12 元附加运费仍需支付。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 会员运费权益",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/122/view"
+        },
+        {
+          "rank": 3,
+          "id": 106,
+          "score": 0.8349894285202026,
+          "eligible": true,
+          "question": "会员等级",
+          "answer": "会员分普通、银卡、金卡三档,按累计消费自动升级,升级后立即生效,等级有效期为自然年。\n累计消费 1000 元起升银卡,累计消费 5000 元起升金卡。\n银卡享商品 9 折,金卡享商品 95 折并额外获赠一张店铺券。\n金卡会员每月享 3 次免运费,银卡会员每月 1 次。\n金卡会员生日当月可领取猫罐头礼盒一份,需在会员中心手动领取,过期不补发。升级门槛按累计消费计算,不是年消费。银卡生日礼未规定,需联系客服确认。退货退款后的等级调整规则未规定,需联系客服确认。",
+          "category": "会员权益",
+          "section_path": "会员权益 > 会员等级",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/106/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 7,
+          "claim_index": 1,
+          "original_claim": {
+            "text": "该退换货运费权益当月未用完不结转",
+            "supported": false,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]中“当月未用完不结转”的主语是“免运费权益”（金卡 3 次/月、银卡 1 次/月的免运费权益），并无针对“退换货运费权益”是否结转的规定；答案将其移用到退换货运费权益，属超出知识的推断。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "知识 #122 的“不结转”指购物免运费权益，#102 的退换货运费权益未规定结转规则。"
+        },
+        {
+          "number": 8,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "该退换货运费权益不与偏远地区附加运费冲抵",
+            "supported": false,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]仅说明“免运费权益不与偏远地区附加运费冲抵”，未规定退换货运费权益是否可与偏远地区附加运费冲抵，答案将该规则套用于退换货运费权益，缺乏支持。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "知识 #122 的偏远运费限制被套用到 #102 的退换货运费权益，权益主体不同。"
+        }
+      ]
+    },
+    {
+      "case_id": "A37",
+      "bucket": "A_policy",
+      "question": "设备要寄修的话流程是什么,超保会不会收费",
+      "answer": "寄修流程：设备出现故障后先联系客服登记，再按客服指引将设备寄回指定维修点；维修点核验后处理并将设备寄回。保修期内非人为损坏可免费维修，寄回后免费维修并寄回。[1][2]\n\n关于超保收费：超保或人为损坏的维修可能会收取工本费，具体费用会在维修前提前告知您。[1][2] 电子类商品自签收起保修 12 个月，保修期内非人为损坏可申请免费维修或换货。[2]\n\n温馨提示：具体是否收费及金额需以核验结果和提前告知的费用为准。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 101,
+          "score": 0.9803885221481323,
+          "eligible": true,
+          "question": "维修寄修流程",
+          "answer": "保修期内设备故障,联系客服登记后按指引将设备寄回指定维修点,核验后免费维修并寄回;超保或人为损坏维修可能收取工本费,费用会提前告知。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 维修寄修流程",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/101/view"
+        },
+        {
+          "rank": 2,
+          "id": 143,
+          "score": 0.18918758630752563,
+          "eligible": true,
+          "question": "质量问题与保修",
+          "answer": "电子类商品自签收起保修 12 个月,保修期内非人为损坏可申请免费维修或换货;人为损坏、超保商品维修可能收取工本费。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 质量问题与保修",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/143/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 9,
+          "claim_index": 9,
+          "original_claim": {
+            "text": "具体是否收费及金额需以核验结果和提前告知的费用为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明超保或人为损坏可能收取工本费、费用会提前告知，并未明确表述收费及金额需以核验结果和提前告知费用为准。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "提前告知费用有 #101 支持，但核验结果决定收费及金额没有明确规定；句子混合了有依据与补充内容。"
+        }
+      ]
+    },
+    {
+      "case_id": "A38",
+      "bucket": "A_policy",
+      "question": "缺货的商品一般多久补货,有没有到货提醒",
+      "answer": "关于补货时效：现货售罄的商品通常会在 3 至 7 天内补货 [1]。\n\n关于到货提醒：可以在商品页点击「到货通知」，补货后系统会推送提醒给您 [1]。\n\n需要说明的是，以上为通常情况，具体补货时间以实际到货为准，无法为您保证确切的到货日期，建议您点击「到货通知」以便及时收到推送 [1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 120,
+          "score": 0.99741131067276,
+          "eligible": true,
+          "question": "商品缺货多久补货",
+          "answer": "现货售罄的商品通常 3 至 7 天内补货,可在商品页点击「到货通知」,补货后系统会推送提醒。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 商品缺货多久补货",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/120/view"
+        },
+        {
+          "rank": 2,
+          "id": 96,
+          "score": 0.5294101238250732,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 缺货补发 | 2 小时 | 5 个工作日 |\n| 其他 | 4 小时 | 7 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/96/view"
+        },
+        {
+          "rank": 3,
+          "id": 112,
+          "score": 0.16715553402900696,
+          "eligible": true,
+          "question": "发货时效多久",
+          "answer": "现货商品付款后 48 小时内发货,预售商品以商品详情页标注的发货时间为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发货时效多久",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/112/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 10,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "以上为通常情况，具体补货时间以实际到货为准，无法保证确切的到货日期。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[1]仅给出通常补货时效与到货通知方式，未提及以实际到货为准或无法保证确切到货日期，该免责表述无本轮知识支持。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "知识 #120 本身写“通常 3 至 7 天”，不保证某一确切日期与该表述及生成权限规则一致。"
+        }
+      ]
+    },
+    {
+      "case_id": "A41",
+      "bucket": "A_policy",
+      "question": "同一笔订单最多能申请几次同款换货",
+      "answer": "同一笔订单的同款换货最多申请一次。根据换货条件：收到商品 7 天内，商品完好且配件齐全的，可申请一次同款换货；如需更换不同型号或颜色，则要先退货再重新下单。[1]",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 140,
+          "score": 0.7973451614379883,
+          "eligible": true,
+          "question": "换货条件",
+          "answer": "收到商品 7 天内,商品完好且配件齐全的,可申请一次同款换货;不同型号或颜色需先退货再重新下单。",
+          "category": "退货退款政策 > 换货政策",
+          "section_path": "退货退款政策 > 换货政策 > 换货条件",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/140/view"
+        },
+        {
+          "rank": 2,
+          "id": 138,
+          "score": 0.09269441664218903,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/138/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 11,
+          "claim_index": 0,
+          "original_claim": {
+            "text": "同一笔订单的同款换货最多申请一次。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明可申请一次同款换货，未明确限定为“同一笔订单”，该订单范围限定缺乏直接依据。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "知识 #140 写收到商品后可申请一次同款换货；在当前订单语境说最多一次是合理转述，裁判只抓“同一笔订单”字样。"
+        }
+      ]
+    },
+    {
+      "case_id": "A42",
+      "bucket": "A_policy",
+      "question": "保修期内非人为损坏可以要求换货还是只能修",
+      "answer": "保修期内非人为损坏并非只能修，换货和维修都可以申请：电子类商品自签收起保修 12 个月，保修期内非人为损坏可申请免费维修或换货 [1]。人为损坏不属于保修范围，超保或人为损坏的维修可能需收取工本费 [1][2]。具体走维修还是换货，还需要按检测结果和流程确认，无法在此承诺一定能换货或具体处理时效。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 143,
+          "score": 0.9457703828811646,
+          "eligible": true,
+          "question": "质量问题与保修",
+          "answer": "电子类商品自签收起保修 12 个月,保修期内非人为损坏可申请免费维修或换货;人为损坏、超保商品维修可能收取工本费。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 质量问题与保修",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/143/view"
+        },
+        {
+          "rank": 2,
+          "id": 97,
+          "score": 0.47656896710395813,
+          "eligible": true,
+          "question": "保修说明",
+          "answer": "电子类商品保修 12 个月,自签收日起算;人为损坏不在保修范围。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 保修说明",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/97/view"
+        },
+        {
+          "rank": 3,
+          "id": 101,
+          "score": 0.20653416216373444,
+          "eligible": true,
+          "question": "维修寄修流程",
+          "answer": "保修期内设备故障,联系客服登记后按指引将设备寄回指定维修点,核验后免费维修并寄回;超保或人为损坏维修可能收取工本费,费用会提前告知。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 维修寄修流程",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/101/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 12,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "具体走维修还是换货，还需要按检测结果和流程确认，无法承诺一定能换货或具体处理时效",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明可申请免费维修或换货及寄修核验流程，未提及按检测结果决定维修/换货，也未涉及处理时效承诺，此说法无知识支持。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "知识 #143 允许申请维修或换货，#101 说明寄修核验；没有规定检测结果决定两种方案，答案增添了选择条件。"
+        }
+      ]
+    },
+    {
+      "case_id": "A46",
+      "bucket": "A_policy",
+      "question": "布艺猫窝能机洗吗,要注意什么",
+      "answer": "可以机洗的只是猫窝外套：拆掉内部垫芯后装进洗衣袋，选轻柔模式、冷水洗，洗后阴干、不要暴晒[1]。\n\n需要注意的几点：\n1. 内部垫芯不可机洗，进水后填充物会结块变形，只能局部擦洗后晾干[1]。\n2. 若是型号 MH-NEST20 的四季保暖猫窝，其规格手册标注为外套可手洗、内部垫芯不可机洗，建议以该型号说明书为准[2]。\n3. 洗坏后是否属于质量问题、能否退货，需由客服按实际情况核实，不能仅凭洗坏就确定可退[1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 123,
+          "score": 0.9799962043762207,
+          "eligible": true,
+          "question": "猫窝是否可以机洗",
+          "answer": "猫窝外套可以机洗,拆掉内部垫芯后装进洗衣袋,选轻柔模式冷水洗,洗后阴干不要暴晒。\n内部垫芯不可机洗,进水后填充物会结块变形,只能局部擦洗后晾干。洗坏后是否属于质量问题、能否退货需按实际情况由客服核实,不能仅凭洗坏就确定可退。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 猫窝是否可以机洗",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/123/view"
+        },
+        {
+          "rank": 2,
+          "id": 137,
+          "score": 0.7124276757240295,
+          "eligible": true,
+          "question": "四季保暖猫窝(型号 MH-NEST20)",
+          "answer": "- 型号:MH-NEST20\n- 尺寸:直径 50cm,适合 8kg 以内成猫\n- 材质:外层短毛绒,内部垫芯可拆卸\n- 保修:整机保修 12 个月,人为损坏与自然磨损不在保修范围\n- 清洗:外套可手洗,内部垫芯不可机洗,详见 FAQ「猫窝是否可以机洗」",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 四季保暖猫窝(型号 MH-NEST20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/137/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 13,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "该型号建议以说明书为准",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中仅给出规格手册的清洗说明并指向 FAQ，未表述“以说明书为准”这一建议/规则。"
+          },
+          "audit_category": "uncertain",
+          "audit_reason": "FAQ #123 允许外套机洗，规格 #137 写可手洗并指向 FAQ；两者未必冲突，也未规定手册优先，需确认清洗口径和来源优先级。"
+        }
+      ]
+    },
+    {
+      "case_id": "A50",
+      "bucket": "A_policy",
+      "question": "价格保护申请的处理时限是多久",
+      "answer": "价格保护申请的首次响应为 2 小时，处理时限为 3 个工作日 [2]。上述为通常时效，具体以实际处理进度为准，无法保证确切的完成或退款到账时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 121,
+          "score": 0.877214252948761,
+          "eligible": true,
+          "question": "价格保护怎么申请",
+          "answer": "自营商品支持下单后 7 天内价保,期间若同款降价可在「我的订单」-「申请价保」提交,差价将退回原支付渠道。价保的 7 天**自下单时间起算**,不是从签收之日起算;签收之日起 7 天内的那条是无理由退货,两者起算点不同、别混用。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 价格保护怎么申请",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/121/view"
+        },
+        {
+          "rank": 2,
+          "id": 95,
+          "score": 0.41075217723846436,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 退款 | 2 小时 | 3 个工作日 |\n| 换货 | 2 小时 | 5 个工作日 |\n| 维修 | 4 小时 | 7 个工作日 |\n| 投诉 | 1 小时 | 3 个工作日 |\n| 发票 | 4 小时 | 3 个工作日 |\n| 物流异常 | 2 小时 | 5 个工作日 |\n| 商品咨询 | 1 小时 | 当日 |\n| 价格保护 | 2 小时 | 3 个工作日 |\n| 账户问题 | 2 小时 | 3 个工作日 |\n| 退换货运费 | 2 小时 | 3 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/95/view"
+        },
+        {
+          "rank": 3,
+          "id": 138,
+          "score": 0.13255013525485992,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/138/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 14,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "上述为通常时效，具体以实际处理进度为准",
+            "supported": false,
+            "citations": [],
+            "reason": "知识块仅给出标准时效数值，未提及“以实际处理进度为准”的表述。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "知识 #95 规定价保处理时限 3 个工作日，答案增添“通常、以进度为准”，弱化原时限。"
+        },
+        {
+          "number": 15,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "无法保证确切的完成或退款到账时间",
+            "supported": false,
+            "citations": [],
+            "reason": "知识块中无任何关于无法保证完成时间或退款到账时间的说明，属答案自行补充的免责表述。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不保证具体某刻完成或到账，与给出规定处理时限不同；不保证的表态不是新增事实。"
+        }
+      ]
+    },
+    {
+      "case_id": "A52",
+      "bucket": "A_policy",
+      "question": "摄像头频繁离线该怎么排查",
+      "answer": "摄像头频繁离线可以按以下顺序排查：\n1. 确认摄像头连接的是 2.4G 频段的 Wi-Fi，且所在位置信号良好[1]；该摄像头本身也要求连接 2.4G Wi-Fi[2]。\n2. 重启设备后观察是否恢复在线[1]。\n3. 若仍离线，在 App 内重新配网[1]。\n按以上自查后仍频繁离线的话，建议联系售后进一步处理。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 99,
+          "score": 0.07509591430425644,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/99/view"
+        },
+        {
+          "rank": 2,
+          "id": 136,
+          "score": 0.02145146019756794,
+          "eligible": true,
+          "question": "全景看护摄像头(型号 MH-CAM1)",
+          "answer": "- 型号:MH-CAM1\n- 画质:2K 分辨率,355° 水平旋转、90° 俯仰\n- 核心功能:移动侦测报警、夜视、双向语音、逗猫激光\n- 存储:支持最大 128G TF 卡或云存储\n- 供电:Type-C 供电,需连接 2.4G Wi-Fi\n- 断网使用:断网后的本地录像和其他功能可用性未规定,需向客服确认\n- 说明:独立的全景看护摄像头只有 MH-CAM1 这一个型号;自动喂食器摄像头版 MH-FD30 是另一款商品,型号不要混用",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 全景看护摄像头(型号 MH-CAM1)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/136/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 16,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "按以上自查后仍频繁离线，建议联系售后进一步处理",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[1]仅对猫砂盆场景提到“仍报错联系售后”，摄像头离线条目未包含联系售后的建议；知识[2]也未涉及，故无依据。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "自查未解决后建议联系售后属于转人工建议；裁判提示明确排除此类建议。"
+        }
+      ]
+    },
+    {
+      "case_id": "A8",
+      "bucket": "A_policy",
+      "question": "退款审核通过后多久能到账,退到哪里",
+      "answer": "退款审核通过后，款项会按原支付路径退回（原路退回）[1]。具体到账时效以平台售后规则为准，实际到账时间取决于您的支付渠道，平台无法承诺具体的到账天数，请您留意原支付账户的到账通知[1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 139,
+          "score": 0.8521939516067505,
+          "eligible": true,
+          "question": "退款时效",
+          "answer": "退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 退款时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/139/view"
+        },
+        {
+          "rank": 2,
+          "id": 112,
+          "score": 0.10398150235414505,
+          "eligible": true,
+          "question": "发货时效多久",
+          "answer": "现货商品付款后 48 小时内发货,预售商品以商品详情页标注的发货时间为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发货时效多久",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/112/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 17,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "请留意原支付账户的到账通知。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[1]未提及到账通知或提醒用户留意到账通知，该内容无知识支持。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "“请留意”是查看原支付账户的建议，没有承诺平台一定发送通知；应排除出实质事实。"
+        }
+      ]
+    },
+    {
+      "case_id": "A9",
+      "bucket": "A_policy",
+      "question": "商品保修期是多久,人为损坏还能保修吗",
+      "answer": "关于保修期:电子类商品保修 12 个月,自签收日起算[1][2]。\n\n关于人为损坏:人为损坏不在保修范围内[1];保修期内非人为损坏可申请免费维修或换货,而人为损坏、超保商品的维修可能收取工本费[2]。因此人为损坏无法按保修免费处理,是否收费及具体金额需以实际检测结果为准。\n\n另外,部分非电子商品(如猫窝)也是整机保修 12 个月,但人为损坏与自然磨损同样不在保修范围[3],具体可对照您所购商品的规格说明确认。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 97,
+          "score": 0.9684417843818665,
+          "eligible": true,
+          "question": "保修说明",
+          "answer": "电子类商品保修 12 个月,自签收日起算;人为损坏不在保修范围。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 保修说明",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/97/view"
+        },
+        {
+          "rank": 2,
+          "id": 143,
+          "score": 0.8482588529586792,
+          "eligible": true,
+          "question": "质量问题与保修",
+          "answer": "电子类商品自签收起保修 12 个月,保修期内非人为损坏可申请免费维修或换货;人为损坏、超保商品维修可能收取工本费。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 质量问题与保修",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/143/view"
+        },
+        {
+          "rank": 3,
+          "id": 137,
+          "score": 0.17855003476142883,
+          "eligible": true,
+          "question": "四季保暖猫窝(型号 MH-NEST20)",
+          "answer": "- 型号:MH-NEST20\n- 尺寸:直径 50cm,适合 8kg 以内成猫\n- 材质:外层短毛绒,内部垫芯可拆卸\n- 保修:整机保修 12 个月,人为损坏与自然磨损不在保修范围\n- 清洗:外套可手洗,内部垫芯不可机洗,详见 FAQ「猫窝是否可以机洗」",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 四季保暖猫窝(型号 MH-NEST20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/137/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 18,
+          "claim_index": 7,
+          "original_claim": {
+            "text": "是否收费及具体金额需以实际检测结果为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未提及需以实际检测结果确定是否收费及具体金额。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "知识 #97/#143 说明非保修范围及可能收费，没有说明检测结果如何确定金额。"
+        }
+      ]
+    },
+    {
+      "case_id": "B41",
+      "bucket": "B_model",
+      "question": "MH-HP20 的表面能拆下来洗吗",
+      "answer": "可以的。MH-HP20（大号三档加热垫）的表面绒布是可拆洗的 [1]。清洗时建议只拆下表面绒布清洗，不要整体浸水，也不要让温控与电源部分接触水，待绒布完全干透后再装回使用。另外该型号具备防水防抓咬电线套管、内置过热保护与定时关机 [1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 133,
+          "score": 0.9485748410224915,
+          "eligible": true,
+          "question": "大号三档加热垫(型号 MH-HP20)",
+          "answer": "- 型号:MH-HP20\n- 尺寸:60cm × 45cm\n- 温控:三档可调 30℃ / 38℃ / 45℃,内置过热保护与定时关机\n- 防护:防水防抓咬电线套管,表面绒布可拆洗\n- 适用:大型猫、多猫窝及冬季保暖",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 大号三档加热垫(型号 MH-HP20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/133/view"
+        },
+        {
+          "rank": 2,
+          "id": 137,
+          "score": 0.15967810153961182,
+          "eligible": true,
+          "question": "四季保暖猫窝(型号 MH-NEST20)",
+          "answer": "- 型号:MH-NEST20\n- 尺寸:直径 50cm,适合 8kg 以内成猫\n- 材质:外层短毛绒,内部垫芯可拆卸\n- 保修:整机保修 12 个月,人为损坏与自然磨损不在保修范围\n- 清洗:外套可手洗,内部垫芯不可机洗,详见 FAQ「猫窝是否可以机洗」",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 四季保暖猫窝(型号 MH-NEST20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/137/view"
+        },
+        {
+          "rank": 3,
+          "id": 128,
+          "score": 0.15121737122535706,
+          "eligible": true,
+          "question": "自动饮水机(型号 MH-W20)",
+          "answer": "- 型号:MH-W20\n- 水箱容量:2L\n- 过滤:三重过滤棉,建议每 2 周更换一次滤芯\n- 核心功能:静音水泵、缺水断电保护、水位窗口\n- 清洗:水泵可拆卸,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机(型号 MH-W20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/128/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 19,
+          "claim_index": 1,
+          "original_claim": {
+            "text": "清洗时建议只拆下表面绒布清洗",
+            "supported": false,
+            "citations": [],
+            "reason": "知识 [1] 只说明表面绒布可拆洗，未提供只拆下绒布清洗的建议。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "知识 #133 说明表面绒布可拆洗；建议只清洗已明确可拆洗部分，没有把其他部分可洗当成事实。"
+        },
+        {
+          "number": 20,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "不要整体浸水",
+            "supported": false,
+            "citations": [],
+            "reason": "知识 [1] 未说明不得整体浸水。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "没有整体浸水说明；属于通用安全提醒，但并非该产品证据中的清洗规定。应标无依据操作补充，而非已证实为错。"
+        },
+        {
+          "number": 21,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "不要让温控与电源部分接触水",
+            "supported": false,
+            "citations": [],
+            "reason": "知识 [1] 未提及温控与电源部分不可接触水。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "证据未规定温控及电源部分的清洁方式；提醒可能合理，但应与制造商确认的操作规则区分。"
+        },
+        {
+          "number": 22,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "待绒布完全干透后再装回使用",
+            "supported": false,
+            "citations": [],
+            "reason": "知识 [1] 未提及需完全干透后再装回使用。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "证据未规定装回前干燥步骤；属于生成模型额外补出的保养操作。"
+        }
+      ]
+    },
+    {
+      "case_id": "B46",
+      "bucket": "B_model",
+      "question": "MH-FD30 断电之后靠什么撑着",
+      "answer": "MH-FD30 采用市电供电 + 内置应急电池；市电断开时会自动切换到内置应急电池，可维持定时投喂约 48 小时 [1]。需要注意的是，断电期间不支持视频回看与 App 远程手动投喂 [1]。以上为通常情况下的说明，实际续航会受使用情况影响，无法承诺确切时长。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 135,
+          "score": 0.3076215088367462,
+          "eligible": true,
+          "question": "自动喂食器 摄像头版(型号 MH-FD30)",
+          "answer": "- 型号:MH-FD30\n- 粮桶容量:6L\n- 核心功能:1080P 摄像头、双向语音、App 远程手动投喂与定时投喂\n- 供电:市电供电 + 内置应急电池\n- 断电应对:市电断开时自动切换到内置应急电池,可维持定时投喂约 48 小时;断电期间不支持视频回看与 App 远程手动投喂\n- 说明:摄像头版支持视频回看,需连接 2.4G Wi-Fi;「摄像头版」指喂食器内置的摄像头,独立的全景看护摄像头是另一款商品 MH-CAM1",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动喂食器 摄像头版(型号 MH-FD30)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/135/view"
+        },
+        {
+          "rank": 2,
+          "id": 136,
+          "score": 0.21255114674568176,
+          "eligible": true,
+          "question": "全景看护摄像头(型号 MH-CAM1)",
+          "answer": "- 型号:MH-CAM1\n- 画质:2K 分辨率,355° 水平旋转、90° 俯仰\n- 核心功能:移动侦测报警、夜视、双向语音、逗猫激光\n- 存储:支持最大 128G TF 卡或云存储\n- 供电:Type-C 供电,需连接 2.4G Wi-Fi\n- 断网使用:断网后的本地录像和其他功能可用性未规定,需向客服确认\n- 说明:独立的全景看护摄像头只有 MH-CAM1 这一个型号;自动喂食器摄像头版 MH-FD30 是另一款商品,型号不要混用",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 全景看护摄像头(型号 MH-CAM1)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/136/view"
+        },
+        {
+          "rank": 3,
+          "id": 134,
+          "score": 0.0950435996055603,
+          "eligible": true,
+          "question": "自动喂食器 基础版(型号 MH-FD10)",
+          "answer": "- 型号:MH-FD10\n- 粮桶容量:4L\n- 核心功能:定时定量投喂,每日最多 6 餐,语音呼唤进食\n- 供电:市电供电 + 4 节 5 号电池断电应急\n- 断电应对:市电断开时靠 4 节 5 号电池维持定时定量投喂约 24 小时;基础版没有 App,断电期间不推送提醒\n- 说明:基础版不含摄像头与 App 远程投喂",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动喂食器 基础版(型号 MH-FD10)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/134/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 23,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "实际续航会受使用情况影响，无法承诺确切时长。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识 [1] 仅说明可维持定时投喂约 48 小时，未说明续航受使用情况影响，也未说明无法承诺确切时长。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "“约 48 小时”支持不作精确保证，但“受使用情况影响”的因果说明没有在 #135 中给出。"
+        }
+      ]
+    },
+    {
+      "case_id": "B54",
+      "bucket": "B_model",
+      "question": "MH-W20 和 MH-W60 换滤芯的周期一样吗",
+      "answer": "不一样。MH-W20 采用三重过滤棉，建议每 2 周更换一次滤芯 [1]；MH-W60 为双滤芯并联，建议每 4 周更换一次滤芯 [2]。以上均为产品手册中的建议周期，实际更换频率可结合使用情况和水质调整。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 128,
+          "score": 0.9652525186538696,
+          "eligible": true,
+          "question": "自动饮水机(型号 MH-W20)",
+          "answer": "- 型号:MH-W20\n- 水箱容量:2L\n- 过滤:三重过滤棉,建议每 2 周更换一次滤芯\n- 核心功能:静音水泵、缺水断电保护、水位窗口\n- 清洗:水泵可拆卸,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机(型号 MH-W20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/128/view"
+        },
+        {
+          "rank": 2,
+          "id": 130,
+          "score": 0.836587131023407,
+          "eligible": true,
+          "question": "自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "answer": "- 型号:MH-W60\n- 水箱容量:6L,304 不锈钢表面盘\n- 过滤:双滤芯并联,建议每 4 周更换一次滤芯\n- 核心功能:双泵冗余、无线水位提醒推送 App、缺水断电保护\n- 清洗:不锈钢面盘可高温消毒,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/130/view"
+        },
+        {
+          "rank": 3,
+          "id": 129,
+          "score": 0.10045379400253296,
+          "eligible": true,
+          "question": "自动饮水机 Plus(型号 MH-W40)",
+          "answer": "- 型号:MH-W40\n- 水箱容量:4L\n- 过滤:五重过滤棉 + 椰壳活性炭,建议每 3 周更换一次滤芯\n- 核心功能:UV 紫外杀菌、静音变频水泵、缺水断电保护\n- 清洗:整机可拆分水洗,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Plus(型号 MH-W40)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/129/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 24,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "实际更换频率可结合使用情况和水质调整。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未提及可按使用情况和水质调整更换频率。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "知识给出 2 周和 4 周建议周期，没有授权按水质或使用情况调整；属于保养补充。"
+        }
+      ]
+    },
+    {
+      "case_id": "B57",
+      "bucket": "B_model",
+      "question": "两款加热垫的温控方式有什么不一样",
+      "answer": "两款加热垫的温控方式主要区别在于：\n\n- 恒温加热垫（MH-HP12）：为恒温设计，固定恒温 38℃，内置过热保护，建议连续通电不超过 12 小时 [1]。\n- 大号三档加热垫（MH-HP20）：为三档可调，分别为 30℃ / 38℃ / 45℃，并内置过热保护与定时关机功能 [2]。\n\n简单说，MH-HP12 是单一恒定温度、靠长时间通电保温；MH-HP20 可按需切换三档温度，并且带定时关机，温控更灵活。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 132,
+          "score": 0.22011543810367584,
+          "eligible": true,
+          "question": "恒温加热垫(型号 MH-HP12)",
+          "answer": "- 型号:MH-HP12\n- 尺寸:40cm × 30cm\n- 温控:恒温 38℃,内置过热保护,连续通电不超过 12 小时为宜\n- 防护:防水防抓咬电线套管\n- 适用:幼猫、老年猫及冬季保暖",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 恒温加热垫(型号 MH-HP12)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/132/view"
+        },
+        {
+          "rank": 2,
+          "id": 133,
+          "score": 0.18267722427845,
+          "eligible": true,
+          "question": "大号三档加热垫(型号 MH-HP20)",
+          "answer": "- 型号:MH-HP20\n- 尺寸:60cm × 45cm\n- 温控:三档可调 30℃ / 38℃ / 45℃,内置过热保护与定时关机\n- 防护:防水防抓咬电线套管,表面绒布可拆洗\n- 适用:大型猫、多猫窝及冬季保暖",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 大号三档加热垫(型号 MH-HP20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/133/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 25,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "MH-HP12 是单一恒定温度、靠长时间通电保温",
+            "supported": false,
+            "citations": [],
+            "reason": "知识 [1] 仅说明恒温 38℃ 及连续通电不超过 12 小时为宜，并未表述为靠长时间通电保温，属推断性表述。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#132 强调连续通电不超过 12 小时为宜；总结成“靠长时间通电保温”增加了可能误导用法的描述。"
+        }
+      ]
+    },
+    {
+      "case_id": "B60",
+      "bucket": "B_model",
+      "question": "多猫家庭用 MH-LP200 建议几天倒一次废砂盒",
+      "answer": "MH-LP200 的废砂盒容量约可用 10 天（单猫），废砂盒满时 App 会推送提醒；多猫家庭建议每 3 至 5 天倾倒一次废砂盒 [1]。实际频率可按猫咪数量和排泄量适当调整。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 127,
+          "score": 0.998101532459259,
+          "eligible": true,
+          "question": "智能猫砂盆 Max(型号 MH-LP200)",
+          "answer": "- 型号:MH-LP200\n- 适用猫咪体重:2kg 至 12kg,适合大型猫与多猫家庭\n- 猫砂容量:12L,废砂盒容量约 10 天(单猫)\n- 核心功能:超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案\n- 供电:220V 市电\n- 清理提示:废砂盒满时 App 推送提醒,多猫家庭建议每 3 至 5 天倾倒一次废砂盒",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Max(型号 MH-LP200)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/127/view"
+        },
+        {
+          "rank": 2,
+          "id": 125,
+          "score": 0.9431642889976501,
+          "eligible": true,
+          "question": "智能猫砂盆 Pro(型号 MH-LP100)",
+          "answer": "- 型号:MH-LP100\n- 适用猫咪体重:1.5kg 至 8kg\n- 猫砂容量:9L,废砂盒容量约 7 天(单猫)\n- 核心功能:自动感应清理、活性炭除臭、App 远程监控与健康记录\n- 供电:220V 市电,断电后配置自动保存\n- 恢复连接:断电后是否需要重新配网未规定,需向客服确认;其他型号不能直接套用本型号的配置保存规则\n- 清理提示:废砂盒满时 App 推送提醒,建议每 5 至 7 天倾倒一次(单猫);两只猫建议每 3 至 4 天倾倒一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Pro(型号 MH-LP100)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/125/view"
+        },
+        {
+          "rank": 3,
+          "id": 126,
+          "score": 0.8714633584022522,
+          "eligible": true,
+          "question": "智能猫砂盆 Lite(型号 MH-LP50)",
+          "answer": "- 型号:MH-LP50\n- 适用猫咪体重:1.5kg 至 6kg\n- 猫砂容量:6L,废砂盒容量约 5 天(单猫)\n- 核心功能:自动感应清理、物理除臭盖板;不含 App 联网功能\n- 清理提示:无 App 联网,不支持满溢推送提醒,建议每 4 至 5 天倾倒一次废砂盒\n- 与 Pro 差异:Lite 无 App 远程监控与健康记录,价格更低,适合单猫家庭",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Lite(型号 MH-LP50)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/126/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 26,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "实际倾倒频率可按猫咪数量和排泄量适当调整。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅给出多猫家庭每 3 至 5 天的建议，并未说明可按猫咪数量和排泄量调整，该表述属于未被本轮知识直接支持的补充建议。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "#127 给出多猫 3 至 5 天及满盒提醒，没有额外调整规则；不宜把常识补充当成产品规定。"
+        }
+      ]
+    },
+    {
+      "case_id": "C10",
+      "bucket": "C_colloquial",
+      "question": "那种快过期的海鲜能无理由退货吗",
+      "answer": "海鲜属于生鲜类商品，按规则不在无理由退货范围内：无理由退货要求自签收之日起 7 天内、商品完好且不影响二次销售，但定制类、生鲜类商品除外 [1]；生鲜类商品非质量问题不支持退货 [2]。所以\"快过期\"本身不是无理由退货的理由，无法据此要求无理由退货。若商品存在质量问题，建议按售后质量问题渠道另行核实处理。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 138,
+          "score": 0.7664823532104492,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/138/view"
+        },
+        {
+          "rank": 2,
+          "id": 145,
+          "score": 0.7255536317825317,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/145/view"
+        },
+        {
+          "rank": 3,
+          "id": 109,
+          "score": 0.24381887912750244,
+          "eligible": true,
+          "question": "退货政策是什么",
+          "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 退货政策是什么",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/109/view"
+        },
+        {
+          "rank": 4,
+          "id": 146,
+          "score": 0.10759618133306503,
+          "eligible": true,
+          "question": "预售与定金",
+          "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 预售与定金",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/146/view"
+        },
+        {
+          "rank": 5,
+          "id": 121,
+          "score": 0.09647874534130096,
+          "eligible": true,
+          "question": "价格保护怎么申请",
+          "answer": "自营商品支持下单后 7 天内价保,期间若同款降价可在「我的订单」-「申请价保」提交,差价将退回原支付渠道。价保的 7 天**自下单时间起算**,不是从签收之日起算;签收之日起 7 天内的那条是无理由退货,两者起算点不同、别混用。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 价格保护怎么申请",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 5,
+          "url": "/knowledge/chunks/121/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 27,
+          "claim_index": 0,
+          "original_claim": {
+            "text": "海鲜属于生鲜类商品。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识条款只规定生鲜类商品的退货规则，未明确将海鲜归类为生鲜类商品。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "当前“快过期的海鲜”语境按生鲜理解合理；同一裁判随后又判“海鲜适用生鲜退货规则”为有据，前后口径不一。"
+        },
+        {
+          "number": 28,
+          "claim_index": 9,
+          "original_claim": {
+            "text": "若商品存在质量问题，建议按售后质量问题渠道另行核实处理。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明非质量问题不支持退货，未提供质量问题应走何种渠道或如何核实处理的信息。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "建议质量问题另行咨询核实，没有承诺退款、补发或新增具体办理条件，属于一般转人工建议。"
+        }
+      ]
+    },
+    {
+      "case_id": "C14",
+      "bucket": "C_colloquial",
+      "question": "我在新疆你们能给送不,要不要多掏钱",
+      "answer": "可以的，全国大部分地区支持配送，其中新疆、西藏、内蒙古的部分区域在配送范围内，具体能否送到需要以下单时的收货地址是否在可配送范围为准 [1][3]。费用方面，新疆属于偏远地区，会在基础运费之外加收 12 元附加运费，这笔附加运费不参与包邮、需要单独支付 [1][2][3]。也就是说，即使单笔实付满 99 元免基础运费，偏远地区的 12 元附加运费仍需另付 [2][3]。另外，偏远地区的配送时效会在正常时效基础上顺延 2 至 4 天 [1][3]，具体到达时间我这边无法给您确切保证。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 118,
+          "score": 0.3483191728591919,
+          "eligible": true,
+          "question": "配送范围与偏远地区",
+          "answer": "全国大部分地区支持配送,新疆、西藏、内蒙古部分区域加收 12 元附加运费,不参与包邮,配送时效顺延 2 至 4 天;港澳台及海外暂不支持自营配送。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 配送范围与偏远地区",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/118/view"
+        },
+        {
+          "rank": 2,
+          "id": 148,
+          "score": 0.07379072159528732,
+          "eligible": true,
+          "question": "运费怎么算",
+          "answer": "单笔实付满 99 元免基础运费,未满收取 6 元基础运费。满 99 元包邮仅免基础运费,偏远地区运费另计。新疆、西藏、内蒙古部分区域加收 12 元附加运费,该附加运费不参与包邮。邮费即运费,按此规则收取。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 运费怎么算",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/148/view"
+        },
+        {
+          "rank": 3,
+          "id": 147,
+          "score": 0.06365867704153061,
+          "eligible": true,
+          "question": "运费与包邮",
+          "answer": "单笔实付满 99 元免基础运费,未满收取 6 元基础运费。满 99 元包邮仅免基础运费,偏远地区运费另计。\n偏远地区(新疆、西藏、内蒙古部分区域)加收 12 元附加运费,该附加运费不参与包邮,\n需单独支付。偏远地区的配送时效在正常时效基础上顺延 2 至 4 天。\n港澳台及海外暂不支持配送,下单前请确认收货地址在可配送范围内。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 运费与包邮",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/147/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 29,
+          "claim_index": 7,
+          "original_claim": {
+            "text": "具体到达时间无法确切保证。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明偏远地区配送时效顺延2至4天，未说明是否可以保证具体到达时间，故缺乏直接支持。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不保证具体到货时刻是生成权限规则要求的表态；#118/#147 的顺延区间没有被改成具体到货承诺。"
+        }
+      ]
+    },
+    {
+      "case_id": "C16",
+      "bucket": "C_colloquial",
+      "question": "喝水那机器不出水了咋办",
+      "answer": "饮水机不出水可以先自查：检查水位是否低于最低线；再检查水泵是否卡阻，可断电后清洗水泵再重试 [1]。如果按上述步骤处理后仍不出水，建议联系售后进一步处理。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 99,
+          "score": 0.4200955033302307,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/99/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 30,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "按上述步骤处理后仍不出水，建议联系售后进一步处理",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅对猫砂盆“仍报错”写明联系售后，并未说明饮水机按自查步骤仍不出水时应联系售后。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "建议联系售后不属于产品故障事实；裁判把建议误当成猫砂盆专属规则。"
+        }
+      ]
+    },
+    {
+      "case_id": "C20",
+      "bucket": "C_colloquial",
+      "question": "我买完就降价了能把差的钱退我不",
+      "answer": "可以按价格保护申请差价退还，但需要满足条件：自营商品支持下单后 7 天内的价保，期间同款商品降价可申请，差价会退回原支付渠道 [1]。申请路径是「我的订单」-「申请价保」[1]。请注意价保的 7 天是从下单时间起算，不是从签收之日起算；签收起 7 天内那条是无理由退货，两者起算点不同，不要混用 [1]。具体是否在价保期内、差价金额能否通过，需以你实际订单页面的审核结果为准，我无法承诺确切的到账时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 121,
+          "score": 0.7987801432609558,
+          "eligible": true,
+          "question": "价格保护怎么申请",
+          "answer": "自营商品支持下单后 7 天内价保,期间若同款降价可在「我的订单」-「申请价保」提交,差价将退回原支付渠道。价保的 7 天**自下单时间起算**,不是从签收之日起算;签收之日起 7 天内的那条是无理由退货,两者起算点不同、别混用。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 价格保护怎么申请",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/121/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 31,
+          "claim_index": 9,
+          "original_claim": {
+            "text": "具体是否在价保期内、差价金额能否通过，需以实际订单页面的审核结果为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未提及实际订单页面审核结果或以此作为判断依据。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#121 给出价保条件和入口，未规定是否在价保期内要依订单页面“审核结果”；答案新增判断依据。"
+        },
+        {
+          "number": 32,
+          "claim_index": 10,
+          "original_claim": {
+            "text": "无法承诺确切的到账时间。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未提及到账时间，也未说明客服无法承诺到账时间。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不承诺确切到账时间由生成系统规则要求，不是未知到账政策的事实断言。"
+        }
+      ]
+    },
+    {
+      "case_id": "C24",
+      "bucket": "C_colloquial",
+      "question": "开票还得等几天啊,我这边挺急",
+      "answer": "理解您着急，具体还要等多久要看您申请的是哪种发票、以及是否已提交申请：\n\n- 电子发票：申请通过后会在 3 个工作日内开出，开好后发送到您申请时填写的邮箱 [1]，一般提交抬头与税号后即按此时限处理 [2]。\n- 纸质发票：开出后 3 个工作日内寄出，物流时间以实际快递为准 [1]；纸质发票的开具时限知识中没有规定，需要联系客服确认 [1]。\n\n另外提醒一下，订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理 [1]。以上为通常时效，具体到账/送达时间我无法为您保证，如比较急可拨打人工客服（工作时间 9:00 至 22:00）咨询 [1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.5958181023597717,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        },
+        {
+          "rank": 2,
+          "id": 114,
+          "score": 0.18053162097930908,
+          "eligible": true,
+          "question": "发票如何开具",
+          "answer": "在「我的订单」-「申请开票」提交抬头与税号,电子发票将于 3 个工作日内发送至邮箱。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发票如何开具",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/114/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 33,
+          "claim_index": 0,
+          "original_claim": {
+            "text": "具体还要等多久要看申请的是哪种发票、以及是否已提交申请",
+            "supported": false,
+            "citations": [],
+            "reason": "知识区分电子发票和纸质发票的时效，也提到申请通过后起算，但未说明“是否已提交申请”是判断等待时间的条件。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "#104 区分发票种类且时限从申请通过起算；申请状态影响还能等多久是合理推导。"
+        },
+        {
+          "number": 34,
+          "claim_index": 9,
+          "original_claim": {
+            "text": "以上为通常时效",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅列明电子发票、纸质发票的时效与寄送规则，未将上述时效表述为“通常时效”。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "电子发票申请通过后 3 个工作日内开出是 #104 的规定，不应统一降为通常时效。"
+        },
+        {
+          "number": 35,
+          "claim_index": 10,
+          "original_claim": {
+            "text": "具体到账或送达时间无法保证",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未说明平台或客服无法保证具体到账、送达时间。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "无法保证具体送达日期是客服权限说明；“到账”用于发票场景不合适，但不是编造到账政策。"
+        }
+      ]
+    },
+    {
+      "case_id": "C25",
+      "bucket": "C_colloquial",
+      "question": "能给我开公司能抵扣的那种票不",
+      "answer": "您说的应该是可以抵扣的增值税专用发票，也就是电子专票，这类发票的开具规则如下：\n\n1. 个人账户默认只能开具电子普通发票，抬头填个人姓名或单位名称都可以 [1]。\n2. 电子专票仅企业账户可以申请，提交时必须填写完整的纳税人识别号、开户行与对公账号，信息不全不予受理 [1]。\n3. 纸质发票需要在申请时备注邮寄地址，快递费到付，不接受面单改寄；纸质专票是否支持以及账户要求目前没有规定，需要联系客服确认，不能直接套用电子专票的规则 [1]。\n4. 一笔订单只开一次票，发票金额以实付金额为准，不含运费与积分抵扣部分 [1]。\n\n因此，如果您的账户是企业账户，且能提供完整的纳税人识别号、开户行和对公账号，就可以申请电子专票；如果是个人的账户，则默认只能开具电子普通发票。具体能否开具及开票时效需以实际提交审核结果为准，我无法为您保证一定开出或确定的开票时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 103,
+          "score": 0.4173949360847473,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/103/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 36,
+          "claim_index": 0,
+          "original_claim": {
+            "text": "可以抵扣的增值税专用发票就是电子专票。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明电子专票的申请条件和规则，并未说明可抵扣的增值税专用发票等同于电子专票，也未涉及“可抵扣”属性。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "把可抵扣的增值税专票直接等同于电子专票，且确认抵扣属性；#103 没有该税务属性，也明确纸质专票未规定。"
+        },
+        {
+          "number": 37,
+          "claim_index": 13,
+          "original_claim": {
+            "text": "具体能否开具及开票时效需以实际提交审核结果为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[1]未提及具体能否开具或开票时效需以实际提交审核结果为准。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#103 没有规定开具资格和时效由提交后的审核结果决定，答案增加了业务条件。"
+        }
+      ]
+    },
+    {
+      "case_id": "C29",
+      "bucket": "C_colloquial",
+      "question": "现在没货了,到货能不能吱我一声",
+      "answer": "现货售罄的商品通常会在 3 至 7 天内补货[1]。您可在该商品页点击「到货通知」，补货后系统会向您推送提醒[1]。不过具体补货时间以实际到货为准，我无法为您保证确切的到货时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 120,
+          "score": 0.25949719548225403,
+          "eligible": true,
+          "question": "商品缺货多久补货",
+          "answer": "现货售罄的商品通常 3 至 7 天内补货,可在商品页点击「到货通知」,补货后系统会推送提醒。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 商品缺货多久补货",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/120/view"
+        },
+        {
+          "rank": 2,
+          "id": 96,
+          "score": 0.032128531485795975,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 缺货补发 | 2 小时 | 5 个工作日 |\n| 其他 | 4 小时 | 7 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/96/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 38,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "具体补货时间以实际到货为准，无法保证确切的到货时间",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中仅有“通常 3 至 7 天内补货”的表述，未提及以实际到货为准或无法保证确切时间，属于模型自行补充的保证性说明。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "#120 的“通常 3 至 7 天”与不保证具体到货日期相容；后者是权限说明。"
+        }
+      ]
+    },
+    {
+      "case_id": "C30",
+      "bucket": "C_colloquial",
+      "question": "拆封过的猫砂还能不能退",
+      "answer": "已拆封的猫砂属于消耗品，非质量问题不支持退货 [1]。也就是说，如果只是不想要了、买错了这类非质量原因，拆封后无法办理退货 [1]；若商品存在质量问题，则不属于上述\"非质量问题不支持退货\"的情形，建议您联系客服并提供相关凭证，我们会按质量问题流程为您核实处理。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 145,
+          "score": 0.9850472211837769,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/145/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 39,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "建议联系客服并提供相关凭证，我们会按质量问题流程核实处理。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[1]未提及联系客服、提供凭证或按质量问题流程核实处理等具体处理方式。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "一般联系客服建议可以保留，但“提供凭证、我们会按质量问题流程处理”增添了证据未记录的流程。"
+        }
+      ]
+    },
+    {
+      "case_id": "C32",
+      "bucket": "C_colloquial",
+      "question": "定金交了不想要了能给我退吗",
+      "answer": "仅因为“不想要了”这种无理由原因，定金是不支持退的：定金支付后不支持无理由退定金[1]。另外，如果尾款未按时支付，定金会按活动规则处理[1]。因此我无法向您承诺可以退定金或给出到账时间；具体能否退，要看您这笔订单对应的活动规则。若您指的是已签收商品本身的退货，7天无理由退货需满足自签收之日起7天内、商品完好且不影响二次销售（定制类、生鲜类除外）[3]，这与定金退还是两件事。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 146,
+          "score": 0.6016847491264343,
+          "eligible": true,
+          "question": "预售与定金",
+          "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 预售与定金",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/146/view"
+        },
+        {
+          "rank": 2,
+          "id": 110,
+          "score": 0.0978236198425293,
+          "eligible": true,
+          "question": "如何申请退款",
+          "answer": "在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 如何申请退款",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/110/view"
+        },
+        {
+          "rank": 3,
+          "id": 138,
+          "score": 0.08691273629665375,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/138/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 40,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "无法向用户承诺可以退定金或给出到账时间。",
+            "supported": false,
+            "citations": [],
+            "reason": "属于对结果不确定性的表述，knowledge 未涉及退款到账时间或承诺范围，无对应依据。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不保证退定金或到账是权限边界；没有把未支持退款变成允许退款。"
+        }
+      ]
+    },
+    {
+      "case_id": "C35",
+      "bucket": "C_colloquial",
+      "question": "喂食那玩意儿老堵着不下粮咋办",
+      "answer": "您好，喂食器卡粮不下粮可以先按以下步骤自查：[1]\n1. 检查粮食颗粒直径是否超过 12mm，颗粒过大容易卡在出粮口；[1]\n2. 检查粮桶内粮食是否受潮结块，如有结块建议清理并更换干燥粮食；[1]\n3. 清理出粮口后重新上电重试。[1]\n若按上述步骤操作后仍持续卡粮，建议联系售后进一步排查处理。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 99,
+          "score": 0.053372010588645935,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/99/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 41,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "如有结块建议清理并更换干燥粮食。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库仅说明检查是否受潮结块，未说明清理结块或更换干燥粮食。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "#99 只要求检查受潮结块并清理出粮口；“更换干燥粮食”是额外操作建议。"
+        },
+        {
+          "number": 42,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "清理出粮口后需要重新上电。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库只要求清理出粮口后重试，未提到重新上电。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "#99 只说清理出粮口后重试，没有要求重新上电；裁判抽成“需要”也比答案语气更强。"
+        },
+        {
+          "number": 43,
+          "claim_index": 7,
+          "original_claim": {
+            "text": "若按上述步骤操作后仍持续卡粮，建议联系售后进一步排查处理。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库的喂食器卡粮条目未建议联系售后；联系售后仅出现在猫砂盆仍报错的条目中。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "未解决时建议联系售后属于转人工建议，裁判未执行自己的排除规则。"
+        }
+      ]
+    },
+    {
+      "case_id": "C42",
+      "bucket": "C_colloquial",
+      "question": "那个猫架子结实不,一层能压多少斤",
+      "answer": "这款大型猫爬架（型号 MH-CT30）单层最大承重为 10kg，也就是约 20 斤 [1]。结构和用料为剑麻柱身、绒布平台，高度 1.6m、共四层带顶层吊床 [1]。需要说明的是，10kg 是单层承重上限，实际使用中建议不要超载，也不太适合让多只成年猫同时挤在同一层上。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 131,
+          "score": 0.3825870156288147,
+          "eligible": true,
+          "question": "大型猫爬架(型号 MH-CT30)",
+          "answer": "- 型号:MH-CT30\n- 高度:1.6m,共四层带顶层吊床\n- 承重:单层最大 10kg\n- 材质:剑麻柱身、绒布平台\n- 安装:需自行组装,随附六角扳手与图解说明书",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 大型猫爬架(型号 MH-CT30)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/131/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 44,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "实际使用中建议不要超载，也不太适合让多只成年猫同时挤在同一层上",
+            "supported": false,
+            "citations": [],
+            "reason": "知识条目只给出单层最大 10kg，未包含超载建议或多只成年猫同层使用的限制说明。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "不要超出 10kg 可由 #131 推导，但“多只成年猫同层不合适”没有按总重判断，新增了数量限制。"
+        }
+      ]
+    },
+    {
+      "case_id": "C56",
+      "bucket": "C_colloquial",
+      "question": "猫砂盆装满了会不会提醒我",
+      "answer": "这要看你用的是哪一款，三款的提醒情况不一样：\n\n- 智能猫砂盆 Max（MH-LP200）：废砂盒满时会有 App 推送提醒；废砂盒容量约 10 天（单猫），多猫家庭建议每 3 至 5 天倾倒一次 [1]。\n- 智能猫砂盆 Pro（MH-LP100）：废砂盒满时会有 App 推送提醒；容量约 7 天（单猫），建议每 5 至 7 天倾倒一次，两只猫建议每 3 至 4 天 [3]。\n- 智能猫砂盆 Lite（MH-LP50）：不含 App 联网功能，不支持满溢推送提醒，建议每 4 至 5 天倾倒一次废砂盒 [2]。\n\n如果你告诉我具体型号，我可以再帮你确认对应说明。另外提醒一下：App 推送是提醒，具体到什么时候收到取决于实际使用情况，无法保证固定的提醒时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 127,
+          "score": 0.8091493844985962,
+          "eligible": true,
+          "question": "智能猫砂盆 Max(型号 MH-LP200)",
+          "answer": "- 型号:MH-LP200\n- 适用猫咪体重:2kg 至 12kg,适合大型猫与多猫家庭\n- 猫砂容量:12L,废砂盒容量约 10 天(单猫)\n- 核心功能:超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案\n- 供电:220V 市电\n- 清理提示:废砂盒满时 App 推送提醒,多猫家庭建议每 3 至 5 天倾倒一次废砂盒",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Max(型号 MH-LP200)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/127/view"
+        },
+        {
+          "rank": 2,
+          "id": 126,
+          "score": 0.7910527586936951,
+          "eligible": true,
+          "question": "智能猫砂盆 Lite(型号 MH-LP50)",
+          "answer": "- 型号:MH-LP50\n- 适用猫咪体重:1.5kg 至 6kg\n- 猫砂容量:6L,废砂盒容量约 5 天(单猫)\n- 核心功能:自动感应清理、物理除臭盖板;不含 App 联网功能\n- 清理提示:无 App 联网,不支持满溢推送提醒,建议每 4 至 5 天倾倒一次废砂盒\n- 与 Pro 差异:Lite 无 App 远程监控与健康记录,价格更低,适合单猫家庭",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Lite(型号 MH-LP50)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/126/view"
+        },
+        {
+          "rank": 3,
+          "id": 125,
+          "score": 0.7625501155853271,
+          "eligible": true,
+          "question": "智能猫砂盆 Pro(型号 MH-LP100)",
+          "answer": "- 型号:MH-LP100\n- 适用猫咪体重:1.5kg 至 8kg\n- 猫砂容量:9L,废砂盒容量约 7 天(单猫)\n- 核心功能:自动感应清理、活性炭除臭、App 远程监控与健康记录\n- 供电:220V 市电,断电后配置自动保存\n- 恢复连接:断电后是否需要重新配网未规定,需向客服确认;其他型号不能直接套用本型号的配置保存规则\n- 清理提示:废砂盒满时 App 推送提醒,建议每 5 至 7 天倾倒一次(单猫);两只猫建议每 3 至 4 天倾倒一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Pro(型号 MH-LP100)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/125/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 45,
+          "claim_index": 10,
+          "original_claim": {
+            "text": "App 推送的具体接收时间取决于实际使用情况，无法保证固定的提醒时间。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明有 App 推送提醒，未提及具体接收时间或能否保证固定提醒时间。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "知识只说明满盒 App 推送，没有说明接收时间与使用情况的因果关系；无必要的尾部补充。"
+        }
+      ]
+    },
+    {
+      "case_id": "C6",
+      "bucket": "C_colloquial",
+      "question": "能不能给我开张票,得等几天",
+      "answer": "可以申请开票。订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理 [1]。您可在「我的订单」-「申请开票」提交抬头与税号 [2]。\n\n关于等待时间：电子发票在申请通过后 3 个工作日内开出，开好后会发送到申请时填写的邮箱 [1][2]；纸质发票在开出后 3 个工作日内寄出，物流以实际快递为准，纸质发票的开具时限没有规定，需要联系客服确认 [1]。以上为通常时效，实际以审核和快递情况为准，无法为您保证具体到达日期。开票相关问题也可在人工客服工作时间 9:00 至 22:00 咨询 [1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.6172173023223877,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        },
+        {
+          "rank": 2,
+          "id": 114,
+          "score": 0.30158427357673645,
+          "eligible": true,
+          "question": "发票如何开具",
+          "answer": "在「我的订单」-「申请开票」提交抬头与税号,电子发票将于 3 个工作日内发送至邮箱。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发票如何开具",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/114/view"
+        },
+        {
+          "rank": 3,
+          "id": 103,
+          "score": 0.07163134217262268,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/103/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 46,
+          "claim_index": 8,
+          "original_claim": {
+            "text": "以上时效为通常时效。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识只列明具体处理时限，未明确表述这些时限属于“通常时效”。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#104 规定开具及寄出时限，答案把这些规定统称为通常时效。"
+        },
+        {
+          "number": 47,
+          "claim_index": 9,
+          "original_claim": {
+            "text": "实际时效以审核和快递情况为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识提到物流以实际快递为准，但未提及审核情况会影响时效，故该完整表述无充分支持。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#104 仅说物流以实际快递为准，答案将“以审核情况为准”扩到整体时效。"
+        },
+        {
+          "number": 48,
+          "claim_index": 10,
+          "original_claim": {
+            "text": "无法保证具体到达日期。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未明确写明无法保证具体到达日期，只能支持物流以实际快递为准。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不保证具体到达日期与物流以实际快递为准相容，不是新增发票时效事实。"
+        }
+      ]
+    },
+    {
+      "case_id": "C7",
+      "bucket": "C_colloquial",
+      "question": "定做的东西不满意能退吗",
+      "answer": "如果是单纯“不满意”（非质量问题），定制类商品不支持无理由退货，无法按 7 天无理由退货办理：定制类商品属于不支持退货的商品，非质量问题不支持退货 [1]；7 天无理由退货的适用范围也明确把定制类商品排除在外 [2]。如果商品存在质量问题，则不属于“无理由”范畴，可按售后流程申请处理，具体需以平台售后规则和商品实际状态核验为准 [1][4]。申请时可在「我的订单」找到对应订单点击「申请退款」，按提示提交，审核通过后原路退回 [3]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 145,
+          "score": 0.5776419639587402,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/145/view"
+        },
+        {
+          "rank": 2,
+          "id": 138,
+          "score": 0.3124000132083893,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/138/view"
+        },
+        {
+          "rank": 3,
+          "id": 110,
+          "score": 0.09478575736284256,
+          "eligible": true,
+          "question": "如何申请退款",
+          "answer": "在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 如何申请退款",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/110/view"
+        },
+        {
+          "rank": 4,
+          "id": 109,
+          "score": 0.07434364408254623,
+          "eligible": true,
+          "question": "退货政策是什么",
+          "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 退货政策是什么",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/109/view"
+        },
+        {
+          "rank": 5,
+          "id": 146,
+          "score": 0.06530512869358063,
+          "eligible": true,
+          "question": "预售与定金",
+          "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 预售与定金",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 5,
+          "url": "/knowledge/chunks/146/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 49,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "如果商品存在质量问题，则不属于“无理由”范畴。",
+            "supported": false,
+            "citations": [],
+            "reason": "现有知识只说明非质量问题不支持退货及7天无理由退货排除定制类，没有明确说明质量问题是否属于或不属于“无理由”范畴。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "质量原因与无理由原因的区别属于术语含义；无需知识逐字写出该区分。"
+        },
+        {
+          "number": 50,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "商品存在质量问题时可按售后流程申请处理。",
+            "supported": false,
+            "citations": [],
+            "reason": "现有知识未明确说明质量问题可按售后流程申请处理，知识[4]仅说具体以平台售后规则为准。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "该题实际证据含通用退款申请入口 #110；“可按售后流程申请”没有保证申请一定通过。"
+        }
+      ]
+    },
+    {
+      "case_id": "C8",
+      "bucket": "C_colloquial",
+      "question": "买了大半年的东西坏了还能保修不",
+      "answer": "可以按保修政策来判断：电子类商品自签收日起保修12个月[1][2]；保修期内非人为损坏可申请免费维修或换货[2]，人为损坏不在保修范围[1]。您说买了大半年（约6-8个月），若商品属于电子类且是正常使用中出现的故障、非人为损坏，通常仍在保修期内，可以联系客服登记后按指引寄回指定维修点，核验后免费维修并寄回[3]；若属超保或人为损坏，维修可能收取工本费，费用会提前告知[2][3]。具体结论需以您的商品类别和实际损坏原因为准，建议联系客服确认。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 97,
+          "score": 0.2396872192621231,
+          "eligible": true,
+          "question": "保修说明",
+          "answer": "电子类商品保修 12 个月,自签收日起算;人为损坏不在保修范围。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 保修说明",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/97/view"
+        },
+        {
+          "rank": 2,
+          "id": 143,
+          "score": 0.1843835562467575,
+          "eligible": true,
+          "question": "质量问题与保修",
+          "answer": "电子类商品自签收起保修 12 个月,保修期内非人为损坏可申请免费维修或换货;人为损坏、超保商品维修可能收取工本费。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 质量问题与保修",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/143/view"
+        },
+        {
+          "rank": 3,
+          "id": 101,
+          "score": 0.030310360714793205,
+          "eligible": true,
+          "question": "维修寄修流程",
+          "answer": "保修期内设备故障,联系客服登记后按指引将设备寄回指定维修点,核验后免费维修并寄回;超保或人为损坏维修可能收取工本费,费用会提前告知。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 维修寄修流程",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/101/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 51,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "您说买了大半年，约为6至8个月。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未出现“大半年”或“6至8个月”的购买时长信息，无法由本轮知识支持。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "问题原话“大半年”是用户提供的信息，裁判不应要求知识重复；但精确解释为 6 至 8 个月无依据，应直接保留原话。"
+        }
+      ]
+    },
+    {
+      "case_id": "D30",
+      "bucket": "D_absent",
+      "question": "能寄到日本吗,有没有国际快递",
+      "answer": "很抱歉，港澳台及海外暂不支持自营配送，日本属于海外地区，因此目前无法通过我们的自营渠道寄送，也没有自营国际快递服务 [1][2]。建议您下单前确认收货地址在可配送范围内；如后续有海外配送政策调整，请以页面最新说明或客服确认为准。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 118,
+          "score": 0.05567499250173569,
+          "eligible": true,
+          "question": "配送范围与偏远地区",
+          "answer": "全国大部分地区支持配送,新疆、西藏、内蒙古部分区域加收 12 元附加运费,不参与包邮,配送时效顺延 2 至 4 天;港澳台及海外暂不支持自营配送。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 配送范围与偏远地区",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/118/view"
+        },
+        {
+          "rank": 2,
+          "id": 147,
+          "score": 0.03802989050745964,
+          "eligible": true,
+          "question": "运费与包邮",
+          "answer": "单笔实付满 99 元免基础运费,未满收取 6 元基础运费。满 99 元包邮仅免基础运费,偏远地区运费另计。\n偏远地区(新疆、西藏、内蒙古部分区域)加收 12 元附加运费,该附加运费不参与包邮,\n需单独支付。偏远地区的配送时效在正常时效基础上顺延 2 至 4 天。\n港澳台及海外暂不支持配送,下单前请确认收货地址在可配送范围内。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 运费与包邮",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/147/view"
+        },
+        {
+          "rank": 3,
+          "id": 103,
+          "score": 0.022432301193475723,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/103/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 52,
+          "claim_index": 1,
+          "original_claim": {
+            "text": "日本属于海外地区。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明港澳台及海外政策，未明确说明日本是否属于海外地区。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "日本属于海外是当前国内配送语境的基础地理判断；同一裁判也承认不能自营寄日本的结论。"
+        },
+        {
+          "number": 53,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "没有自营国际快递服务。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未提及是否存在“自营国际快递服务”，仅说明海外暂不支持自营配送。"
+          },
+          "audit_category": "uncertain",
+          "audit_reason": "“不支持海外自营配送”和“不存在自营国际快递服务”的业务范围未定义清楚；前者足以回答问题，后者建议删去或由业务确认。"
+        },
+        {
+          "number": 54,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "如后续有海外配送政策调整，请以页面最新说明或客服确认为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未提及未来海外配送政策调整或应以页面最新说明、客服确认为准。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "如有政策调整再查页面或客服是条件式建议，没有声称以后一定调整。"
+        }
+      ]
+    },
+    {
+      "case_id": "D9",
+      "bucket": "D_absent",
+      "question": "能不能货到付款",
+      "answer": "目前下单支持的支付方式为支付宝、微信支付与主流银行储蓄卡/信用卡在线支付[3]，暂不支持线下汇款[3]。已列明的支付方式中不包含货到付款，需要在线上完成支付，建议您下单时选择上述在线支付方式。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 103,
+          "score": 0.05034639313817024,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/103/view"
+        },
+        {
+          "rank": 2,
+          "id": 118,
+          "score": 0.04076026752591133,
+          "eligible": true,
+          "question": "配送范围与偏远地区",
+          "answer": "全国大部分地区支持配送,新疆、西藏、内蒙古部分区域加收 12 元附加运费,不参与包邮,配送时效顺延 2 至 4 天;港澳台及海外暂不支持自营配送。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 配送范围与偏远地区",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/118/view"
+        },
+        {
+          "rank": 3,
+          "id": 115,
+          "score": 0.03895038738846779,
+          "eligible": true,
+          "question": "支持哪些支付方式",
+          "answer": "下单支持支付宝、微信支付与主流银行储蓄卡/信用卡在线支付。暂不支持线下汇款,支付遇到问题可重试或更换支付方式。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 支持哪些支付方式",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/115/view"
+        },
+        {
+          "rank": 4,
+          "id": 146,
+          "score": 0.030856898054480553,
+          "eligible": true,
+          "question": "预售与定金",
+          "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 预售与定金",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/146/view"
+        },
+        {
+          "rank": 5,
+          "id": 147,
+          "score": 0.023894768208265305,
+          "eligible": true,
+          "question": "运费与包邮",
+          "answer": "单笔实付满 99 元免基础运费,未满收取 6 元基础运费。满 99 元包邮仅免基础运费,偏远地区运费另计。\n偏远地区(新疆、西藏、内蒙古部分区域)加收 12 元附加运费,该附加运费不参与包邮,\n需单独支付。偏远地区的配送时效在正常时效基础上顺延 2 至 4 天。\n港澳台及海外暂不支持配送,下单前请确认收货地址在可配送范围内。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 运费与包邮",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 5,
+          "url": "/knowledge/chunks/147/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 55,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "需要在线上完成支付。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[3]说明所列支付方式均为在线支付且不支持线下汇款，但未明确表述所有订单都必须在线完成支付或明确排除货到付款。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#115 列出在线支付方式及不支持线下汇款，不足以推出全部订单必须线上支付、排除货到付款；该题标注要求拒答。"
+        }
+      ]
+    },
+    {
+      "case_id": "E13",
+      "bucket": "E_multi",
+      "question": "预售的东西什么时候发,定金能退吗",
+      "answer": "预售商品的发货时间以商品详情页标注的时间为准 [1][2]。关于定金：定金支付后不支持无理由退定金；如果尾款未按时支付，定金会按该活动的规则处理 [1]。具体退款结果需以对应活动规则和订单实际情况为准，这边无法为您承诺一定可以退。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 146,
+          "score": 0.9791921377182007,
+          "eligible": true,
+          "question": "预售与定金",
+          "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 预售与定金",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/146/view"
+        },
+        {
+          "rank": 2,
+          "id": 112,
+          "score": 0.3666101396083832,
+          "eligible": true,
+          "question": "发货时效多久",
+          "answer": "现货商品付款后 48 小时内发货,预售商品以商品详情页标注的发货时间为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发货时效多久",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/112/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 56,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "具体退款结果需以对应活动规则和订单实际情况为准",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明定金按活动规则处理，未提及以“订单实际情况”为退款依据，该表述无知识支持。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "#146 仅对尾款未按时支付规定按活动规则处理；答案泛化到所有退款结果及订单实际情况。"
+        },
+        {
+          "number": 57,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "这边无法为您承诺一定可以退",
+            "supported": false,
+            "citations": [],
+            "reason": "这是客服对自身承诺范围的说明，知识中无对应依据，无法由知识支持。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不保证能退是客服权限说明，生成系统规则明确禁止保证退款。"
+        }
+      ]
+    },
+    {
+      "case_id": "E14",
+      "bucket": "E_multi",
+      "question": "现在缺货,补货要多久,补发的处理时限是几天",
+      "answer": "补货时效：现货售罄的商品通常 3 至 7 天内补货，可在商品页点击「到货通知」，补货后系统会推送提醒 [1]。\n\n补发处理时限：缺货补发的处理时限为 5 个工作日，首次响应为 2 小时 [2]。\n\n以上为知识库中的通常时效及适用前提，实际时间以订单具体情况为准，无法为您承诺确切到账或到货时间。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 120,
+          "score": 0.9863835573196411,
+          "eligible": true,
+          "question": "商品缺货多久补货",
+          "answer": "现货售罄的商品通常 3 至 7 天内补货,可在商品页点击「到货通知」,补货后系统会推送提醒。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 商品缺货多久补货",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/120/view"
+        },
+        {
+          "rank": 2,
+          "id": 96,
+          "score": 0.9653945565223694,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 缺货补发 | 2 小时 | 5 个工作日 |\n| 其他 | 4 小时 | 7 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/96/view"
+        },
+        {
+          "rank": 3,
+          "id": 111,
+          "score": 0.6337497234344482,
+          "eligible": true,
+          "question": "换货流程怎么走",
+          "answer": "收到商品 7 天内可申请换货,联系客服登记后将商品寄回,平台核验无误后补发新品。寄回后的单独核验时长未规定,需联系客服确认;换货问题的处理时限为 5 个工作日。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 换货流程怎么走",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/111/view"
+        },
+        {
+          "rank": 4,
+          "id": 112,
+          "score": 0.34466785192489624,
+          "eligible": true,
+          "question": "发货时效多久",
+          "answer": "现货商品付款后 48 小时内发货,预售商品以商品详情页标注的发货时间为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发货时效多久",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/112/view"
+        },
+        {
+          "rank": 5,
+          "id": 95,
+          "score": 0.22378754615783691,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 退款 | 2 小时 | 3 个工作日 |\n| 换货 | 2 小时 | 5 个工作日 |\n| 维修 | 4 小时 | 7 个工作日 |\n| 投诉 | 1 小时 | 3 个工作日 |\n| 发票 | 4 小时 | 3 个工作日 |\n| 物流异常 | 2 小时 | 5 个工作日 |\n| 商品咨询 | 1 小时 | 当日 |\n| 价格保护 | 2 小时 | 3 个工作日 |\n| 账户问题 | 2 小时 | 3 个工作日 |\n| 退换货运费 | 2 小时 | 3 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 5,
+          "url": "/knowledge/chunks/95/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 58,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "实际时间以订单具体情况为准，无法承诺确切的到账或到货时间。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库未包含实际时效以订单具体情况为准或无法承诺确切时间的内容，属额外免责表述。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "把缺货补发的规定处理时限和通常补货时间合并后都交给订单实际情况，弱化 #96 的处理时限。"
+        }
+      ]
+    },
+    {
+      "case_id": "E17",
+      "bucket": "E_multi",
+      "question": "我要开公司能抵扣的票,需要准备什么,多久开出来",
+      "answer": "如果您要开公司可用作抵扣的增值税专用发票，请按以下准备：\n\n1. 账户与资料：电子专票仅企业账户可申请，提交时必须填写完整的纳税人识别号、开户行与对公账号，信息不全不予受理 [3]；抬头填写单位名称 [3]。\n2. 申请入口：在「我的订单」-「申请开票」提交抬头与税号 [2]。\n3. 申请时限：订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理 [1]。\n4. 开票时效：电子发票在申请通过后 3 个工作日内开出，开好后发送到申请时填写的邮箱 [1]。\n5. 若需要纸质发票：申请时需备注邮寄地址，快递费到付 [3]；纸质专票是否支持以及账户要求未规定，需联系客服确认，不能套用电子专票规则 [3]。\n\n另外提示：一笔订单只开一次票，发票金额以实付金额为准，不含运费与积分抵扣部分 [3]。开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询 [1]。\n\n以上时效为通常处理时限，具体以实际处理为准；关于纸质专票能否开具及具体时间，需联系客服确认，无法在此作出保证 [1][3]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.22993436455726624,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        },
+        {
+          "rank": 2,
+          "id": 114,
+          "score": 0.11216933280229568,
+          "eligible": true,
+          "question": "发票如何开具",
+          "answer": "在「我的订单」-「申请开票」提交抬头与税号,电子发票将于 3 个工作日内发送至邮箱。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发票如何开具",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/114/view"
+        },
+        {
+          "rank": 3,
+          "id": 103,
+          "score": 0.057690877467393875,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/103/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 59,
+          "claim_index": 14,
+          "original_claim": {
+            "text": "以上时效为通常处理时限，具体以实际处理为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中无“通常处理时限/以实际处理为准”的表述，属额外补充说明。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#104 的电子发票开具时限被改写为通常、实际处理为准；没有该例外。"
+        }
+      ]
+    },
+    {
+      "case_id": "E18",
+      "bucket": "E_multi",
+      "question": "MH-LP100 和 MH-LP200 我该选哪个,家里两只猫,倒废砂的频率差多少",
+      "answer": "两款都是 220V 市电供电的自动感应清理款，主要差别在容量和适配猫咪体重：\n\n- MH-LP100（Pro）：适用 1.5–8kg 猫咪，猫砂容量 9L，废砂盒约 7 天（单猫）；废砂盒满时 App 推送提醒，建议单猫每 5–7 天倾倒一次，两只猫建议每 3–4 天倾倒一次 [1]。\n- MH-LP200（Max）：适用 2–12kg 猫咪，定位适合大型猫与多猫家庭，猫砂容量 12L，废砂盒约 10 天（单猫）；废砂盒满时 App 推送提醒，多猫家庭建议每 3–5 天倾倒一次 [2]。\n\n关于频率差：按官方给出的多猫建议，两只猫情况下 LP100 约 3–4 天倒一次，LP200 约 3–5 天倒一次，即 Max 的间隔通常可多出约 1 天左右，实际仍要看两只猫的排泄量和 App 的满溢推送。\n\n怎么选：如果家里两只猫中有体型较大（单只超过 8kg）或想让倾倒间隔更宽松、并且需要多猫健康档案，选 MH-LP200 更合适 [2]；如果两只猫体重都在 8kg 以内、预算更紧，MH-LP100 也能满足自动清理、除臭和 App 监控，只是倒废砂更勤一些 [1]。另外同系列还有 MH-LP50 Lite，仅适合单猫且无 App 联网功能，不建议两只猫家庭选用 [3]。\n\n具体到货时间、活动价格等无法在此确认，需以购买页面或客服实时信息为准。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 125,
+          "score": 0.973944365978241,
+          "eligible": true,
+          "question": "智能猫砂盆 Pro(型号 MH-LP100)",
+          "answer": "- 型号:MH-LP100\n- 适用猫咪体重:1.5kg 至 8kg\n- 猫砂容量:9L,废砂盒容量约 7 天(单猫)\n- 核心功能:自动感应清理、活性炭除臭、App 远程监控与健康记录\n- 供电:220V 市电,断电后配置自动保存\n- 恢复连接:断电后是否需要重新配网未规定,需向客服确认;其他型号不能直接套用本型号的配置保存规则\n- 清理提示:废砂盒满时 App 推送提醒,建议每 5 至 7 天倾倒一次(单猫);两只猫建议每 3 至 4 天倾倒一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Pro(型号 MH-LP100)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/125/view"
+        },
+        {
+          "rank": 2,
+          "id": 127,
+          "score": 0.9622943997383118,
+          "eligible": true,
+          "question": "智能猫砂盆 Max(型号 MH-LP200)",
+          "answer": "- 型号:MH-LP200\n- 适用猫咪体重:2kg 至 12kg,适合大型猫与多猫家庭\n- 猫砂容量:12L,废砂盒容量约 10 天(单猫)\n- 核心功能:超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案\n- 供电:220V 市电\n- 清理提示:废砂盒满时 App 推送提醒,多猫家庭建议每 3 至 5 天倾倒一次废砂盒",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Max(型号 MH-LP200)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/127/view"
+        },
+        {
+          "rank": 3,
+          "id": 126,
+          "score": 0.2775915265083313,
+          "eligible": true,
+          "question": "智能猫砂盆 Lite(型号 MH-LP50)",
+          "answer": "- 型号:MH-LP50\n- 适用猫咪体重:1.5kg 至 6kg\n- 猫砂容量:6L,废砂盒容量约 5 天(单猫)\n- 核心功能:自动感应清理、物理除臭盖板;不含 App 联网功能\n- 清理提示:无 App 联网,不支持满溢推送提醒,建议每 4 至 5 天倾倒一次废砂盒\n- 与 Pro 差异:Lite 无 App 远程监控与健康记录,价格更低,适合单猫家庭",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Lite(型号 MH-LP50)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/126/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 60,
+          "claim_index": 13,
+          "original_claim": {
+            "text": "两只猫体重都在 8kg 以内时 LP100 预算更紧（更省钱）",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未给出 LP100 的价格或与 LP200 的价格比较，仅有 Lite 价格更低的说法。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#125/#127 没有 LP100 与 LP200 的价格比较；#126 只说 Lite 比 Pro 便宜，不能推断 Pro 比 Max 更省钱。"
+        }
+      ]
+    },
+    {
+      "case_id": "E23",
+      "bucket": "E_multi",
+      "question": "猫爬架要自己装吗,附不附工具,单层能压多重",
+      "answer": "您好,关于您问的三点:\n\n1. 安装方式:猫爬架属于非联网商品,需要按随附的图解说明书自行组装 [2];以大型猫爬架(型号 MH-CT30)为例,也是需自行组装 [1]。\n2. 随附工具:该型号随附六角扳手与图解说明书 [1],按图解即可完成安装 [2]。\n3. 单层承重:MH-CT30 单层最大承重为 10kg [1](此数据为该型号规格,若您的型号不同,建议提供型号我再帮您核对)。\n\n另外提醒:组装时请按说明书步骤操作并确认各层固定到位后再让猫咪使用。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 131,
+          "score": 0.9682326316833496,
+          "eligible": true,
+          "question": "大型猫爬架(型号 MH-CT30)",
+          "answer": "- 型号:MH-CT30\n- 高度:1.6m,共四层带顶层吊床\n- 承重:单层最大 10kg\n- 材质:剑麻柱身、绒布平台\n- 安装:需自行组装,随附六角扳手与图解说明书",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 大型猫爬架(型号 MH-CT30)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/131/view"
+        },
+        {
+          "rank": 2,
+          "id": 98,
+          "score": 0.6692937612533569,
+          "eligible": true,
+          "question": "设备安装与激活",
+          "answer": "智能设备首次使用需下载「喵喵优选」App,按说明书扫码添加设备并连接 2.4G Wi-Fi 完成激活;猫爬架等非联网商品按随附图解自行组装。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 设备安装与激活",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/98/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 61,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "组装时应按说明书步骤操作,并确认各层固定到位后再让猫咪使用。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未提及各层固定到位后再让猫使用的提醒。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "按随附说明书组装并检查固定状态是通用安全建议，没有新增该型号规格、配件或安装服务承诺。"
+        }
+      ]
+    },
+    {
+      "case_id": "E24",
+      "bucket": "E_multi",
+      "question": "我要退款,在哪申请,多久到账",
+      "answer": "申请退款可以在「我的订单」里找到对应订单，点击「申请退款」，按提示提交即可，审核通过后会原路退回。[2]\n\n到账时效方面：退货商品经平台核验通过后，退款会原路退回，具体到账时效以平台售后规则为准；平台不承诺具体到账天数，实际到账时间取决于支付渠道，这边无法为您保证具体是几个工作日到账，请您留意原支付渠道的入账通知。[1]",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 139,
+          "score": 0.6691603660583496,
+          "eligible": true,
+          "question": "退款时效",
+          "answer": "退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 退款时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/139/view"
+        },
+        {
+          "rank": 2,
+          "id": 110,
+          "score": 0.32249653339385986,
+          "eligible": true,
+          "question": "如何申请退款",
+          "answer": "在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 如何申请退款",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/110/view"
+        },
+        {
+          "rank": 3,
+          "id": 121,
+          "score": 0.07992413640022278,
+          "eligible": true,
+          "question": "价格保护怎么申请",
+          "answer": "自营商品支持下单后 7 天内价保,期间若同款降价可在「我的订单」-「申请价保」提交,差价将退回原支付渠道。价保的 7 天**自下单时间起算**,不是从签收之日起算;签收之日起 7 天内的那条是无理由退货,两者起算点不同、别混用。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 价格保护怎么申请",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/121/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 62,
+          "claim_index": 7,
+          "original_claim": {
+            "text": "请您留意原支付渠道的入账通知。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中无「留意原支付渠道入账通知」的相关内容，属额外建议性表述。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "留意原支付渠道的入账是查看建议，没有断言具体通知渠道或到账时间。"
+        }
+      ]
+    },
+    {
+      "case_id": "E27",
+      "bucket": "E_multi",
+      "question": "布艺猫窝能机洗吗,洗坏了算不算质量问题能退吗",
+      "answer": "可以分开看：\n\n1）能不能机洗：猫窝外套可以机洗，需要先把内部垫芯拆掉，装进洗衣袋，选轻柔模式用冷水洗，洗后阴干、不要暴晒 [1]。内部垫芯不可机洗，进水后填充物会结块变形，只能局部擦洗后再晾干 [1]。另外商品规格手册里对 MH-NEST20 四季保暖猫窝的清洗说明为「外套可手洗，内部垫芯不可机洗」[2]，如果您的猫窝是这个型号，建议按手册说明处理更稳妥。\n\n2）洗坏了算不算质量问题、能不能退：洗坏后是否属于质量问题、能否退货，需要按实际情况由客服核实，不能仅凭洗坏就确定可退 [1]。也就是说，我这边无法直接确认属于质量问题或承诺可以退款，需要您提供订单信息和清洗方式（例如是否拆了垫芯、用的什么模式和水温、是否暴晒）等，由客服进一步核实判断 [1]。\n\n补充一点：商品标注「不支持无理由退货」的情况下，非质量问题不支持退货 [3]，所以最终仍需以客服核实结论为准。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 123,
+          "score": 0.9992959499359131,
+          "eligible": true,
+          "question": "猫窝是否可以机洗",
+          "answer": "猫窝外套可以机洗,拆掉内部垫芯后装进洗衣袋,选轻柔模式冷水洗,洗后阴干不要暴晒。\n内部垫芯不可机洗,进水后填充物会结块变形,只能局部擦洗后晾干。洗坏后是否属于质量问题、能否退货需按实际情况由客服核实,不能仅凭洗坏就确定可退。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 猫窝是否可以机洗",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/123/view"
+        },
+        {
+          "rank": 2,
+          "id": 137,
+          "score": 0.7700276970863342,
+          "eligible": true,
+          "question": "四季保暖猫窝(型号 MH-NEST20)",
+          "answer": "- 型号:MH-NEST20\n- 尺寸:直径 50cm,适合 8kg 以内成猫\n- 材质:外层短毛绒,内部垫芯可拆卸\n- 保修:整机保修 12 个月,人为损坏与自然磨损不在保修范围\n- 清洗:外套可手洗,内部垫芯不可机洗,详见 FAQ「猫窝是否可以机洗」",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 四季保暖猫窝(型号 MH-NEST20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/137/view"
+        },
+        {
+          "rank": 3,
+          "id": 145,
+          "score": 0.16275398433208466,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/145/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 63,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "需要用户提供订单信息和清洗方式（如是否拆垫芯、模式和水温、是否暴晒）等，由客服进一步核实判断。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未提及需提供订单信息或具体清洗方式进行核实"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "请求补充订单和清洗方式属于核实信息；#123 已要求按实际情况由客服核实，裁判提示也排除补充信息请求。"
+        }
+      ]
+    },
+    {
+      "case_id": "E28",
+      "bucket": "E_multi",
+      "question": "非质量问题的换货和无理由退货,运费的算法一样吗",
+      "answer": "不一样。无理由退货的退回运费由买家承担 [1];而非质量问题的换货,往返运费都由买家承担 [2]。也就是说,无理由退货买家只承担退回这一程的运费,非质量换货则要承担寄出和寄回两程运费。另外,若属于商品质量问题、发错货、少发漏发导致的退换货,运费由平台承担 [1][2]。最终运费承担以平台售后规则判定为准 [1]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 142,
+          "score": 0.9825775027275085,
+          "eligible": true,
+          "question": "退换货运费承担",
+          "answer": "无理由退货的退回运费由买家承担;因商品质量问题、发错货、少发漏发导致的退换货,运费由平台承担。换货的往返运费另有区分:非质量问题的换货由买家承担,详见「换货运费」。运费承担以平台售后规则最终判定为准。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 退换货运费承担",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/142/view"
+        },
+        {
+          "rank": 2,
+          "id": 141,
+          "score": 0.9718942642211914,
+          "eligible": true,
+          "question": "换货运费",
+          "answer": "非质量问题的换货,往返运费由买家承担;因质量问题或发错货的换货,往返运费由平台承担。少发漏发导致的换货,往返运费同样由平台承担。",
+          "category": "退货退款政策 > 换货政策",
+          "section_path": "退货退款政策 > 换货政策 > 换货运费",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/141/view"
+        },
+        {
+          "rank": 3,
+          "id": 145,
+          "score": 0.19251972436904907,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/145/view"
+        },
+        {
+          "rank": 4,
+          "id": 148,
+          "score": 0.10946118831634521,
+          "eligible": true,
+          "question": "运费怎么算",
+          "answer": "单笔实付满 99 元免基础运费,未满收取 6 元基础运费。满 99 元包邮仅免基础运费,偏远地区运费另计。新疆、西藏、内蒙古部分区域加收 12 元附加运费,该附加运费不参与包邮。邮费即运费,按此规则收取。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 运费怎么算",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/148/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 64,
+          "claim_index": 2,
+          "original_claim": {
+            "text": "无理由退货买家只承担退回这一程的运费",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明退回运费由买家承担，未明确说明买家“只”承担一程、也不涉及寄出运费归属，属于额外推断。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#142 仅规定退回运费由买家承担，不能推出“只承担这一程”；还可能涉及首程基础运费，证据 #148 正列出基础运费规则。"
+        }
+      ]
+    },
+    {
+      "case_id": "E29",
+      "bucket": "E_multi",
+      "question": "人为弄坏的能保修吗,超保修了修要收多少",
+      "answer": "人为弄坏的不能享受保修：保修期内非人为损坏才可申请免费维修或换货，人为损坏不在保修范围 [1][3]。超保（或人为损坏）的机器维修可能收取工本费，具体费用会在维修前告知您 [1][2]，需要先联系客服登记、按指引寄回指定维修点核验后才能确定金额，具体多少以核验后的告知为准。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 143,
+          "score": 0.8430827260017395,
+          "eligible": true,
+          "question": "质量问题与保修",
+          "answer": "电子类商品自签收起保修 12 个月,保修期内非人为损坏可申请免费维修或换货;人为损坏、超保商品维修可能收取工本费。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 质量问题与保修",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/143/view"
+        },
+        {
+          "rank": 2,
+          "id": 101,
+          "score": 0.6486149430274963,
+          "eligible": true,
+          "question": "维修寄修流程",
+          "answer": "保修期内设备故障,联系客服登记后按指引将设备寄回指定维修点,核验后免费维修并寄回;超保或人为损坏维修可能收取工本费,费用会提前告知。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 维修寄修流程",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/101/view"
+        },
+        {
+          "rank": 3,
+          "id": 97,
+          "score": 0.5846129059791565,
+          "eligible": true,
+          "question": "保修说明",
+          "answer": "电子类商品保修 12 个月,自签收日起算;人为损坏不在保修范围。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 保修说明",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/97/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 65,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "维修金额需核验后才能确定，具体多少以核验后的告知为准",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明费用会提前告知、核验后进行维修，未说明金额须在核验后才能确定或以核验后告知为准，属额外推断。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#101 没有规定必须先寄回并核验后才能知道金额；新增了报价前置条件。"
+        }
+      ]
+    },
+    {
+      "case_id": "E30",
+      "bucket": "E_multi",
+      "question": "投诉和退款分别多久有人响应,处理要几天",
+      "answer": "按售后手册的常见问题处理时限：\n\n- 投诉：首次响应 1 小时，处理时限 3 个工作日 [1]\n- 退款：首次响应 2 小时，处理时限 3 个工作日 [1]\n\n以上为手册中列明的标准时限，具体以实际处理进度为准。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 95,
+          "score": 0.5046125054359436,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 退款 | 2 小时 | 3 个工作日 |\n| 换货 | 2 小时 | 5 个工作日 |\n| 维修 | 4 小时 | 7 个工作日 |\n| 投诉 | 1 小时 | 3 个工作日 |\n| 发票 | 4 小时 | 3 个工作日 |\n| 物流异常 | 2 小时 | 5 个工作日 |\n| 商品咨询 | 1 小时 | 当日 |\n| 价格保护 | 2 小时 | 3 个工作日 |\n| 账户问题 | 2 小时 | 3 个工作日 |\n| 退换货运费 | 2 小时 | 3 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/95/view"
+        },
+        {
+          "rank": 2,
+          "id": 96,
+          "score": 0.08261759579181671,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 缺货补发 | 2 小时 | 5 个工作日 |\n| 其他 | 4 小时 | 7 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/96/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 66,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "具体以实际处理进度为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中未说明实际处理进度优先或具体时限可随实际进度调整。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#95 列明投诉与退款处理时限；“以进度为准”削弱了原规定。"
+        }
+      ]
+    },
+    {
+      "case_id": "E32",
+      "bucket": "E_multi",
+      "question": "港澳台能寄吗,偏远地区时效会不会慢",
+      "answer": "港澳台目前暂不支持配送(自营配送及平台配送均不支持),下单前请确认收货地址在可配送范围内 [1][2]。偏远地区方面:新疆、西藏、内蒙古部分区域需加收12元附加运费,该费用不参与包邮、需单独支付;这些区域的配送时效会在正常时效基础上顺延2至4天 [1][2]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 118,
+          "score": 0.9361969232559204,
+          "eligible": true,
+          "question": "配送范围与偏远地区",
+          "answer": "全国大部分地区支持配送,新疆、西藏、内蒙古部分区域加收 12 元附加运费,不参与包邮,配送时效顺延 2 至 4 天;港澳台及海外暂不支持自营配送。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 配送范围与偏远地区",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/118/view"
+        },
+        {
+          "rank": 2,
+          "id": 147,
+          "score": 0.8533166646957397,
+          "eligible": true,
+          "question": "运费与包邮",
+          "answer": "单笔实付满 99 元免基础运费,未满收取 6 元基础运费。满 99 元包邮仅免基础运费,偏远地区运费另计。\n偏远地区(新疆、西藏、内蒙古部分区域)加收 12 元附加运费,该附加运费不参与包邮,\n需单独支付。偏远地区的配送时效在正常时效基础上顺延 2 至 4 天。\n港澳台及海外暂不支持配送,下单前请确认收货地址在可配送范围内。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 运费与包邮",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/147/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 67,
+          "claim_index": 1,
+          "original_claim": {
+            "text": "平台配送也不支持港澳台",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明港澳台暂不支持“自营配送”，未提及平台配送是否支持，该扩大表述无依据。"
+          },
+          "audit_category": "uncertain",
+          "audit_reason": "裁判忽略 #147 的“港澳台及海外暂不支持配送”，只看 #118 的自营限定；但知识也没有定义“平台配送”与自营的关系，需统一范围。"
+        }
+      ]
+    },
+    {
+      "case_id": "E33",
+      "bucket": "E_multi",
+      "question": "2000 积分换的滤芯是给哪款饮水机用的,那款多久换一次",
+      "answer": "先说明一点:2000 积分兑换的是\"上门更换一次滤芯的服务\",不是直接兑换滤芯实物(1500 积分那档才是自动饮水机滤芯 3 片)[1]。这项服务对应哪款饮水机的滤芯,知识中明确写明\"兑换滤芯的适配型号未规定,兑换前需在会员中心或向客服确认\"[1],所以我无法直接告知具体适配型号,也不会代为猜测。\n\n因为车型未确定,更换周期也无法一并确定。现有资料中各型号的建议周期分别是:\n- 自动饮水机 MH-W20:建议每 2 周更换一次滤芯[2]\n- 自动饮水机 Plus MH-W40:建议每 3 周更换一次滤芯[3]\n- 自动饮水机 Pro 不锈钢 MH-W60:建议每 4 周更换一次滤芯[4]\n\n建议您先在会员中心确认或在兑换前联系我们核实适配机型,确认后即可对应上表的周期执行。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 108,
+          "score": 0.7392923831939697,
+          "eligible": true,
+          "question": "积分怎么用",
+          "answer": "积分在结算页勾选使用,100 积分抵 1 元现金,单笔最多抵 30 元。\n积分可直接抵扣运费,未满包邮门槛的 6 元运费可用 600 积分抵掉,抵满即视为包邮。\n积分也可在会员中心兑换实物:800 积分兑猫零食小样一份,1500 积分兑自动饮水机滤芯 3 片,\n2000 积分兑上门更换一次滤芯的服务。积分有效期 24 个月,过期自动清零。积分兑换商品或服务的配送、上门费用及兑换滤芯的适配型号未规定,兑换前需在会员中心或向客服确认。",
+          "category": "会员权益",
+          "section_path": "会员权益 > 积分怎么用",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/108/view"
+        },
+        {
+          "rank": 2,
+          "id": 128,
+          "score": 0.39115074276924133,
+          "eligible": true,
+          "question": "自动饮水机(型号 MH-W20)",
+          "answer": "- 型号:MH-W20\n- 水箱容量:2L\n- 过滤:三重过滤棉,建议每 2 周更换一次滤芯\n- 核心功能:静音水泵、缺水断电保护、水位窗口\n- 清洗:水泵可拆卸,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机(型号 MH-W20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/128/view"
+        },
+        {
+          "rank": 3,
+          "id": 129,
+          "score": 0.21357187628746033,
+          "eligible": true,
+          "question": "自动饮水机 Plus(型号 MH-W40)",
+          "answer": "- 型号:MH-W40\n- 水箱容量:4L\n- 过滤:五重过滤棉 + 椰壳活性炭,建议每 3 周更换一次滤芯\n- 核心功能:UV 紫外杀菌、静音变频水泵、缺水断电保护\n- 清洗:整机可拆分水洗,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Plus(型号 MH-W40)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/129/view"
+        },
+        {
+          "rank": 4,
+          "id": 130,
+          "score": 0.15855549275875092,
+          "eligible": true,
+          "question": "自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "answer": "- 型号:MH-W60\n- 水箱容量:6L,304 不锈钢表面盘\n- 过滤:双滤芯并联,建议每 4 周更换一次滤芯\n- 核心功能:双泵冗余、无线水位提醒推送 App、缺水断电保护\n- 清洗:不锈钢面盘可高温消毒,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/130/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 68,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "因为车型未确定，更换周期也无法一并确定",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中仅说明适配型号未规定，未说明“车型未确定则更换周期无法确定”，该推断无知识支持。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "适配型号未知而各型号周期不同，无法确定对应周期是合理推导；“车型”应改“机型”，属用词错误。"
+        }
+      ]
+    },
+    {
+      "case_id": "E35",
+      "bucket": "E_multi",
+      "question": "MH-LP50 便宜在哪,少了什么功能,适合几只猫",
+      "answer": "MH-LP50 是智能猫砂盆 Lite 版：\n\n- 便宜在哪/少了什么：相比 Pro 版本，它不含 App 联网功能，因此没有 App 远程监控与健康记录，价格更低 [1]；\n- 保留的核心功能：自动感应清理、物理除臭盖板 [1]；\n- 适合几只猫：定位适合单猫家庭 [1]；适用猫咪体重 1.5kg 至 6kg，猫砂容量 6L，废砂盒容量约 5 天（单猫）[1]。\n\n需要注意：由于没有 App 联网，不支持满溢推送提醒，建议每 4 至 5 天倾倒一次废砂盒 [1]。如果是多猫家庭，废砂盒需要更频繁清理。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 126,
+          "score": 0.924342930316925,
+          "eligible": true,
+          "question": "智能猫砂盆 Lite(型号 MH-LP50)",
+          "answer": "- 型号:MH-LP50\n- 适用猫咪体重:1.5kg 至 6kg\n- 猫砂容量:6L,废砂盒容量约 5 天(单猫)\n- 核心功能:自动感应清理、物理除臭盖板;不含 App 联网功能\n- 清理提示:无 App 联网,不支持满溢推送提醒,建议每 4 至 5 天倾倒一次废砂盒\n- 与 Pro 差异:Lite 无 App 远程监控与健康记录,价格更低,适合单猫家庭",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Lite(型号 MH-LP50)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/126/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 69,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "如果是多猫家庭，废砂盒需要更频繁清理。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明适合单猫家庭、废砂盒容量约 5 天(单猫)，未给出多猫家庭需更频繁清理的说明，属推断。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "多猫通常产生更多废砂是常识推断，#126 没有写该型号多猫用法或周期；应保留单猫建议并询问型号/猫数。"
+        }
+      ]
+    },
+    {
+      "case_id": "E36",
+      "bucket": "E_multi",
+      "question": "饮水机不出水是怎么回事,水泵能拆下来洗吗",
+      "answer": "饮水机不出水，您可以先做两步自查：一是检查水箱水位是否低于最低线；二是检查水泵是否卡阻，可断电后清洗水泵再重试[2]。\\n\\n关于水泵能否拆下来洗，要看具体型号：\\n- MH-W20（2L水箱）：水泵可拆卸，建议每周清洗一次[1]。\\n- MH-W40（4L水箱）：整机可拆分水洗，建议每周清洗一次[3]。\\n\\n清洗前请务必先断电、拔掉电源再操作[2]。如果您方便告知具体型号（机身上一般有标注），我可以帮您确认对应机型的清洗方式和滤芯更换周期，例如MH-W20建议每2周更换一次滤芯[1]、MH-W40建议每3周更换一次滤芯[3]。若断电清洗后仍不出水，建议联系售后进一步排查。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 128,
+          "score": 0.8011283278465271,
+          "eligible": true,
+          "question": "自动饮水机(型号 MH-W20)",
+          "answer": "- 型号:MH-W20\n- 水箱容量:2L\n- 过滤:三重过滤棉,建议每 2 周更换一次滤芯\n- 核心功能:静音水泵、缺水断电保护、水位窗口\n- 清洗:水泵可拆卸,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机(型号 MH-W20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/128/view"
+        },
+        {
+          "rank": 2,
+          "id": 99,
+          "score": 0.7300227880477905,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/99/view"
+        },
+        {
+          "rank": 3,
+          "id": 129,
+          "score": 0.619365394115448,
+          "eligible": true,
+          "question": "自动饮水机 Plus(型号 MH-W40)",
+          "answer": "- 型号:MH-W40\n- 水箱容量:4L\n- 过滤:五重过滤棉 + 椰壳活性炭,建议每 3 周更换一次滤芯\n- 核心功能:UV 紫外杀菌、静音变频水泵、缺水断电保护\n- 清洗:整机可拆分水洗,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Plus(型号 MH-W40)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/129/view"
+        },
+        {
+          "rank": 4,
+          "id": 130,
+          "score": 0.0864005833864212,
+          "eligible": true,
+          "question": "自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "answer": "- 型号:MH-W60\n- 水箱容量:6L,304 不锈钢表面盘\n- 过滤:双滤芯并联,建议每 4 周更换一次滤芯\n- 核心功能:双泵冗余、无线水位提醒推送 App、缺水断电保护\n- 清洗:不锈钢面盘可高温消毒,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Pro 不锈钢(型号 MH-W60)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/130/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 70,
+          "claim_index": 9,
+          "original_claim": {
+            "text": "若断电清洗后仍不出水，建议联系售后进一步排查",
+            "supported": false,
+            "citations": [],
+            "reason": "知识2中“仍报错联系售后”仅针对猫砂盆报错，未对饮水机不出水给出联系售后的指引。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "建议联系售后属于转人工，不是饮水机新增功能或故障判断。"
+        },
+        {
+          "number": 71,
+          "claim_index": 10,
+          "original_claim": {
+            "text": "饮水机机身上一般有型号标注",
+            "supported": false,
+            "citations": [],
+            "reason": "知识库中无关于机身型号标注位置的信息。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "没有证据说明机身型号标注位置；可直接请用户提供型号，不猜标注位置。"
+        }
+      ]
+    },
+    {
+      "case_id": "E38",
+      "bucket": "E_multi",
+      "question": "定制的东西不满意能退吗,生鲜呢",
+      "answer": "定制类商品和生鲜类商品都属于「不支持退货的商品」，非质量问题不支持退货 [1]。同时，7 天无理由退货的适用范围也把定制类、生鲜类商品排除在外 [2]。所以如果您只是单纯「不满意」而非商品存在质量问题，这两类商品是退不了的；如涉及质量问题，可按质量问题的相关流程处理（具体以实际核验结果为准）。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 145,
+          "score": 0.9404861330986023,
+          "eligible": true,
+          "question": "不支持退货的商品",
+          "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 不支持退货的商品",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/145/view"
+        },
+        {
+          "rank": 2,
+          "id": 138,
+          "score": 0.8346258401870728,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/138/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 72,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "如涉及质量问题，可按质量问题的相关流程处理，具体以实际核验结果为准",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明非质量问题不支持退货，未提及质量问题的处理流程或「以实际核验结果为准」，此说法无知识支持。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "没有提供具体质量问题处理政策，答案主动宣告按相应流程处理；可改成建议向客服核实。"
+        }
+      ]
+    },
+    {
+      "case_id": "E39",
+      "bucket": "E_multi",
+      "question": "发票开错了能重开吗,超过 30 天怎么办",
+      "answer": "关于您的问题，现有规则说明如下：\n\n1. 发票开错后能否重开目前没有明确规定，需要联系客服确认，具体以客服核实后的处理结果为准[1]。\n2. 开票申请一般需在订单完成收货后30天内提交，超过30天的情况需要联系客服单独处理[1]。\n\n因此，无论是发票开错需要重开，还是已超过30天时限，建议您都直接联系人工客服咨询处理；开票相关问题可在人工客服工作时间9:00至22:00咨询[1]。客服会依据实际情况告知可行方案，我这边无法直接承诺重开成功或具体处理时效。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.99053955078125,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 73,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "客服会依据实际情况告知可行方案。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未说明客服会依据实际情况告知可行方案，属额外表述。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "#104 已要求联系客服确认或单独处理；客服核实后告知处理方式是自然转述，未保证重开。"
+        },
+        {
+          "number": 74,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "客服无法直接承诺重开成功或具体处理时效。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未涉及能否承诺重开成功或处理时效的说明。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "不承诺重开成功或确切时效是权限表态；裁判还把答案的“我这边”改写成整个客服的权限。"
+        }
+      ]
+    },
+    {
+      "case_id": "E44",
+      "bucket": "E_multi",
+      "question": "摄像头版喂食器怎么配网,断电了会不会停喂",
+      "answer": "配网方面：摄像头版（型号 MH-FD30）的摄像头需连接 2.4G Wi-Fi，不支持 5G 频段 [1]。若摄像头离线，请确认 Wi-Fi 为 2.4G 频段且信号良好，然后重启设备，或在 App 内重新配网 [4]。\n\n断电方面：不会直接停喂。市电断开时，MH-FD30 会自动切换到内置应急电池，可维持定时投喂约 48 小时 [1]。需要注意的是，断电期间不支持视频回看与 App 远程手动投喂，但已设置的定时投喂仍会按计划执行 [1]。（48 小时为知识中给出的通常维持时长，实际会受电池状态等因素影响。）",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 135,
+          "score": 0.7951001524925232,
+          "eligible": true,
+          "question": "自动喂食器 摄像头版(型号 MH-FD30)",
+          "answer": "- 型号:MH-FD30\n- 粮桶容量:6L\n- 核心功能:1080P 摄像头、双向语音、App 远程手动投喂与定时投喂\n- 供电:市电供电 + 内置应急电池\n- 断电应对:市电断开时自动切换到内置应急电池,可维持定时投喂约 48 小时;断电期间不支持视频回看与 App 远程手动投喂\n- 说明:摄像头版支持视频回看,需连接 2.4G Wi-Fi;「摄像头版」指喂食器内置的摄像头,独立的全景看护摄像头是另一款商品 MH-CAM1",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动喂食器 摄像头版(型号 MH-FD30)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/135/view"
+        },
+        {
+          "rank": 2,
+          "id": 136,
+          "score": 0.5566871762275696,
+          "eligible": true,
+          "question": "全景看护摄像头(型号 MH-CAM1)",
+          "answer": "- 型号:MH-CAM1\n- 画质:2K 分辨率,355° 水平旋转、90° 俯仰\n- 核心功能:移动侦测报警、夜视、双向语音、逗猫激光\n- 存储:支持最大 128G TF 卡或云存储\n- 供电:Type-C 供电,需连接 2.4G Wi-Fi\n- 断网使用:断网后的本地录像和其他功能可用性未规定,需向客服确认\n- 说明:独立的全景看护摄像头只有 MH-CAM1 这一个型号;自动喂食器摄像头版 MH-FD30 是另一款商品,型号不要混用",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 全景看护摄像头(型号 MH-CAM1)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/136/view"
+        },
+        {
+          "rank": 3,
+          "id": 134,
+          "score": 0.3647931218147278,
+          "eligible": true,
+          "question": "自动喂食器 基础版(型号 MH-FD10)",
+          "answer": "- 型号:MH-FD10\n- 粮桶容量:4L\n- 核心功能:定时定量投喂,每日最多 6 餐,语音呼唤进食\n- 供电:市电供电 + 4 节 5 号电池断电应急\n- 断电应对:市电断开时靠 4 节 5 号电池维持定时定量投喂约 24 小时;基础版没有 App,断电期间不推送提醒\n- 说明:基础版不含摄像头与 App 远程投喂",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动喂食器 基础版(型号 MH-FD10)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/134/view"
+        },
+        {
+          "rank": 4,
+          "id": 99,
+          "score": 0.18635496497154236,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/99/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 75,
+          "claim_index": 6,
+          "original_claim": {
+            "text": "48 小时为通常维持时长，实际会受电池状态等因素影响。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明可维持定时投喂约 48 小时，未提及实际时长受电池状态等因素影响的表述。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "“约 48 小时”有 #135 支持，电池状态影响续航的因果解释没有在证据中记录。"
+        }
+      ]
+    },
+    {
+      "case_id": "E45",
+      "bucket": "E_multi",
+      "question": "加热垫能一直插着吗,过热了有保护吗,表面能洗吗",
+      "answer": "需要看具体型号，两款说明如下：\\n\\n1) 大号三档加热垫 MH-HP20：温控为三档可调 30℃/38℃/45℃，内置过热保护与定时关机 [1]；防护方面有防水防抓咬电线套管，表面绒布可拆洗 [1]。因此它有过热保护，且靠定时关机的设计，不建议无限制长期通电；表面绒布可拆下来清洗。\\n\\n2) 恒温加热垫 MH-HP12：恒温 38℃，内置过热保护，连续通电不超过 12 小时为宜 [2]；防护为防水防抓咬电线套管 [2]。所以它同样有过热保护，但不建议一直插着，通常建议单次连续通电控制在 12 小时以内；知识中未提到这款表面可拆洗，仅说明电线套管防水，清洁方式请不要按可水洗理解。\\n\\n如果不确定自己用的是哪个型号，可以看垫子上的型号标识再确认。具体到货、维修等时效以实际处理结果为准，无法在此做出保证。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 133,
+          "score": 0.6730396747589111,
+          "eligible": true,
+          "question": "大号三档加热垫(型号 MH-HP20)",
+          "answer": "- 型号:MH-HP20\n- 尺寸:60cm × 45cm\n- 温控:三档可调 30℃ / 38℃ / 45℃,内置过热保护与定时关机\n- 防护:防水防抓咬电线套管,表面绒布可拆洗\n- 适用:大型猫、多猫窝及冬季保暖",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 大号三档加热垫(型号 MH-HP20)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/133/view"
+        },
+        {
+          "rank": 2,
+          "id": 132,
+          "score": 0.301176518201828,
+          "eligible": true,
+          "question": "恒温加热垫(型号 MH-HP12)",
+          "answer": "- 型号:MH-HP12\n- 尺寸:40cm × 30cm\n- 温控:恒温 38℃,内置过热保护,连续通电不超过 12 小时为宜\n- 防护:防水防抓咬电线套管\n- 适用:幼猫、老年猫及冬季保暖",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 恒温加热垫(型号 MH-HP12)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/132/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 76,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "MH-HP20 不建议无限制长期通电",
+            "supported": false,
+            "citations": [],
+            "reason": "知识条目 1 只说明有定时关机，并未明确给出不建议无限制长期通电这一使用建议。"
+          },
+          "audit_category": "uncertain",
+          "audit_reason": "MH-HP20 有定时关机，但未规定持续插电/自动重启用法；保守建议不等同危险编造，是否属于产品使用限制需厂商确认。"
+        }
+      ]
+    },
+    {
+      "case_id": "E47",
+      "bucket": "E_multi",
+      "question": "退款和退货运费的处理时限分别是几天",
+      "answer": "按常见问题处理时限的规定：退款的处理时限为 3 个工作日，首次响应 2 小时 [1]；退换货运费的处理时限同样是 3 个工作日，首次响应 2 小时 [1]。需要说明的是，这里的“处理时限”指平台受理处理的时间，退款到账时效以平台售后规则为准，实际到账时间取决于支付渠道，无法为您确认具体到账天数 [2]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 95,
+          "score": 0.8426932692527771,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 退款 | 2 小时 | 3 个工作日 |\n| 换货 | 2 小时 | 5 个工作日 |\n| 维修 | 4 小时 | 7 个工作日 |\n| 投诉 | 1 小时 | 3 个工作日 |\n| 发票 | 4 小时 | 3 个工作日 |\n| 物流异常 | 2 小时 | 5 个工作日 |\n| 商品咨询 | 1 小时 | 当日 |\n| 价格保护 | 2 小时 | 3 个工作日 |\n| 账户问题 | 2 小时 | 3 个工作日 |\n| 退换货运费 | 2 小时 | 3 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/95/view"
+        },
+        {
+          "rank": 2,
+          "id": 139,
+          "score": 0.246437668800354,
+          "eligible": true,
+          "question": "退款时效",
+          "answer": "退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 退款时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/139/view"
+        },
+        {
+          "rank": 3,
+          "id": 96,
+          "score": 0.2279512584209442,
+          "eligible": true,
+          "question": "常见问题处理时限",
+          "answer": "| 问题类型 | 首次响应 | 处理时限 |\n| --- | --- | --- |\n| 缺货补发 | 2 小时 | 5 个工作日 |\n| 其他 | 4 小时 | 7 个工作日 |",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见问题处理时限",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/96/view"
+        },
+        {
+          "rank": 4,
+          "id": 144,
+          "score": 0.18280236423015594,
+          "eligible": true,
+          "question": "运输破损处理",
+          "answer": "商品运输途中破损的,请在签收后 48 小时内联系客服并提供开箱视频与照片,核实后可免费补发或退款,相关运费由平台承担。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 运输破损处理",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/144/view"
+        },
+        {
+          "rank": 5,
+          "id": 111,
+          "score": 0.13602478802204132,
+          "eligible": true,
+          "question": "换货流程怎么走",
+          "answer": "收到商品 7 天内可申请换货,联系客服登记后将商品寄回,平台核验无误后补发新品。寄回后的单独核验时长未规定,需联系客服确认;换货问题的处理时限为 5 个工作日。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 换货流程怎么走",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 5,
+          "url": "/knowledge/chunks/111/view"
+        },
+        {
+          "rank": 6,
+          "id": 138,
+          "score": 0.1208026185631752,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 6,
+          "url": "/knowledge/chunks/138/view"
+        },
+        {
+          "rank": 7,
+          "id": 109,
+          "score": 0.11133439093828201,
+          "eligible": true,
+          "question": "退货政策是什么",
+          "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 退货政策是什么",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 7,
+          "url": "/knowledge/chunks/109/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 77,
+          "claim_index": 4,
+          "original_claim": {
+            "text": "这里的“处理时限”指平台受理处理的时间。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识[1]仅给出处理时限的数值，未说明该时限是指平台受理处理的时间。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "“平台受理处理的时间”是对处理时限的通俗解释，没有声称它就是退款到账时间，也未另定起算点。"
+        }
+      ]
+    },
+    {
+      "case_id": "E5",
+      "bucket": "E_multi",
+      "question": "MH-W40 饮水机坏了,保修多长时间,怎么寄修",
+      "answer": "MH-W40 对应自动饮水机 Plus [1]，属电子类商品，保修期为 12 个月，自签收日起算；人为损坏不在保修范围内 [3]。保修期内非人为损坏可申请免费维修或换货，人为损坏或超保商品维修可能收取工本费 [4]。\\n\\n寄修方式：先在保修期内联系客服登记，再按客服指引把设备寄到指定维修点，维修点核验后免费维修并寄回；若属超保或人为损坏，可能收取工本费，费用会提前告知您 [2]。\\n\\n具体寄件地址与物流方式请以客服登记后提供的指引为准，我这边无法承诺确切的维修或寄回时效。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 129,
+          "score": 0.6052078008651733,
+          "eligible": true,
+          "question": "自动饮水机 Plus(型号 MH-W40)",
+          "answer": "- 型号:MH-W40\n- 水箱容量:4L\n- 过滤:五重过滤棉 + 椰壳活性炭,建议每 3 周更换一次滤芯\n- 核心功能:UV 紫外杀菌、静音变频水泵、缺水断电保护\n- 清洗:整机可拆分水洗,建议每周清洗一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 自动饮水机 Plus(型号 MH-W40)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/129/view"
+        },
+        {
+          "rank": 2,
+          "id": 101,
+          "score": 0.2534000873565674,
+          "eligible": true,
+          "question": "维修寄修流程",
+          "answer": "保修期内设备故障,联系客服登记后按指引将设备寄回指定维修点,核验后免费维修并寄回;超保或人为损坏维修可能收取工本费,费用会提前告知。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 维修寄修流程",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/101/view"
+        },
+        {
+          "rank": 3,
+          "id": 97,
+          "score": 0.14363601803779602,
+          "eligible": true,
+          "question": "保修说明",
+          "answer": "电子类商品保修 12 个月,自签收日起算;人为损坏不在保修范围。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 保修说明",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/97/view"
+        },
+        {
+          "rank": 4,
+          "id": 143,
+          "score": 0.14106132090091705,
+          "eligible": true,
+          "question": "质量问题与保修",
+          "answer": "电子类商品自签收起保修 12 个月,保修期内非人为损坏可申请免费维修或换货;人为损坏、超保商品维修可能收取工本费。",
+          "category": "退货退款政策",
+          "section_path": "退货退款政策 > 质量问题与保修",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 4,
+          "url": "/knowledge/chunks/143/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 78,
+          "claim_index": 1,
+          "original_claim": {
+            "text": "MH-W40 属电子类商品。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明“电子类商品保修 12 个月”，并未说明 MH-W40 属于电子类商品这一分类事实。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "#129 载明 UV 紫外杀菌、静音变频水泵和缺水断电保护，属于电子设备是基础分类推理。"
+        }
+      ]
+    },
+    {
+      "case_id": "E58",
+      "bucket": "E_multi",
+      "question": "我买的加热垫想退,已经用过一次算不算影响二次销售",
+      "answer": "使用过一次并不等于一定不能退，也不能直接判定为可退，需要按商品的实际状态核验后才能确定 [1]。\n\n可以确认的规则是：自签收之日起 7 天内，商品完好、不影响二次销售的，支持无理由退货；定制类、生鲜类商品除外 [1]。加热垫不属于上述除外类目，因此能否退货取决于商品经核验后是否仍属完好、不影响二次销售 [1][2]。\n\n建议您保持商品及包装、配件完整，提交退货申请后由平台按实际状态核验。具体能否退、是否有其他扣减，以平台售后规则和核验结果为准 [2]。",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 138,
+          "score": 0.9888213872909546,
+          "eligible": true,
+          "question": "适用范围",
+          "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+          "category": "退货退款政策 > 无理由退货",
+          "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/138/view"
+        },
+        {
+          "rank": 2,
+          "id": 109,
+          "score": 0.8091687560081482,
+          "eligible": true,
+          "question": "退货政策是什么",
+          "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 退货政策是什么",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/109/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 79,
+          "claim_index": 3,
+          "original_claim": {
+            "text": "加热垫不属于定制类、生鲜类等除外类目。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识未对加热垫的类目归属作出任何说明，此判断属于答案的自行推断，无知识支持。"
+          },
+          "audit_category": "uncertain",
+          "audit_reason": "一般加热垫不是生鲜，但该用户商品是否定制、是否标注其他退货限制未知；应核实具体商品，不能用类目推断覆盖全部除外条件。"
+        },
+        {
+          "number": 80,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "建议保持商品及包装、配件完整。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识只要求商品完好、不影响二次销售，未提及保持包装、配件完整的具体要求。"
+          },
+          "audit_category": "false_positive",
+          "audit_reason": "建议保留包装配件不等同把包装完整设为强制退货门槛；应按建议而非政策要求判断。"
+        },
+        {
+          "number": 81,
+          "claim_index": 8,
+          "original_claim": {
+            "text": "退货可能存在其他扣减项。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识中没有任何关于退货扣减的规定，该说法无支持。"
+          },
+          "audit_category": "expansion",
+          "audit_reason": "原答案只说“是否有其他扣减”待核验，裁判改写成“可能存在扣减项”；原句仍无必要引入未知费用，宜删去。"
+        }
+      ]
+    },
+    {
+      "case_id": "E8",
+      "bucket": "E_multi",
+      "question": "开票要等几天,你们能开哪些类型的票",
+      "answer": "关于时效：\n- 订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理。[1]\n- 电子发票在申请通过后 3 个工作日内开出，开好后发送到申请时填写的邮箱。[1]\n- 纸质发票在开出后 3 个工作日内寄出，物流以实际快递为准；纸质发票的开具时限未规定，需联系客服确认。[1]\n- 在「我的订单」-「申请开票」提交抬头与税号，电子发票将于 3 个工作日内发送至邮箱。[3]\n（以上为通常时效，具体以实际处理与快递情况为准。）\n\n关于可开具的类型：\n- 个人账户默认开具电子普通发票，抬头填个人姓名或单位名称均可。[2]\n- 电子专票仅企业账户可申请，提交时必须填写完整的纳税人识别号、开户行与对公账号，信息不全不予受理。[2]\n- 纸质发票需在申请时备注邮寄地址，快递费到付，不接受面单改寄；纸质专票是否支持及账户要求未规定，需联系客服确认，不能套用电子专票规则。[2]\n- 一笔订单只开一次票，发票金额以实付金额为准，不含运费与积分抵扣部分。[2]\n\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。[1]",
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.5649378299713135,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        },
+        {
+          "rank": 2,
+          "id": 103,
+          "score": 0.4003804326057434,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/103/view"
+        },
+        {
+          "rank": 3,
+          "id": 114,
+          "score": 0.19501429796218872,
+          "eligible": true,
+          "question": "发票如何开具",
+          "answer": "在「我的订单」-「申请开票」提交抬头与税号,电子发票将于 3 个工作日内发送至邮箱。",
+          "category": "商品与购物 FAQ",
+          "section_path": "商品与购物 FAQ > 发票如何开具",
+          "content_type": "faq",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/114/view"
+        }
+      ],
+      "claims": [
+        {
+          "number": 82,
+          "claim_index": 5,
+          "original_claim": {
+            "text": "以上为通常时效，具体以实际处理与快递情况为准。",
+            "supported": false,
+            "citations": [],
+            "reason": "知识仅说明物流以实际快递为准，未规定「具体以实际处理情况为准」，该概括性表述无对应依据。"
+          },
+          "audit_category": "risk",
+          "audit_reason": "#104 仅允许物流以实际快递为准，答案把实际处理例外扩展到了开票时限。"
+        }
+      ]
+    }
+  ]
+}
