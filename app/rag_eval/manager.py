@@ -60,7 +60,7 @@ class EvaluationManager:
                   "rerank_model", "rerank_min_score", "retrieval_min_score", "llm_base_url", "llm_model",
                   "llm_temperature", "llm_reasoning_effort", "structured_output_method", "tool_timeout_seconds",
                   "tool_max_retries", "retrieval_timeout_seconds", "shop_name", "history_max_tokens", "rag_eval_concurrency")
-        sources = ("services/chat.py", "knowledge/retrieval.py", "knowledge/understanding.py", "knowledge/answering.py", "knowledge/evidence_policy.py",
+        sources = ("knowledge/retrieval.py", "knowledge/understanding.py", "knowledge/answering.py", "knowledge/evidence_policy.py",
                    "knowledge/vector_store.py", "knowledge/reranking.py", "prompts.py", "tools/business.py", "tools/executor.py", "tools/registry.py", "rag_eval/engine.py", "rag_eval/data.py", "rag_eval/retrieval_pass.py", "rag_eval/report.py", "rag_eval/manager.py", "rag_eval/generation_pass.py", "rag_eval/judging.py", "rag_eval/storage.py", "rag_eval/execution.py", "model.py")
         app = Path(__file__).resolve().parents[1]
         return {"config": {k: getattr(self.settings, k) for k in fields}, "cases": cases,

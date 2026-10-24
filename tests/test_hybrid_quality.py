@@ -65,13 +65,14 @@ def test_guard_rejects_missing_or_unknown_citations(answer):
     assert not result.sufficient
 
 
-def test_guarded_chat_publishes_sources_and_original(make_app):
-    model = FakeChatModel(turns=[{"text": "未核对的文字不应显示", "tool_calls": [{"id": "c1", "name": "query_faq", "args": {"keyword": "退货"}}]}],
-                          structured_args=dict(sufficient=True, reason="证据充分", answer="七天内可以退。[1]"))
+def test_chat_sources_open_the_original_knowledge_page(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "退款退货"},
+        turns=[{"text": "七天内可以退。[1]"}],
+    )
     app = make_app(model, retrieval_min_score=0)
     ids = index_chunks(app, [dict(category="退货", questions="退货", answer="七天内可以退。", section_path="政策 > 退货")])
-    app.state.knowledge.guard = EvidenceGuard(model)
-    events = chat(app, "退货")
+    events = chat(app, "退货政策是什么")
     sources = next(data["sources"] for name, data in events if name == "sources")
     assert sources[0]["id"] == ids[0]
     assert sources[0]["section_path"] == "政策 > 退货"
@@ -85,57 +86,41 @@ def test_guarded_chat_publishes_sources_and_original(make_app):
 
 
 @pytest.mark.parametrize("has_hit", [True, False])
-def test_refusal_records_original_question_and_session(make_app, has_hit):
-    model = FakeChatModel(turns=[{"tool_calls": [{"id": "c1", "name": "query_faq", "args": {"keyword": "保修"}}]}],
-                          structured_args=dict(sufficient=False, reason="证据没有覆盖终身保修", answer=""))
-    app = make_app(model, retrieval_min_score=0)
+def test_weak_chat_evidence_records_original_question_and_session(make_app, has_hit):
+    model = FakeChatModel(structured_args={"intent": "退款退货"})
+    app = make_app(model, retrieval_min_score=1.0)
     if has_hit:
         index_chunks(app, [dict(category="保修", questions="保修", answer="请联系人工。")])
-    app.state.knowledge.guard = EvidenceGuard(model)
+    app.state.knowledge = KnowledgeBase(
+        app.state.database,
+        app.state.vector_store,
+        app.state.embeddings,
+        min_score=1.0,
+        strategy="dense",
+    )
     events = chat(app, "可以终身保修吗？", "quality-session")
     text = "".join(d["content"] for n, d in events if n == "token")
-    assert "没有足够依据" in text
+    assert "没有足够" in text
     with app.state.database.session() as session:
         rows = session.scalars(select(LowConfidenceQuestion)).all()
         assert len(rows) == 1
         assert rows[0].question == "可以终身保修吗？"
         assert rows[0].conversation_id == "quality-session"
-        assert rows[0].entry_point == ("chat_generation" if has_hit else "chat_retrieval")
+        assert rows[0].entry_point == "workflow_forced_rag"
         assert rows[0].reason and rows[0].created_at
 
 
-def test_no_tool_cannot_publish_unverified_policy(make_app):
-    model = FakeChatModel(turns=[{"text": "保证明天到账"}])
-    app = make_app(model)
-    app.state.knowledge.guard = EvidenceGuard(model)
-    events = chat(app, "保证明天到账吗")
-    assert "保证明天到账" not in "".join(d["content"] for n, d in events if n == "token")
-    with app.state.database.session() as session:
-        assert session.scalar(select(LowConfidenceQuestion)).entry_point == "chat_no_evidence"
-
-
 def test_missing_details_can_prompt_a_clarifying_question(make_app):
-    model = FakeChatModel(turns=[{"text": "请提供订单号或商品型号，我才能继续判断。"}])
+    model = FakeChatModel(
+        structured_args={"intent": "订单"},
+        turns=[{"text": "请提供订单号或商品型号，我才能继续判断。"}],
+    )
     app = make_app(model)
-    app.state.knowledge.guard = EvidenceGuard(model)
-    events = chat(app, "我要退货")
+    events = chat(app, "我要看看订单")
     text = "".join(d["content"] for n, d in events if n == "token")
     assert text == "请提供订单号或商品型号，我才能继续判断。"
     with app.state.database.session() as session:
         assert session.scalar(select(LowConfidenceQuestion)) is None
-
-
-def test_factual_statement_cannot_hide_behind_a_clarifying_question(make_app):
-    model = FakeChatModel(turns=[{"text": "退款通常 1 到 3 个工作日，请问用哪个支付渠道？"}])
-    app = make_app(model)
-    app.state.knowledge.guard = EvidenceGuard(model)
-    events = chat(app, "退款多久到账")
-    text = "".join(d["content"] for n, d in events if n == "token")
-    assert text.startswith("知识库没有足够依据")
-    with app.state.database.session() as session:
-        assert session.scalar(select(LowConfidenceQuestion)) is not None
-
-
 def test_metrics_use_ground_truth_and_do_not_count_refusal_as_faithful():
     result = retrieval_metrics(["错", "甲", "甲", "乙"], ["甲", "乙"])
     assert result == {"recall@1": 0, "recall@5": 1, "recall@10": 1, "mrr": 0.5}
@@ -204,19 +189,6 @@ def test_remote_reranker_uses_requested_model_and_top_ten(monkeypatch):
     assert seen["json"]["model"] == "BAAI/bge-reranker-v2-m3"
     assert seen["json"]["top_n"] == 10
     assert seen["url"] == "https://example.test/v1/rerank"
-
-
-def test_created_ticket_is_reported_even_when_knowledge_is_missing(make_app):
-    model = FakeChatModel(turns=[{"tool_calls": [
-        {"id": "faq", "name": "query_faq", "args": {"keyword": "保修"}},
-        {"id": "ticket", "name": "create_ticket", "args": {"description": "咨询终身保修并转人工", "ticket_type": "咨询"}},
-    ]}])
-    app = make_app(model)
-    app.state.knowledge.guard = EvidenceGuard(model)
-    events = chat(app, "能终身保修吗，帮我转人工")
-    text = "".join(d["content"] for n, d in events if n == "token")
-    assert "已创建人工工单：TK" in text
-    assert "回复“转人工”" not in text
 
 
 def test_reranking_keeps_candidates_close_to_the_best(make_app):

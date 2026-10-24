@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import zlib
+import asyncio
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
@@ -26,6 +27,7 @@ class FakeChatModel(BaseChatModel):
     structured_calls: int = 0
     seen: list[list[BaseMessage]] = Field(default_factory=list)
     bind_calls: list[dict[str, Any]] = Field(default_factory=list)
+    delay: float = 0.0
 
     @property
     def _llm_type(self) -> str:
@@ -93,10 +95,13 @@ class FakeChatModel(BaseChatModel):
         run_manager: Any = None,
         **kwargs: Any,
     ) -> AsyncIterator[ChatGenerationChunk]:
+        turn = self.turns.pop(0) if self.turns else {"text": ""}
+        delay = float(turn.get("delay", self.delay) or 0)
+        if delay:
+            await asyncio.sleep(delay)
         self.seen.append(list(messages))
         if self.fail:
             raise RuntimeError("fake upstream failure")
-        turn = self.turns.pop(0) if self.turns else {"text": ""}
         if turn.get("fail"):
             raise RuntimeError("fake upstream failure")
         chunks: list[ChatGenerationChunk] = []

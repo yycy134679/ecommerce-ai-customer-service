@@ -15,9 +15,11 @@ from langchain_core.messages import (
     AIMessage,
     BaseMessage,
     HumanMessage,
+    RemoveMessage,
     SystemMessage,
     ToolMessage,
 )
+from langgraph.config import get_stream_writer
 from pydantic import BaseModel, ConfigDict
 
 from ..db.database import Database
@@ -387,6 +389,15 @@ class WorkflowNodes:
         self.recent_message_limit = recent_message_limit
         self.logger = logger or logging.getLogger("app.workflow")
 
+    def _emit(self, event: dict[str, Any]) -> None:
+        """节点在图内运行时把可控事件交给传输层；单独测试节点时静默。"""
+
+        try:
+            writer = get_stream_writer()
+        except RuntimeError:
+            return
+        writer(event)
+
     def resolve_coreference(self, state: ConversationState) -> dict[str, Any]:
         """透传原话；不调用任何模型，也不改写 message。"""
 
@@ -586,6 +597,7 @@ class WorkflowNodes:
                 "trace": trace,
             }
 
+        self._emit({"kind": "sources", "sources": sources})
         return {
             "evidence": sources,
             "evidence_context": build_evidence_context(sources),
@@ -624,6 +636,30 @@ class WorkflowNodes:
         """弱证据或 Agent 失败时统一兜底，正文不带任何引用。"""
 
         stop_reason = state.get("stop_reason") or "fallback"
+        messages = list(state.get("messages") or [])
+        turn_start = next(
+            (
+                index
+                for index in range(len(messages) - 1, -1, -1)
+                if isinstance(messages[index], HumanMessage)
+            ),
+            0,
+        )
+        result_ids = {
+            message.tool_call_id
+            for message in messages[turn_start:]
+            if isinstance(message, ToolMessage) and message.tool_call_id
+        }
+        removals = [
+            RemoveMessage(id=message.id)
+            for message in messages[turn_start:]
+            if isinstance(message, AIMessage)
+            and message.id
+            and any(
+                str(call.get("id") or "") not in result_ids
+                for call in (message.tool_calls or [])
+            )
+        ]
         return self._fixed_response(
             state,
             EVIDENCE_FALLBACK,
@@ -631,6 +667,7 @@ class WorkflowNodes:
             [],
             clear_evidence=True,
             evidence_strength="weak",
+            prefix_messages=removals,
         )
 
     def _fixed_response(
@@ -642,13 +679,15 @@ class WorkflowNodes:
         *,
         clear_evidence: bool,
         evidence_strength: str | None = None,
+        prefix_messages: list[Any] | None = None,
     ) -> dict[str, Any]:
+        self._emit({"kind": "token", "text": text, "origin": "fixed"})
         result: dict[str, Any] = {
             "final_answer": text,
             "turn_status": "succeeded",
             "stop_reason": stop_reason,
             "action_suggestions": actions,
-            "messages": [AIMessage(content=text)],
+            "messages": [*(prefix_messages or []), AIMessage(content=text)],
             "trace": _merge_trace(
                 state,
                 stop_reason=stop_reason,
@@ -667,18 +706,30 @@ class WorkflowNodes:
         """写可检索的结构化 trace，并显式标记 forced_rag 是否发生。"""
 
         previous = dict(state.get("trace") or {})
+        retrieval = dict(previous.get("retrieval") or {})
         evidence_gate = dict(previous.get("evidence_gate") or {})
         if not evidence_gate:
             evidence_gate = {"applied": False, "passed": None}
+        agent_steps = int(state.get("agent_steps") or 0)
+        agent_tools = list(previous.get("agent_tools") or [])
+        token_usage = dict(state.get("token_usage") or {})
+        action_suggestions = list(state.get("action_suggestions") or [])
         trace = _merge_trace(
             state,
             intent=state.get("intent"),
             route=state.get("route"),
             forced_rag=bool(previous.get("forced_rag", False)),
-            retrieval=dict(previous.get("retrieval") or {}),
+            retrieval=retrieval,
+            retrieval_strategy=retrieval.get("strategy"),
+            retrieval_scores=retrieval.get("candidate_scores", []),
+            retrieval_best_score=retrieval.get("best_score"),
             evidence_gate=evidence_gate,
+            gate=evidence_gate,
+            agent_steps=agent_steps,
+            agent_tools=agent_tools,
+            token_usage=token_usage,
             stop_reason=state.get("stop_reason"),
-            action_suggestions=list(state.get("action_suggestions") or []),
+            action_suggestions=action_suggestions,
             turn_status=state.get("turn_status"),
         )
         payload = {
@@ -689,11 +740,18 @@ class WorkflowNodes:
             "intent_error": trace.get("intent_error"),
             "route": trace["route"],
             "forced_rag": trace["forced_rag"],
-            "retrieval": trace["retrieval"],
-            "evidence_gate": trace["evidence_gate"],
+            "retrieval": retrieval,
+            "retrieval_strategy": trace["retrieval_strategy"],
+            "retrieval_scores": trace["retrieval_scores"],
+            "retrieval_best_score": trace["retrieval_best_score"],
+            "evidence_gate": evidence_gate,
+            "gate": trace["gate"],
+            "agent_steps": agent_steps,
+            "agent_tools": agent_tools,
+            "token_usage": token_usage,
             "low_confidence": trace.get("low_confidence"),
             "stop_reason": trace["stop_reason"],
-            "action_suggestions": trace["action_suggestions"],
+            "action_suggestions": action_suggestions,
             "turn_status": trace["turn_status"],
         }
         self.logger.info(json.dumps(payload, ensure_ascii=False))
@@ -710,6 +768,8 @@ class WorkflowNodes:
             "message_count": result.message_count,
             "reason": result.reason,
         }
+        if state.get("turn_status") == "succeeded" and not result.written:
+            raise RuntimeError(f"本轮消息审计未写入：{result.reason or '未知原因'}")
         return {
             "trace": _merge_trace(state, audit=audit),
         }

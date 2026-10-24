@@ -11,17 +11,19 @@ def test_stream_events_and_joined_reply(make_app):
 
     names = [name for name, _ in events]
     assert names[0] == "session"
-    assert names.count("token") > 1
+    assert names.count("token") >= 1
     assert names[-1] == "done"
     assert "".join(data["content"] for name, data in events if name == "token") == (
         "你好，我是售后客服。"
     )
     assert model.seen[0][0].type == "system"
-    assert "测试店铺" in model.seen[0][0].content
+    assert "MewHelp" in model.seen[0][0].content
 
 
-def test_legacy_chat_path_does_not_bind_the_agent_control_tool_yet(make_app):
-    model = FakeChatModel(turns=[{"text": "好的"}])
+def test_agent_binds_only_route_tools_and_never_create_ticket(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "订单"}, turns=[{"text": "好的"}]
+    )
     app = make_app(model)
 
     chat(app, "测试")
@@ -31,7 +33,7 @@ def test_legacy_chat_path_does_not_bind_the_agent_control_tool_yet(make_app):
         "query_product",
         "query_logistics",
         "query_faq",
-        "create_ticket",
+        "suggest_actions",
     ]
 
 
@@ -42,13 +44,13 @@ def test_empty_message_returns_422(make_app):
     assert response.status_code == 422
 
 
-def test_upstream_failure_ends_with_error_event(make_app):
+def test_agent_upstream_failure_ends_with_fixed_fallback(make_app):
     model = FakeChatModel(fail=True)
     app = make_app(model)
     events = chat(app, "这轮会失败")
-    assert events[-1][0] == "error"
-    assert events[-1][1]["message"] == "模型服务暂时不可用，请稍后重试"
-    assert all(name != "done" for name, _ in events)
+    assert events[-1][0] == "done"
+    text = "".join(data["content"] for name, data in events if name == "token")
+    assert "没有足够可靠" in text
 
 
 def test_health(make_app):

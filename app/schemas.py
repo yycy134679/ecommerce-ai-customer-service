@@ -37,6 +37,19 @@ class RequestType(str, Enum):
     OTHER = "其他"
 
 
+class CreateTicketRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=128)
+    ticket_type: RequestType
+    description: str = Field(min_length=1, max_length=500)
+
+    @field_validator("session_id", "description")
+    @classmethod
+    def text_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("不能为空")
+        return value.strip()
+
+
 class AftersalesOrder(BaseModel):
     order_id: str | None = Field(
         default=None,

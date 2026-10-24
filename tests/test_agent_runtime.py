@@ -2,8 +2,6 @@ import sqlite3
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from langchain_core.messages import AIMessage
-
 from tests.fakes import FakeChatModel
 from tests.helpers import add_history, conversation_status
 
@@ -14,7 +12,8 @@ def run_turn(client: TestClient, app, conversation_id: str, message: str) -> dic
 
 
 def test_two_turns_share_messages_and_reset_round_fields(make_app):
-    app = make_app(FakeChatModel())
+    model = FakeChatModel(structured_args={"intent": "闲聊"})
+    app = make_app(model)
 
     with TestClient(app) as client:
         graph = app.state.agent_runtime.graph
@@ -24,7 +23,6 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
             app.state.agent_runtime.graph.aupdate_state,
             config,
             {
-                "messages": [AIMessage(content="第一轮回答")],
                 "intent": "投诉",
                 "route": "投诉",
                 "retrieval_candidates": [{"id": 1}],
@@ -49,20 +47,20 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
         state = run_turn(client, app, "shared-session", "第二轮")
         assert app.state.agent_runtime.graph is graph
 
-    assert [message.content for message in state["messages"]] == [
-        "第一轮",
-        "第一轮回答",
-        "第二轮",
-    ]
-    assert state["intent"] is None
-    assert state["route"] is None
+    contents = [message.content for message in state["messages"]]
+    assert contents[0] == "第一轮"
+    assert "售后客服" in contents[1]
+    assert contents[2] == "第二轮"
+    assert "售后客服" in contents[3]
+    assert state["intent"] == "闲聊"
+    assert state["route"] == "闲聊"
     assert state["retrieval_candidates"] == []
     assert state["retrieval_diagnostics"] == {}
     assert state["evidence"] == []
     assert state["evidence_context"] == ""
     assert state["evidence_strength"] is None
-    assert state["final_answer"] == ""
-    assert state["turn_status"] == "pending"
+    assert "售后客服" in state["final_answer"]
+    assert state["turn_status"] == "succeeded"
     assert state["agent_steps"] == 0
     assert state["token_usage"] == {
         "input_tokens": 0,
@@ -70,29 +68,32 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
         "total_tokens": 0,
     }
     assert state["action_suggestions"] == []
-    assert state["stop_reason"] is None
-    assert state["trace"] == {}
+    assert state["stop_reason"] == "small_talk_fixed_reply"
+    assert state["trace"]["intent"] == "闲聊"
+    assert state["trace"]["audit"]["written"] is True
     assert state["conversation_id"] == "shared-session"
     assert state["customer_id"] == "guest"
     assert state["user_message"] == "第二轮"
 
 
 def test_different_conversations_do_not_share_messages(make_app):
-    app = make_app(FakeChatModel())
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
 
     with TestClient(app) as client:
         first = run_turn(client, app, "session-a", "A 的问题")
         second = run_turn(client, app, "session-b", "B 的问题")
 
-    assert [message.content for message in first["messages"]] == ["A 的问题"]
-    assert [message.content for message in second["messages"]] == ["B 的问题"]
+    assert [message.content for message in first["messages"]][0] == "A 的问题"
+    assert [message.content for message in second["messages"]][0] == "B 的问题"
+    assert "B 的问题" not in [message.content for message in first["messages"]]
+    assert "A 的问题" not in [message.content for message in second["messages"]]
 
 
 def test_checkpoint_file_continues_after_app_rebuild(make_app, tmp_path):
     database_url = f"sqlite+pysqlite:///{tmp_path}/restart.sqlite"
     checkpoint_path = f"{tmp_path}/restart-checkpoints.sqlite"
     first_app = make_app(
-        FakeChatModel(),
+        FakeChatModel(structured_args={"intent": "闲聊"}),
         database_url=database_url,
         checkpoint_path=checkpoint_path,
     )
@@ -100,21 +101,22 @@ def test_checkpoint_file_continues_after_app_rebuild(make_app, tmp_path):
         run_turn(client, first_app, "restart-session", "重启前")
 
     second_app = make_app(
-        FakeChatModel(),
+        FakeChatModel(structured_args={"intent": "闲聊"}),
         database_url=database_url,
         checkpoint_path=checkpoint_path,
     )
     with TestClient(second_app) as client:
         state = run_turn(client, second_app, "restart-session", "重启后")
 
-    assert [message.content for message in state["messages"]] == [
-        "重启前",
-        "重启后",
-    ]
+    contents = [message.content for message in state["messages"]]
+    assert contents[0] == "重启前"
+    assert "售后客服" in contents[1]
+    assert contents[2] == "重启后"
+    assert "售后客服" in contents[3]
 
 
 def test_legacy_conversation_without_checkpoint_loads_mysql_history(make_app):
-    app = make_app(FakeChatModel())
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
     add_history(
         app,
         "legacy-session",
@@ -124,15 +126,13 @@ def test_legacy_conversation_without_checkpoint_loads_mysql_history(make_app):
     with TestClient(app) as client:
         state = run_turn(client, app, "legacy-session", "新问题")
 
-    assert [message.content for message in state["messages"]] == [
-        "旧问题",
-        "旧回答",
-        "新问题",
-    ]
+    contents = [message.content for message in state["messages"]]
+    assert contents[:3] == ["旧问题", "旧回答", "新问题"]
+    assert "售后客服" in contents[3]
 
 
 def test_checkpoint_becomes_context_source_after_first_turn(make_app):
-    app = make_app(FakeChatModel())
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
 
     with TestClient(app) as client:
         run_turn(client, app, "checkpoint-source", "检查点里的第一轮")
@@ -143,14 +143,15 @@ def test_checkpoint_becomes_context_source_after_first_turn(make_app):
         )
         state = run_turn(client, app, "checkpoint-source", "第二轮")
 
-    assert [message.content for message in state["messages"]] == [
-        "检查点里的第一轮",
-        "第二轮",
-    ]
+    contents = [message.content for message in state["messages"]]
+    assert contents[0] == "检查点里的第一轮"
+    assert "售后客服" in contents[1]
+    assert contents[2] == "第二轮"
+    assert "只存在 MySQL 的旧消息" not in contents
 
 
 def test_new_conversation_gets_a_mysql_shell(make_app):
-    app = make_app(FakeChatModel())
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
 
     with TestClient(app) as client:
         run_turn(client, app, "new-session", "你好")
@@ -159,17 +160,16 @@ def test_new_conversation_gets_a_mysql_shell(make_app):
 
 
 def test_app_lifespan_can_start_and_close_repeatedly(make_app):
-    app = make_app(FakeChatModel())
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
 
     with TestClient(app) as client:
         run_turn(client, app, "repeat-session", "第一次启动")
     with TestClient(app) as client:
         state = run_turn(client, app, "repeat-session", "第二次启动")
 
-    assert [message.content for message in state["messages"]] == [
-        "第一次启动",
-        "第二次启动",
-    ]
+    contents = [message.content for message in state["messages"]]
+    assert contents[0] == "第一次启动"
+    assert contents[2] == "第二次启动"
 
 
 def test_apps_inject_fake_model_and_use_separate_checkpoint_files(make_app):
@@ -195,7 +195,7 @@ def test_apps_inject_fake_model_and_use_separate_checkpoint_files(make_app):
 
 
 def test_checkpoint_thread_id_is_conversation_id(make_app):
-    app = make_app(FakeChatModel())
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
     conversation_id = "conversation-123"
 
     with TestClient(app) as client:

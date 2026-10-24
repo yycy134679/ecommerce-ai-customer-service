@@ -468,6 +468,20 @@ def test_trace_and_structured_log_show_forced_rag_gate_and_session(make_app):
     assert payload["event"] == "workflow_trace"
     assert payload["conversation_id"] == "workflow-session"
     assert payload["forced_rag"] is True
+    for field in (
+        "intent",
+        "route",
+        "forced_rag",
+        "retrieval_strategy",
+        "retrieval_scores",
+        "evidence_gate",
+        "agent_steps",
+        "agent_tools",
+        "token_usage",
+        "action_suggestions",
+        "stop_reason",
+    ):
+        assert field in payload
 
 
 def test_trace_marks_business_route_without_forced_rag(make_app):
