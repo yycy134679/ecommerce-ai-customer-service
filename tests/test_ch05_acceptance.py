@@ -1,4 +1,17 @@
-from scripts.acceptance_ch05 import render_report, run_offline_acceptance
+from scripts.acceptance_ch05 import (
+    AcceptanceReport,
+    render_report,
+    run_offline_acceptance,
+)
+
+
+def test_report_caveat_matches_mode() -> None:
+    live = AcceptanceReport(mode="live", scenarios=()).as_dict()
+    offline = AcceptanceReport(mode="offline", scenarios=()).as_dict()
+
+    assert "真实聊天模型" in live["caveat"]
+    assert "离线" not in live["caveat"]
+    assert "离线确定性假模型" in offline["caveat"]
 
 
 def test_offline_acceptance_runs_five_graph_paths_through_http_stream() -> None:
