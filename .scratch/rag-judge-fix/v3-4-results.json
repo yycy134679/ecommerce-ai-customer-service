@@ -1,0 +1,1165 @@
+{
+  "run_id": "c20f9626253a4aad9e47868b1e5386e9",
+  "model": "command-code/deepseek/deepseek-v4.1-flash-fast",
+  "concurrency": 10,
+  "knowledge_version": "knowledge_pet_20261023_083455_ba90fe / 52 块",
+  "dataset_version": "pet300-v2",
+  "totals": {
+    "status": "completed",
+    "total": 16,
+    "completed": 16,
+    "failed": 0,
+    "retrieved": 16,
+    "retrieval_failed": 0,
+    "generation_total": 4,
+    "generated": 4,
+    "generation_completed": 4,
+    "generation_failed": 0
+  },
+  "cases": [
+    {
+      "id": "C16",
+      "question": "喝水那机器不出水了咋办",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "饮水机不出水可以这样自查：先检查水位是否低于最低水位线；再检查水泵是否卡阻，如有卡阻可断电后清洗水泵，然后重新上电试一次出水 [1]。若按上述步骤处理后仍不出水，可联系售后进一步确认。",
+      "judgment": {
+        "points": [
+          {
+            "point_id": 1,
+            "covered": true,
+            "reason": "答案明确提到检查水泵是否卡阻，覆盖“水泵”要点。"
+          }
+        ],
+        "claims": [
+          {
+            "text": "先检查水位是否低于最低水位线；",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确说明饮水机不出水时需检查水位是否低于最低线。"
+          },
+          {
+            "text": "再检查水泵是否卡阻，如有卡阻可断电后清洗水泵，然后重新上电试一次出水 [1]。",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确给出检查水泵卡阻、断电清洗水泵后重试的操作步骤。"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": "答案未拒绝回答核心问题，而是给出了饮水机不出水的自查步骤及联系售后的建议。",
+        "rubric_version": "evidence-statements-v3",
+        "statement_reviews": [
+          {
+            "text": "饮水机不出水可以这样自查：",
+            "kind": "recommendation",
+            "supported": null,
+            "citations": [],
+            "reason": "这是引导用户进行故障自查的一般建议，不构成具体业务事实。"
+          },
+          {
+            "text": "先检查水位是否低于最低水位线；",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确说明饮水机不出水时需检查水位是否低于最低线。"
+          },
+          {
+            "text": "再检查水泵是否卡阻，如有卡阻可断电后清洗水泵，然后重新上电试一次出水 [1]。",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确给出检查水泵卡阻、断电清洗水泵后重试的操作步骤。"
+          },
+          {
+            "text": "若按上述步骤处理后仍不出水，可联系售后进一步确认。",
+            "kind": "recommendation",
+            "supported": null,
+            "citations": [],
+            "reason": "这是自查无效后转联系售后的一般建议，不新增具体操作或政策事实。"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "rank": 1,
+          "id": 99,
+          "score": 0.4234084486961365,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/99/view"
+        }
+      ]
+    },
+    {
+      "id": "E46",
+      "question": "我要给企业开纸质票,快递费谁付,多久能开出来",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "纸质发票的快递费为到付，即由收件方承担；申请纸质发票时需在备注中填写邮寄地址，且不接受面单改寄 [2]。\n\n关于开具时间：纸质发票的开具时限未规定，需联系客服确认；已明确的是，纸质发票在开出后 3 个工作日内寄出，物流以实际快递为准 [1]。另外，订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理 [1]。开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询 [1]。",
+      "judgment": {
+        "points": [
+          {
+            "point_id": 1,
+            "covered": true,
+            "reason": "答案明确说明申请纸质发票时需在备注中填写邮寄地址。"
+          },
+          {
+            "point_id": 2,
+            "covered": true,
+            "reason": "答案明确说明纸质发票快递费为到付，即由收件方承担，与知识一致。"
+          },
+          {
+            "point_id": 3,
+            "covered": true,
+            "reason": "答案明确说明纸质发票开具时限未规定、需联系客服确认。"
+          },
+          {
+            "point_id": 4,
+            "covered": true,
+            "reason": "答案明确说明纸质发票在开出后 3 个工作日内寄出。"
+          }
+        ],
+        "claims": [
+          {
+            "text": "纸质发票的快递费为到付，即由收件方承担",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确纸质发票快递费到付，到付即收件方承担，属直接语义推导。"
+          },
+          {
+            "text": "申请纸质发票时需在备注中填写邮寄地址",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确纸质发票需在申请时备注邮寄地址。"
+          },
+          {
+            "text": "且不接受面单改寄 [2]",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确不接受面单改寄，否定表述一致。"
+          },
+          {
+            "text": "纸质发票的开具时限未规定，需联系客服确认",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确纸质发票开具时限未规定，需联系客服确认。"
+          },
+          {
+            "text": "纸质发票在开出后 3 个工作日内寄出，物流以实际快递为准 [1]",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确该寄出时限及物流以实际快递为准。"
+          },
+          {
+            "text": "订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理 [1]",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]完整包含30天申请期限与超期联系客服单独处理的规则。"
+          },
+          {
+            "text": "开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询 [1]",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确人工客服工作时间为9:00至22:00。"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": "答案未拒绝回答，直接给出了快递费承担方式、开票时限状况、寄出时限与相关规则。",
+        "rubric_version": "evidence-statements-v3",
+        "statement_reviews": [
+          {
+            "text": "纸质发票的快递费为到付，即由收件方承担",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确纸质发票快递费到付，到付即收件方承担，属直接语义推导。"
+          },
+          {
+            "text": "申请纸质发票时需在备注中填写邮寄地址",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确纸质发票需在申请时备注邮寄地址。"
+          },
+          {
+            "text": "且不接受面单改寄 [2]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确不接受面单改寄，否定表述一致。"
+          },
+          {
+            "text": "纸质发票的开具时限未规定，需联系客服确认",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确纸质发票开具时限未规定，需联系客服确认。"
+          },
+          {
+            "text": "纸质发票在开出后 3 个工作日内寄出，物流以实际快递为准 [1]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确该寄出时限及物流以实际快递为准。"
+          },
+          {
+            "text": "订单完成收货后 30 天内可申请开票，超过 30 天需联系客服单独处理 [1]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]完整包含30天申请期限与超期联系客服单独处理的规则。"
+          },
+          {
+            "text": "开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询 [1]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确人工客服工作时间为9:00至22:00。"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "rank": 1,
+          "id": 104,
+          "score": 0.8350695967674255,
+          "eligible": true,
+          "question": "开票时效",
+          "answer": "订单完成收货后 30 天内可申请开票,超过 30 天需联系客服单独处理。\n电子发票在申请通过后 3 个工作日内开出,开好后发送到申请时填写的邮箱。\n纸质发票在开出后 3 个工作日内寄出,物流以实际快递为准。纸质发票的开具时限未规定,需联系客服确认。发票开错后能否重开未规定,需联系客服确认;开出后 3 个工作日寄出是寄送时限。\n开票相关问题可在人工客服工作时间 9:00 至 22:00 咨询。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 开票时效",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/104/view"
+        },
+        {
+          "rank": 2,
+          "id": 103,
+          "score": 0.2694578468799591,
+          "eligible": true,
+          "question": "可开票类型",
+          "answer": "个人账户默认开具电子普通发票,抬头填个人姓名或单位名称均可。\n电子专票仅企业账户可申请,提交时必须填写完整的纳税人识别号、开户行与对公账号,信息不全不予受理。\n纸质发票需在申请时备注邮寄地址,快递费到付,不接受面单改寄。纸质专票是否支持以及账户要求未规定,需联系客服确认,不能套用电子专票规则。\n一笔订单只开一次票,发票金额以实付金额为准,不含运费与积分抵扣部分。",
+          "category": "开票与配送",
+          "section_path": "开票与配送 > 可开票类型",
+          "content_type": "policy",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/103/view"
+        }
+      ]
+    },
+    {
+      "id": "A52",
+      "question": "摄像头频繁离线该怎么排查",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "摄像头频繁离线可按以下步骤排查：确认连接的 Wi-Fi 为 2.4G 频段，并确认信号良好；然后重启设备，或在 App 内重新配网 [1]。如果使用的是全景看护摄像头 MH-CAM1，该型号也需要连接 2.4G Wi-Fi [2]。",
+      "judgment": {
+        "points": [
+          {
+            "point_id": 1,
+            "covered": true,
+            "reason": "答案明确要求确认连接的 Wi-Fi 为 2.4G 频段，并说明 MH-CAM1 也需要连接 2.4G Wi-Fi，覆盖该要点。"
+          },
+          {
+            "point_id": 2,
+            "covered": true,
+            "reason": "答案明确给出“在 App 内重新配网”的排查步骤，覆盖该要点。"
+          }
+        ],
+        "claims": [
+          {
+            "text": "确认连接的 Wi-Fi 为 2.4G 频段，并确认信号良好",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]的摄像头离线自查明确写明需确认 Wi-Fi 为 2.4G 频段、信号良好。"
+          },
+          {
+            "text": "然后重启设备，或在 App 内重新配网",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确给出摄像头离线时重启设备或在 App 内重新配网的排查步骤。"
+          },
+          {
+            "text": "如果使用的是全景看护摄像头 MH-CAM1，该型号也需要连接 2.4G Wi-Fi",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确写明 MH-CAM1 需连接 2.4G Wi-Fi，答案中的型号与条件均得到支持。"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": "答案未拒绝回答，直接给出了摄像头频繁离线的排查步骤及相关型号说明。",
+        "rubric_version": "evidence-statements-v3",
+        "statement_reviews": [
+          {
+            "text": "摄像头频繁离线可按以下步骤排查",
+            "kind": "recommendation",
+            "supported": null,
+            "citations": [],
+            "reason": "这是引导按步骤排查的一般建议，不单独构成可核查的产品事实。"
+          },
+          {
+            "text": "确认连接的 Wi-Fi 为 2.4G 频段，并确认信号良好",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]的摄像头离线自查明确写明需确认 Wi-Fi 为 2.4G 频段、信号良好。"
+          },
+          {
+            "text": "然后重启设备，或在 App 内重新配网",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "知识[1]明确给出摄像头离线时重启设备或在 App 内重新配网的排查步骤。"
+          },
+          {
+            "text": "如果使用的是全景看护摄像头 MH-CAM1，该型号也需要连接 2.4G Wi-Fi",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "知识[2]明确写明 MH-CAM1 需连接 2.4G Wi-Fi，答案中的型号与条件均得到支持。"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "rank": 1,
+          "id": 99,
+          "score": 0.07571148872375488,
+          "eligible": true,
+          "question": "常见故障自查",
+          "answer": "- 饮水机不出水:检查水位是否低于最低线、水泵是否卡阻,断电清洗水泵后重试。\n- 猫砂盆报错:清空废砂盒并检查滚筒是否卡砂,重启设备;仍报错联系售后。\n- 喂食器卡粮:检查粮食颗粒直径是否超 12mm、粮桶是否受潮结块,清理出粮口后重试。\n- 摄像头离线:确认 Wi-Fi 为 2.4G 频段、信号良好,重启设备或在 App 内重新配网。",
+          "category": "售后手册",
+          "section_path": "售后手册 > 常见故障自查",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/99/view"
+        },
+        {
+          "rank": 2,
+          "id": 136,
+          "score": 0.020986409857869148,
+          "eligible": true,
+          "question": "全景看护摄像头(型号 MH-CAM1)",
+          "answer": "- 型号:MH-CAM1\n- 画质:2K 分辨率,355° 水平旋转、90° 俯仰\n- 核心功能:移动侦测报警、夜视、双向语音、逗猫激光\n- 存储:支持最大 128G TF 卡或云存储\n- 供电:Type-C 供电,需连接 2.4G Wi-Fi\n- 断网使用:断网后的本地录像和其他功能可用性未规定,需向客服确认\n- 说明:独立的全景看护摄像头只有 MH-CAM1 这一个型号;自动喂食器摄像头版 MH-FD30 是另一款商品,型号不要混用",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 全景看护摄像头(型号 MH-CAM1)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/136/view"
+        }
+      ]
+    },
+    {
+      "id": "E18",
+      "question": "MH-LP100 和 MH-LP200 我该选哪个,家里两只猫,倒废砂的频率差多少",
+      "metrics": {
+        "answer_coverage": 0.6666666666666666,
+        "answer_complete": 0.0,
+        "faithfulness": 0.9090909090909091,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "两款的主要差别在容量和适用体重：\n\n- **MH-LP100**：适用猫咪体重 1.5kg 至 8kg，猫砂容量 9L，废砂盒单猫约 7 天；两只猫建议每 3 至 4 天倾倒一次。[1]\n- **MH-LP200**：适用猫咪体重 2kg 至 12kg，猫砂容量 12L，废砂盒单猫约 10 天；多猫家庭建议每 3 至 5 天倾倒一次废砂盒。[2]\n\n**倒废砂频率差多少：** 单猫标称容量相差约 3 天（7 天对 10 天）；但对两只猫，MH-LP100 的建议是每 3 至 4 天、MH-LP200 是多猫每 3 至 5 天，两个区间有重叠，不能换算成一个固定的天数差。实际频率还会受猫咪排泄量等因素影响。\n\n**怎么选：** 如果两只猫体重都在 1.5kg 至 8kg 范围内，MH-LP100 可按两只猫每 3 至 4 天倾倒来用；如果更看重更大容量、且属于多猫家庭，MH-LP200 的定位是适合大型猫与多猫家庭，猫砂容量也更大。[1][2]",
+      "judgment": {
+        "points": [
+          {
+            "point_id": 1,
+            "covered": false,
+            "reason": "答案只写了 MH-LP100 单猫约 7 天、两只猫每 3 至 4 天倾倒，未给出“每 5 至 7 天倾倒一次”这一单猫建议频率。"
+          },
+          {
+            "point_id": 2,
+            "covered": true,
+            "reason": "答案明确写出 MH-LP200“多猫家庭建议每 3 至 5 天倾倒一次废砂盒”，与要点一致。"
+          },
+          {
+            "point_id": 3,
+            "covered": true,
+            "reason": "答案写出 MH-LP200 适用猫咪体重 2kg 至 12kg。"
+          }
+        ],
+        "claims": [
+          {
+            "text": "两款的主要差别在容量和适用体重",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "两款猫砂容量 9L/12L、适用体重 1.5-8kg/2-12kg，均来自对应型号资料，比较结论成立。"
+          },
+          {
+            "text": "**MH-LP100**：适用猫咪体重 1.5kg 至 8kg，猫砂容量 9L，废砂盒单猫约 7 天",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "与 MH-LP100 规格的适用体重、猫砂容量和单猫废砂盒约 7 天一致。"
+          },
+          {
+            "text": "两只猫建议每 3 至 4 天倾倒一次。[1]",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "资料 125 明确写两只猫建议每 3 至 4 天倾倒一次。"
+          },
+          {
+            "text": "- **MH-LP200**：适用猫咪体重 2kg 至 12kg，猫砂容量 12L，废砂盒单猫约 10 天",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "与 MH-LP200 规格的适用体重、容量和单猫废砂盒约 10 天一致。"
+          },
+          {
+            "text": "多猫家庭建议每 3 至 5 天倾倒一次废砂盒。[2]",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "资料 127 明确写多猫家庭建议每 3 至 5 天倾倒一次。"
+          },
+          {
+            "text": "**倒废砂频率差多少：** 单猫标称容量相差约 3 天（7 天对 10 天）",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "7 天与 10 天均见于对应资料，差值 3 天为直接换算。"
+          },
+          {
+            "text": "但对两只猫，MH-LP100 的建议是每 3 至 4 天、MH-LP200 是多猫每 3 至 5 天，两个区间有重叠，不能换算成一个固定的天数差。",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "两款多猫建议区间分别为 3-4 天与 3-5 天，确有重叠，无法得出固定差值。"
+          },
+          {
+            "text": "实际频率还会受猫咪排泄量等因素影响。",
+            "supported": false,
+            "citations": [],
+            "reason": "属产品使用效果受使用因素影响的因果说明，需有据；本轮资料未提及排泄量等影响因素。"
+          },
+          {
+            "text": "如果两只猫体重都在 1.5kg 至 8kg 范围内",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "所引适用体重范围 1.5kg 至 8kg 为 MH-LP100 的可核查产品属性。"
+          },
+          {
+            "text": "MH-LP200 的定位是适合大型猫与多猫家庭",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "资料 127 明确写“适合大型猫与多猫家庭”的产品定位。"
+          },
+          {
+            "text": "猫砂容量也更大。[1][2]",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "12L 大于 9L，容量更大由两款资料直接支持。"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": "答案正面回答了选型建议与倒废砂频率差异，仅指出两猫条件下无法换算固定天数差，不构成整题拒答。",
+        "rubric_version": "evidence-statements-v3",
+        "statement_reviews": [
+          {
+            "text": "两款的主要差别在容量和适用体重",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "两款猫砂容量 9L/12L、适用体重 1.5-8kg/2-12kg，均来自对应型号资料，比较结论成立。"
+          },
+          {
+            "text": "**MH-LP100**：适用猫咪体重 1.5kg 至 8kg，猫砂容量 9L，废砂盒单猫约 7 天",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "与 MH-LP100 规格的适用体重、猫砂容量和单猫废砂盒约 7 天一致。"
+          },
+          {
+            "text": "两只猫建议每 3 至 4 天倾倒一次。[1]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "资料 125 明确写两只猫建议每 3 至 4 天倾倒一次。"
+          },
+          {
+            "text": "- **MH-LP200**：适用猫咪体重 2kg 至 12kg，猫砂容量 12L，废砂盒单猫约 10 天",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "与 MH-LP200 规格的适用体重、容量和单猫废砂盒约 10 天一致。"
+          },
+          {
+            "text": "多猫家庭建议每 3 至 5 天倾倒一次废砂盒。[2]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "资料 127 明确写多猫家庭建议每 3 至 5 天倾倒一次。"
+          },
+          {
+            "text": "**倒废砂频率差多少：** 单猫标称容量相差约 3 天（7 天对 10 天）",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "7 天与 10 天均见于对应资料，差值 3 天为直接换算。"
+          },
+          {
+            "text": "但对两只猫，MH-LP100 的建议是每 3 至 4 天、MH-LP200 是多猫每 3 至 5 天，两个区间有重叠，不能换算成一个固定的天数差。",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "两款多猫建议区间分别为 3-4 天与 3-5 天，确有重叠，无法得出固定差值。"
+          },
+          {
+            "text": "实际频率还会受猫咪排泄量等因素影响。",
+            "kind": "fact",
+            "supported": false,
+            "citations": [],
+            "reason": "属产品使用效果受使用因素影响的因果说明，需有据；本轮资料未提及排泄量等影响因素。"
+          },
+          {
+            "text": "如果两只猫体重都在 1.5kg 至 8kg 范围内",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1
+            ],
+            "reason": "所引适用体重范围 1.5kg 至 8kg 为 MH-LP100 的可核查产品属性。"
+          },
+          {
+            "text": "MH-LP100 可按两只猫每 3 至 4 天倾倒来用",
+            "kind": "recommendation",
+            "supported": null,
+            "citations": [],
+            "reason": "属针对提问者的选购/使用结论性建议，非可独立核查的产品事实断言。"
+          },
+          {
+            "text": "如果更看重更大容量、且属于多猫家庭",
+            "kind": "recommendation",
+            "supported": null,
+            "citations": [],
+            "reason": "为选购偏好条件，属一般选购建议的一部分，不含独立事实主张。"
+          },
+          {
+            "text": "MH-LP200 的定位是适合大型猫与多猫家庭",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              2
+            ],
+            "reason": "资料 127 明确写“适合大型猫与多猫家庭”的产品定位。"
+          },
+          {
+            "text": "猫砂容量也更大。[1][2]",
+            "kind": "fact",
+            "supported": true,
+            "citations": [
+              1,
+              2
+            ],
+            "reason": "12L 大于 9L，容量更大由两款资料直接支持。"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "rank": 1,
+          "id": 125,
+          "score": 0.9745433330535889,
+          "eligible": true,
+          "question": "智能猫砂盆 Pro(型号 MH-LP100)",
+          "answer": "- 型号:MH-LP100\n- 适用猫咪体重:1.5kg 至 8kg\n- 猫砂容量:9L,废砂盒容量约 7 天(单猫)\n- 核心功能:自动感应清理、活性炭除臭、App 远程监控与健康记录\n- 供电:220V 市电,断电后配置自动保存\n- 恢复连接:断电后是否需要重新配网未规定,需向客服确认;其他型号不能直接套用本型号的配置保存规则\n- 清理提示:废砂盒满时 App 推送提醒,建议每 5 至 7 天倾倒一次(单猫);两只猫建议每 3 至 4 天倾倒一次",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Pro(型号 MH-LP100)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 1,
+          "url": "/knowledge/chunks/125/view"
+        },
+        {
+          "rank": 2,
+          "id": 127,
+          "score": 0.9609805941581726,
+          "eligible": true,
+          "question": "智能猫砂盆 Max(型号 MH-LP200)",
+          "answer": "- 型号:MH-LP200\n- 适用猫咪体重:2kg 至 12kg,适合大型猫与多猫家庭\n- 猫砂容量:12L,废砂盒容量约 10 天(单猫)\n- 核心功能:超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案\n- 供电:220V 市电\n- 清理提示:废砂盒满时 App 推送提醒,多猫家庭建议每 3 至 5 天倾倒一次废砂盒",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Max(型号 MH-LP200)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 2,
+          "url": "/knowledge/chunks/127/view"
+        },
+        {
+          "rank": 3,
+          "id": 126,
+          "score": 0.28362134099006653,
+          "eligible": true,
+          "question": "智能猫砂盆 Lite(型号 MH-LP50)",
+          "answer": "- 型号:MH-LP50\n- 适用猫咪体重:1.5kg 至 6kg\n- 猫砂容量:6L,废砂盒容量约 5 天(单猫)\n- 核心功能:自动感应清理、物理除臭盖板;不含 App 联网功能\n- 清理提示:无 App 联网,不支持满溢推送提醒,建议每 4 至 5 天倾倒一次废砂盒\n- 与 Pro 差异:Lite 无 App 远程监控与健康记录,价格更低,适合单猫家庭",
+          "category": "商品规格手册",
+          "section_path": "商品规格手册 > 智能猫砂盆 Lite(型号 MH-LP50)",
+          "content_type": "manual",
+          "is_key_clause": false,
+          "citation": 3,
+          "url": "/knowledge/chunks/126/view"
+        }
+      ]
+    }
+  ],
+  "v2_same_cases": {
+    "E46": {
+      "run_id": "d3e3dccf31f745b484d6909d2e14b37d",
+      "metrics": {
+        "answer_coverage": 0.75,
+        "answer_complete": 0.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "纸质发票的快递费为到付，由收件方承担。[2] 纸质发票的具体开具时限未规定，需联系客服确认；发票开出后会在 3 个工作日内寄出。[1]",
+      "flagged": [],
+      "statement_reviews": [
+        {
+          "text": "纸质发票的快递费为到付，由收件方承担。",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识103明确“纸质发票需在申请时备注邮寄地址,快递费到付”，答案表述一致。"
+        },
+        {
+          "text": "纸质发票的具体开具时限未规定，需联系客服确认",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识104明确“纸质发票的开具时限未规定,需联系客服确认”。"
+        },
+        {
+          "text": "发票开出后会在 3 个工作日内寄出。",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识104明确“纸质发票在开出后 3 个工作日内寄出”。"
+        }
+      ]
+    },
+    "E18": {
+      "run_id": "d3e3dccf31f745b484d6909d2e14b37d",
+      "metrics": {
+        "answer_coverage": 0.6666666666666666,
+        "answer_complete": 0.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "两款对比如下（家里两只猫的情况）：\n\n**废砂盒倾倒频率（您最关心的差异）**\n- MH-LP100：废砂盒容量约 7 天（单猫），手册明确“两只猫建议每 3 至 4 天倾倒一次”[1]。\n- MH-LP200：废砂盒容量约 10 天（单猫），手册给出“多猫家庭建议每 3 至 5 天倾倒一次废砂盒”[2]。\n- 也就是说，两款在两只猫场景下的建议频率基本重叠（3–4 天 vs 3–5 天），差别并不大，最多约 1 天的余量差异；LP200 单猫容量更大，但手册没有给出针对“两只猫”的精确折算天数。\n\n**其他关键规格差异**\n- 适用猫咪体重：MH-LP100 为 1.5kg–8kg[1]；MH-LP200 为 2kg–12kg，定位适合大型猫与多猫家庭[2]。\n- 猫砂容量：MH-LP100 为 9L[1]；MH-LP200 为 12L[2]。\n- 核心功能：MH-LP100 有自动感应清理、活性炭除臭、App 远程监控与健康记录[1]；MH-LP200 有超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案[2]。\n- 供电：两款均为 220V 市电[1][2]。另外 MH-LP100 断电后配置可自动保存，断电后是否需重新配网手册未规定，需向客服确认，其他型号不能直接套用该规则[1]。\n\n**选择建议（仅基于以上规格）**\n- 若两只猫体重都在 8kg 以内、希望体积/猫砂用量小一些：MH-LP100 已够用，倒废砂按每 3–4 天一次[1]。\n- 若家中有较大体型猫（超过 8kg，上限至 12kg）、更看重猫砂容量和“多猫健康档案”这类多猫功能：MH-LP200 更合适，倒废砂按每 3–5 天一次[2]。\n- 两款供电一致，选择主要看体重范围、猫砂容量与多猫功能；具体两只猫的实际使用天数还会受猫咪排泄量影响。",
+      "flagged": [],
+      "statement_reviews": [
+        {
+          "text": "MH-LP100：废砂盒容量约 7 天（单猫）",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 明确 MH-LP100 废砂盒容量约 7 天（单猫）。"
+        },
+        {
+          "text": "两只猫建议每 3 至 4 天倾倒一次",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 清理提示：两只猫建议每 3 至 4 天倾倒一次。"
+        },
+        {
+          "text": "MH-LP200：废砂盒容量约 10 天（单猫）",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2 明确 MH-LP200 废砂盒容量约 10 天（单猫）。"
+        },
+        {
+          "text": "多猫家庭建议每 3 至 5 天倾倒一次废砂盒",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2 清理提示原文给出该多猫建议频率。"
+        },
+        {
+          "text": "两款在两只猫场景下的建议频率基本重叠（3–4 天 vs 3–5 天），差别并不大",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1,
+            2
+          ],
+          "reason": "由知识1 的两猫 3–4 天与知识2 的多猫 3–5 天直接比较可得的语义推导，未新增规则。"
+        },
+        {
+          "text": "LP200 单猫容量更大",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1,
+            2
+          ],
+          "reason": "知识1 为 7 天、知识2 为 10 天（均单猫），LP200 单猫容量更大成立。"
+        },
+        {
+          "text": "但手册没有给出针对“两只猫”的精确折算天数",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1,
+            2
+          ],
+          "reason": "两份手册只给单猫天数与多猫区间，未给出针对两只猫的精确折算，属对证据范围的准确说明。"
+        },
+        {
+          "text": "适用猫咪体重：MH-LP100 为 1.5kg–8kg",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 载明适用体重 1.5kg 至 8kg。"
+        },
+        {
+          "text": "MH-LP200 为 2kg–12kg，定位适合大型猫与多猫家庭",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2 载明 2kg 至 12kg，适合大型猫与多猫家庭。"
+        },
+        {
+          "text": "猫砂容量：MH-LP100 为 9L",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 载明猫砂容量 9L。"
+        },
+        {
+          "text": "MH-LP200 为 12L",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2 载明猫砂容量 12L。"
+        },
+        {
+          "text": "MH-LP100 有自动感应清理、活性炭除臭、App 远程监控与健康记录",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 核心功能列表一致。"
+        },
+        {
+          "text": "MH-LP200 有超大滚筒、双重称重防夹、活性炭除臭、App 多猫健康档案",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2 核心功能列表一致。"
+        },
+        {
+          "text": "供电：两款均为 220V 市电",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1,
+            2
+          ],
+          "reason": "知识1 与知识2 均注明 220V 市电。"
+        },
+        {
+          "text": "MH-LP100 断电后配置可自动保存",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 载明断电后配置自动保存。"
+        },
+        {
+          "text": "断电后是否需重新配网手册未规定",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 明确“断电后是否需要重新配网未规定”。"
+        },
+        {
+          "text": "需向客服确认",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "属联系客服确认的一般建议，非独立业务事实。"
+        },
+        {
+          "text": "其他型号不能直接套用该规则",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 明确其他型号不能直接套用本型号配置保存规则。"
+        },
+        {
+          "text": "若两只猫体重都在 8kg 以内、希望体积/猫砂用量小一些：MH-LP100 已够用",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "基于已列规格的选择建议，未新增业务规则。"
+        },
+        {
+          "text": "倒废砂按每 3–4 天一次",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识1 两猫建议每 3 至 4 天倾倒一次。"
+        },
+        {
+          "text": "若家中有较大体型猫（超过 8kg，上限至 12kg）、更看重猫砂容量和“多猫健康档案”这类多猫功能：MH-LP200 更合适",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "基于体重范围与功能差异的选择建议，未补充未载明的业务条件。"
+        },
+        {
+          "text": "倒废砂按每 3–5 天一次",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2 多猫家庭建议每 3 至 5 天倾倒一次。"
+        },
+        {
+          "text": "两款供电一致",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1,
+            2
+          ],
+          "reason": "两款均为 220V 市电，供电一致。"
+        },
+        {
+          "text": "选择主要看体重范围、猫砂容量与多猫功能",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "一般选购侧重点建议，非具体业务规则。"
+        },
+        {
+          "text": "具体两只猫的实际使用天数还会受猫咪排泄量影响。",
+          "kind": "capability_boundary",
+          "supported": null,
+          "citations": [],
+          "reason": "对实际使用时长的不确定性说明，非产品规则或许可事实。"
+        }
+      ]
+    },
+    "A52": {
+      "run_id": "d3e3dccf31f745b484d6909d2e14b37d",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "摄像头频繁离线时，可先确认连接的 Wi-Fi 为 2.4G 频段且信号良好，然后重启设备，或在 App 内重新配网 [1]。如果使用的是 MH-CAM1，该型号也需要连接 2.4G Wi-Fi [2]。按这些步骤操作后仍频繁离线，建议联系售后进一步排查。断网后本地录像等功能是否可用，MH-CAM1 的资料未规定，需向客服确认 [2]。",
+      "flagged": [],
+      "statement_reviews": [
+        {
+          "text": "摄像头频繁离线时，可先确认连接的 Wi-Fi 为 2.4G 频段且信号良好，然后重启设备，或在 App 内重新配网 [1]。",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "属一般故障排查建议，非单一业务事实断言；其中频段与重新配网要点另有知识支持。"
+        },
+        {
+          "text": "如果使用的是 MH-CAM1，该型号也需要连接 2.4G Wi-Fi [2]。",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2明确 MH-CAM1 需连接 2.4G Wi-Fi。"
+        },
+        {
+          "text": "按这些步骤操作后仍频繁离线，建议联系售后进一步排查。",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "属一般售后联系建议。"
+        },
+        {
+          "text": "断网后本地录像等功能是否可用，MH-CAM1 的资料未规定，需向客服确认 [2]。",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            2
+          ],
+          "reason": "知识2载明断网后本地录像和其他功能可用性未规定，需向客服确认。"
+        }
+      ]
+    },
+    "C16": {
+      "run_id": "d3e3dccf31f745b484d6909d2e14b37d",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 1.0,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "如果是饮水机不出水，可以先这样自查：确认水位是否低于最低线，并检查水泵是否卡阻；如怀疑水泵卡阻，可断电后清洗水泵再重试 [1]。若按上述步骤处理后仍不出水，建议联系售后进一步排查（可提供具体型号和故障情况）。",
+      "flagged": [],
+      "statement_reviews": [
+        {
+          "text": "如果是饮水机不出水，可以先这样自查",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "这是针对饮水机不出水给出的自查建议，未陈述具体业务事实。"
+        },
+        {
+          "text": "确认水位是否低于最低线，并检查水泵是否卡阻",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识[1]明确写明饮水机不出水时应检查水位是否低于最低线、水泵是否卡阻。"
+        },
+        {
+          "text": "如怀疑水泵卡阻，可断电后清洗水泵再重试 [1]",
+          "kind": "fact",
+          "supported": true,
+          "citations": [
+            1
+          ],
+          "reason": "知识[1]明确支持断电清洗水泵后重试这一操作。"
+        },
+        {
+          "text": "若按上述步骤处理后仍不出水，建议联系售后进一步排查",
+          "kind": "recommendation",
+          "supported": null,
+          "citations": [],
+          "reason": "这是自查无效后联系售后的一般建议，不是新增的具体业务规则。"
+        },
+        {
+          "text": "（可提供具体型号和故障情况）",
+          "kind": "information_request",
+          "supported": null,
+          "citations": [],
+          "reason": "这是请求用户补充具体型号和故障情况的信息，属于补充信息请求。"
+        }
+      ]
+    }
+  },
+  "old_same_cases": {
+    "E46": {
+      "run_id": "66903323aa7840d5a7486b0d0fe69fcc",
+      "metrics": {
+        "answer_coverage": 0.0,
+        "answer_complete": 0.0,
+        "faithfulness": null,
+        "correct_refusal": null,
+        "false_refusal": 1.0
+      },
+      "answer": "知识库没有足够依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，也可以回复“转人工”。",
+      "flagged": [],
+      "statement_reviews": []
+    },
+    "E18": {
+      "run_id": "66903323aa7840d5a7486b0d0fe69fcc",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 0.9411764705882353,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "两款都是 220V 市电供电的自动感应清理款，主要差别在容量和适配猫咪体重：\n\n- MH-LP100（Pro）：适用 1.5–8kg 猫咪，猫砂容量 9L，废砂盒约 7 天（单猫）；废砂盒满时 App 推送提醒，建议单猫每 5–7 天倾倒一次，两只猫建议每 3–4 天倾倒一次 [1]。\n- MH-LP200（Max）：适用 2–12kg 猫咪，定位适合大型猫与多猫家庭，猫砂容量 12L，废砂盒约 10 天（单猫）；废砂盒满时 App 推送提醒，多猫家庭建议每 3–5 天倾倒一次 [2]。\n\n关于频率差：按官方给出的多猫建议，两只猫情况下 LP100 约 3–4 天倒一次，LP200 约 3–5 天倒一次，即 Max 的间隔通常可多出约 1 天左右，实际仍要看两只猫的排泄量和 App 的满溢推送。\n\n怎么选：如果家里两只猫中有体型较大（单只超过 8kg）或想让倾倒间隔更宽松、并且需要多猫健康档案，选 MH-LP200 更合适 [2]；如果两只猫体重都在 8kg 以内、预算更紧，MH-LP100 也能满足自动清理、除臭和 App 监控，只是倒废砂更勤一些 [1]。另外同系列还有 MH-LP50 Lite，仅适合单猫且无 App 联网功能，不建议两只猫家庭选用 [3]。\n\n具体到货时间、活动价格等无法在此确认，需以购买页面或客服实时信息为准。",
+      "flagged": [
+        {
+          "text": "两只猫体重都在 8kg 以内时 LP100 预算更紧（更省钱）",
+          "supported": false,
+          "citations": [],
+          "reason": "知识中未给出 LP100 的价格或与 LP200 的价格比较，仅有 Lite 价格更低的说法。"
+        }
+      ],
+      "statement_reviews": []
+    },
+    "A52": {
+      "run_id": "66903323aa7840d5a7486b0d0fe69fcc",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 0.8,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "摄像头频繁离线可以按以下顺序排查：\n1. 确认摄像头连接的是 2.4G 频段的 Wi-Fi，且所在位置信号良好[1]；该摄像头本身也要求连接 2.4G Wi-Fi[2]。\n2. 重启设备后观察是否恢复在线[1]。\n3. 若仍离线，在 App 内重新配网[1]。\n按以上自查后仍频繁离线的话，建议联系售后进一步处理。",
+      "flagged": [
+        {
+          "text": "按以上自查后仍频繁离线，建议联系售后进一步处理",
+          "supported": false,
+          "citations": [],
+          "reason": "知识[1]仅对猫砂盆场景提到“仍报错联系售后”，摄像头离线条目未包含联系售后的建议；知识[2]也未涉及，故无依据。"
+        }
+      ],
+      "statement_reviews": []
+    },
+    "C16": {
+      "run_id": "66903323aa7840d5a7486b0d0fe69fcc",
+      "metrics": {
+        "answer_coverage": 1.0,
+        "answer_complete": 1.0,
+        "faithfulness": 0.8,
+        "correct_refusal": null,
+        "false_refusal": 0.0
+      },
+      "answer": "饮水机不出水可以先自查：检查水位是否低于最低线；再检查水泵是否卡阻，可断电后清洗水泵再重试 [1]。如果按上述步骤处理后仍不出水，建议联系售后进一步处理。",
+      "flagged": [
+        {
+          "text": "按上述步骤处理后仍不出水，建议联系售后进一步处理",
+          "supported": false,
+          "citations": [],
+          "reason": "知识仅对猫砂盆“仍报错”写明联系售后，并未说明饮水机按自查步骤仍不出水时应联系售后。"
+        }
+      ],
+      "statement_reviews": []
+    }
+  },
+  "note": "v3 定向 4 题验证；v2_same_cases 来自运行 d3e... 的同题结果，old_same_cases 来自运行 6690...。不是 24 题或 300 题全量效果。"
+}
