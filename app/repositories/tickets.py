@@ -27,7 +27,7 @@ def create_ticket(
     description: str,
     ticket_type: str,
 ) -> dict[str, str]:
-    """创建工单并把会话标为已转人工；工单号撞车时重新取号。"""
+    """只创建一张工单；转人工是独立的前端动作，不改会话状态。"""
 
     prefix = "TK" + datetime.now(timezone.utc).strftime("%Y%m%d")
     candidate: int | None = None
@@ -47,7 +47,6 @@ def create_ticket(
                 ticket_type=ticket_type,
                 status="待处理",
             )
-            conversation.status = "已转人工"
             session.add(ticket)
             try:
                 session.commit()

@@ -288,7 +288,6 @@ class ReActNodes:
         if calls:
             if step >= self.max_steps:
                 return {
-                    "messages": [response],
                     "agent_steps": step,
                     "token_usage": usage,
                     "turn_status": "failed",

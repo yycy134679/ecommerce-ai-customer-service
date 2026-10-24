@@ -281,7 +281,7 @@ def create_ticket_tool(
     database: Annotated[Database, InjectedToolArg],
     conversation_id: Annotated[str, InjectedToolArg],
 ) -> dict[str, str]:
-    """顾客要求转人工或问题超出工具能力时，创建一张人工工单并返回工单号。"""
+    """只创建一张工单并返回工单号；不代表转人工，Agent 不绑定此工具。"""
 
     return create_ticket(
         database,

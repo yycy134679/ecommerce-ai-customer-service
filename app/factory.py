@@ -41,7 +41,11 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        await application.state.agent_runtime.start()
+        await application.state.agent_runtime.start(
+            model=application.state.chat_model,
+            registry=application.state.tool_registry,
+            knowledge=application.state.knowledge,
+        )
         try:
             yield
         finally:
@@ -51,7 +55,6 @@ def create_app(
     app.state.settings = settings
     app.state.chat_model = chat_model or build_chat_model(settings)
     app.state.database = Database(settings.database_url)
-    app.state.agent_runtime = AgentRuntime(settings, app.state.database)
     app.state.material_store = MaterialStore(settings.knowledge_dir, app.state.database)
     app.state.vector_tasks = VectorizationTasks(batch_size=32)
     app.state.embeddings = build_embedding_model(settings)
@@ -71,6 +74,7 @@ def create_app(
         rerank_min_score=settings.rerank_min_score,
     )
     app.state.tool_registry = build_registry(app.state.database)
+    app.state.agent_runtime = AgentRuntime(settings, app.state.database)
     app.include_router(router)
     app.include_router(kb_router)
     app.include_router(rag_eval_router)

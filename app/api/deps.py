@@ -5,6 +5,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.embeddings import Embeddings
 
 from ..config import Settings
+from ..agent.runtime import AgentRuntime
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
 from ..knowledge.materials import MaterialStore
@@ -15,6 +16,10 @@ from ..tools.registry import ToolRegistry
 
 def get_settings_dep(request: Request) -> Settings:
     return request.app.state.settings
+
+
+def get_agent_runtime_dep(request: Request) -> AgentRuntime:
+    return request.app.state.agent_runtime
 
 
 def get_model_dep(request: Request) -> BaseChatModel:

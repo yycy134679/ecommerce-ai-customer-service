@@ -229,15 +229,17 @@ def test_no_evidence_does_not_call_generation_model():
     assert answer['answer'] == REFUSAL and model.requests == []
 
 
-def test_partial_answer_in_chat_uses_shared_guard_and_does_not_enter_low_confidence_pool(make_app):
+def test_partial_answer_in_chat_uses_strong_evidence_without_low_confidence_entry(make_app):
     answer = '支持最大 128G TF 卡，需连接 2.4G Wi-Fi。[1]断网功能未规定，需向客服确认。[1]'
-    model = FakeChatModel(turns=[{'tool_calls': [{'id': 'c1', 'name': 'query_faq', 'args': {'keyword': '摄像头'}}]}],
-                          structured_args=dict(sufficient=True, reason='存储和网络可答，断网明确未知', answer=answer))
+    model = FakeChatModel(
+        structured_args={'intent': '商品咨询'},
+        turns=[{'text': answer}],
+    )
     app = make_app(model, retrieval_min_score=0)
     index_chunks(app, [dict(category='摄像头', questions='存储与断网', answer='支持最大 128G TF 卡，需连接 2.4G Wi-Fi，断网功能未规定。')])
-    app.state.knowledge.guard = EvidenceGuard(model)
     events = chat(app, '支持存卡吗，断网能用吗', 'partial-answer')
     assert ''.join(data['content'] for name, data in events if name == 'token') == answer
+    assert any(name == 'sources' for name, _ in events)
     with app.state.database.session() as session:
         assert session.scalar(select(LowConfidenceQuestion.id).limit(1)) is None
 
