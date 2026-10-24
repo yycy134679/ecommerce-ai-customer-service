@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from ..config import load_database_url
 from ..repositories.tickets import next_ticket_no
-from ..tools.business import _logistics_for_id
+from ..tools.business import _logistics_for_tracking_no, _order_for_id
 from .database import Database
 from .models import Conversation, Message, Ticket
 
@@ -28,9 +28,12 @@ def seed(database: Database) -> dict[str, int]:
             .where(Message.conversation_id == "demo-1001")
         )
         if not message_count:
-            call_id = "call_demo_logistics"
+            order = _order_for_id("1001")
+            tracking_no = str(order["tracking_no"])
+            order_call_id = "call_demo_order"
+            logistics_call_id = "call_demo_logistics"
             logistics = json.dumps(
-                {"ok": True, "data": _logistics_for_id("1001")},
+                {"ok": True, "data": _logistics_for_tracking_no(tracking_no)},
                 ensure_ascii=False,
             )
             session.add_all(
@@ -46,8 +49,8 @@ def seed(database: Database) -> dict[str, int]:
                         content="",
                         tool_calls=[
                             {
-                                "id": call_id,
-                                "name": "query_logistics",
+                                "id": order_call_id,
+                                "name": "query_order",
                                 "args": {"order_id": "1001"},
                             }
                         ],
@@ -55,13 +58,36 @@ def seed(database: Database) -> dict[str, int]:
                     Message(
                         conversation_id="demo-1001",
                         role="tool",
-                        content=logistics,
-                        tool_call_id=call_id,
+                        content=json.dumps(
+                            {"ok": True, "data": order}, ensure_ascii=False
+                        ),
+                        tool_call_id=order_call_id,
                     ),
                     Message(
                         conversation_id="demo-1001",
                         role="assistant",
-                        content="订单 1001 已发货，快件正在运输中，预计明天送达。需要我继续帮你跟进吗？",
+                        content="",
+                        tool_calls=[
+                            {
+                                "id": logistics_call_id,
+                                "name": "query_logistics",
+                                "args": {"tracking_no": tracking_no},
+                            }
+                        ],
+                    ),
+                    Message(
+                        conversation_id="demo-1001",
+                        role="tool",
+                        content=logistics,
+                        tool_call_id=logistics_call_id,
+                    ),
+                    Message(
+                        conversation_id="demo-1001",
+                        role="assistant",
+                        content=(
+                            f"订单 1001 已发货，物流单号 {tracking_no}，"
+                            "快件正在运输中，预计明天送达。需要我继续帮你跟进吗？"
+                        ),
                     ),
                 ]
             )

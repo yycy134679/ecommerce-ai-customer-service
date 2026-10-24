@@ -105,7 +105,7 @@ def test_trimming_keeps_tool_call_pairs(make_app):
                         {
                             "id": "call_old",
                             "name": "query_logistics",
-                            "args": {"order_id": "1001"},
+                            "args": {"tracking_no": "TRKc2hpcG1lbnQ6MTAwMQ"},
                         }
                     ],
                 ),

@@ -8,6 +8,12 @@
 一位顾客与客服的一段连续对话，以 session_id 标识。
 _Avoid_：聊天、thread
 
+**订单号**：
+顾客购买记录的唯一编号，用 query_order 查询订单状态和商品信息。
+
+**物流单号**：
+承运商给一票包裹的编号，用 query_logistics 查询物流详情；从 query_order 返回的 `tracking_no` 取得，不能用订单号代替。
+
 **工单**：
 转交人工客服处理的一项售后问题，带工单号。
 _Avoid_：ticket 单、任务
