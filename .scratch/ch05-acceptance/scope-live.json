@@ -1,0 +1,85 @@
+{
+  "mode": "live",
+  "passed": true,
+  "passed_count": 2,
+  "total": 2,
+  "caveat": "真实聊天模型、真实 Milvus 检索和真实 MySQL 审计；不含服务重启续接",
+  "scenarios": [
+    {
+      "key": "q07",
+      "title": "口语退款：钱咋还没回我卡里",
+      "message": "钱咋还没回我卡里，正常要等多久？",
+      "intent": "退款退货",
+      "route": "知识类",
+      "forced_rag": true,
+      "gate_passed": true,
+      "gate_reason": "重排证据达到下限",
+      "agent_steps": 1,
+      "tools": [],
+      "actions": [],
+      "stop_reason": "agent_answered",
+      "sources": 1,
+      "low_confidence": false,
+      "tickets": 0,
+      "agent_model_called": true,
+      "final_answer": "退款是原路退回的，平台不承诺具体到账天数，实际到账时间取决于支付渠道，所以我这边没法给你「几个工作日到账」这样的具体数字 [1]。\n\n麻烦提供一下订单号，我帮你查一下这笔退款的当前状态。",
+      "events": [
+        "session",
+        "sources",
+        "token",
+        "token",
+        "token",
+        "done"
+      ],
+      "evidence": [
+        "sources_before_token"
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "key": "q08",
+      "title": "口语发票：报销电子票",
+      "message": "我要报销，电子票咋弄？",
+      "intent": "订单",
+      "route": "业务数据类",
+      "forced_rag": false,
+      "gate_passed": null,
+      "gate_reason": null,
+      "agent_steps": 2,
+      "tools": [
+        "query_faq"
+      ],
+      "actions": [],
+      "stop_reason": "agent_answered",
+      "sources": 3,
+      "low_confidence": false,
+      "tickets": 0,
+      "agent_model_called": true,
+      "final_answer": "电子票的开具步骤如下：\n\n1. 进入「我的订单」→「申请开票」，填写发票抬头和税号。\n2. 申请通过后，电子发票会在 **3 个工作日内** 开到，并发送到你申请时填写的邮箱。\n3. 申请时限：订单完成收货后 **30 天内**；超过 30 天需要联系客服单独处理。\n\n关于报销时常用的发票抬头类型：\n- 个人账户默认开具电子普通发票，抬头可以填个人姓名，也可以填单位名称。\n- 电子专票仅企业账户可申请，提交时必须填写完整的纳税人识别号、开户行与对公账号；信息不全不予受理。\n\n另外提醒：一笔订单只开一次票，发票金额以实付金额为准，不含运费与积分抵扣部分。\n\n如果你需要按单位抬头开电子专票，请确认你的账户是否为企业账户；如果订单已超过 30 天，也可以告诉我。",
+      "events": [
+        "session",
+        "tool_start",
+        "tool_end",
+        "sources",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "token",
+        "done"
+      ],
+      "evidence": [
+        "sources_before_token"
+      ],
+      "passed": true,
+      "failures": []
+    }
+  ]
+}
