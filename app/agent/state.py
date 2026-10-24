@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from typing import Annotated, Any, TypedDict
+
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
+
+
+class TokenUsage(TypedDict):
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+
+
+class ConversationState(TypedDict):
+    """一张图跨轮保存的会话状态；轮次字段由每轮开始节点重置。"""
+
+    messages: Annotated[list[AnyMessage], add_messages]
+    conversation_id: str
+    customer_id: str
+    user_message: str
+    intent: str | None
+    route: str | None
+    evidence: list[dict[str, Any]]
+    evidence_strength: str | None
+    final_answer: str
+    agent_steps: int
+    token_usage: TokenUsage
+    action_suggestions: list[dict[str, Any]]
+    stop_reason: str | None
+    trace: dict[str, Any]
+
+
+def reset_turn_fields() -> dict[str, Any]:
+    """为新一轮清空只属于上一轮的状态，不触碰跨轮消息和身份。"""
+
+    return {
+        "intent": None,
+        "route": None,
+        "evidence": [],
+        "evidence_strength": None,
+        "final_answer": "",
+        "agent_steps": 0,
+        "token_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+        },
+        "action_suggestions": [],
+        "stop_reason": None,
+        "trace": {},
+    }

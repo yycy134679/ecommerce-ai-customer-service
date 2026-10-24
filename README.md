@@ -81,6 +81,7 @@ curl -s http://127.0.0.1:8000/health
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
+| `CHECKPOINT_PATH` | `data/langgraph-checkpoints.sqlite` | LangGraph 对话检查点文件；目录不存在时自动创建 |
 | `EMBEDDING_API_KEY` | 必填 | 硅基流动 API Key，缺少时启动报错 |
 | `EMBEDDING_BASE_URL` | `https://api.siliconflow.cn/v1` | OpenAI 兼容嵌入接口 |
 | `EMBEDDING_MODEL` | `BAAI/bge-m3` | 输出 1024 维、已归一化的向量 |

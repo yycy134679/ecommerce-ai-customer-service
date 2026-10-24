@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from app.config import load_settings
+from app.config import Settings, load_settings
 
 
 def test_missing_required_settings_names_every_variable(monkeypatch):
@@ -36,3 +38,15 @@ def test_empty_required_settings_are_reported(monkeypatch):
     assert "LLM_MODEL" in message
     assert "DATABASE_URL" in message
     assert "EMBEDDING_API_KEY" in message
+
+
+def test_checkpoint_path_defaults_to_local_data_directory():
+    settings = Settings(
+        _env_file=None,
+        llm_base_url="http://upstream.test/v1",
+        llm_api_key="test-key",
+        llm_model="test-model",
+        embedding_api_key="test-embedding-key",
+        database_url="sqlite+pysqlite:///:memory:",
+    )
+    assert settings.checkpoint_path == Path("data/langgraph-checkpoints.sqlite")

@@ -1,9 +1,12 @@
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from langchain_core.language_models import BaseChatModel
 
+from .agent.runtime import AgentRuntime
 from .api.kb_routes import router as kb_router
 from .api.rag_eval_routes import router as rag_eval_router
 from .config import Settings, load_settings
@@ -22,7 +25,11 @@ from .tools.registry import build_registry
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    chat_model: BaseChatModel | None = None,
+) -> FastAPI:
     settings = settings or load_settings()
     app_logger = logging.getLogger("app")
     app_logger.setLevel(logging.INFO)
@@ -31,10 +38,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
         app_logger.addHandler(handler)
     app_logger.propagate = False
-    app = FastAPI(title="MewHelp 售后客服")
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        await application.state.agent_runtime.start()
+        try:
+            yield
+        finally:
+            await application.state.agent_runtime.close()
+
+    app = FastAPI(title="MewHelp 售后客服", lifespan=lifespan)
     app.state.settings = settings
-    app.state.chat_model = build_chat_model(settings)
+    app.state.chat_model = chat_model or build_chat_model(settings)
     app.state.database = Database(settings.database_url)
+    app.state.agent_runtime = AgentRuntime(settings, app.state.database)
     app.state.material_store = MaterialStore(settings.knowledge_dir, app.state.database)
     app.state.vector_tasks = VectorizationTasks(batch_size=32)
     app.state.embeddings = build_embedding_model(settings)
