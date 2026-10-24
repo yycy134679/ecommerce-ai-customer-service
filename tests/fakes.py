@@ -95,12 +95,13 @@ class FakeChatModel(BaseChatModel):
         run_manager: Any = None,
         **kwargs: Any,
     ) -> AsyncIterator[ChatGenerationChunk]:
-        if self.delay:
-            await asyncio.sleep(self.delay)
+        turn = self.turns.pop(0) if self.turns else {"text": ""}
+        delay = float(turn.get("delay", self.delay) or 0)
+        if delay:
+            await asyncio.sleep(delay)
         self.seen.append(list(messages))
         if self.fail:
             raise RuntimeError("fake upstream failure")
-        turn = self.turns.pop(0) if self.turns else {"text": ""}
         if turn.get("fail"):
             raise RuntimeError("fake upstream failure")
         chunks: list[ChatGenerationChunk] = []

@@ -450,22 +450,24 @@ def test_same_conversation_runs_serial_and_second_turn_sees_first_answer(make_ap
     model = FakeChatModel(
         structured_args={"intent": "物流"},
         turns=[
-            {"text": "第一轮回答", "delay": 0.1},
-            {"text": "第二轮回答", "delay": 0.02},
+            {"text": "第一轮回答", "delay": 0.2},
+            {"text": "第二轮回答", "delay": 0.1},
         ],
     )
     app = make_app(model)
 
     with TestClient(app) as client:
         async def run_both():
+            started = time.monotonic()
             first, second = await asyncio.gather(
                 app.state.agent_runtime.run_turn("serial-session", "第一轮问题"),
                 app.state.agent_runtime.run_turn("serial-session", "第二轮问题"),
             )
-            return first, second
+            return first, second, time.monotonic() - started
 
-        first, second = client.portal.call(run_both)
+        first, second, elapsed = client.portal.call(run_both)
 
+    assert elapsed >= 0.28
     assert [message.content for message in first["messages"]][-2:] == [
         "第一轮问题",
         "第一轮回答",
@@ -484,7 +486,7 @@ def test_same_conversation_runs_serial_and_second_turn_sees_first_answer(make_ap
 def test_different_conversations_run_in_parallel(make_app):
     model = FakeChatModel(
         structured_args={"intent": "物流"},
-        turns=[{"text": "A 回答", "delay": 0.15}, {"text": "B 回答", "delay": 0.15}],
+        turns=[{"text": "A 回答", "delay": 0.2}, {"text": "B 回答", "delay": 0.2}],
     )
     app = make_app(model)
 
@@ -499,7 +501,7 @@ def test_different_conversations_run_in_parallel(make_app):
 
         elapsed = client.portal.call(run_both)
 
-    assert elapsed < 0.28
+    assert 0.15 <= elapsed < 0.38
 
 
 def test_step_limit_fallback_has_no_dangling_tool_call_and_checkpoint_continues(make_app):
