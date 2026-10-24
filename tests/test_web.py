@@ -75,3 +75,42 @@ def test_chat_page_links_to_knowledge_page(make_app):
         response = client.get("/")
     assert 'href="/kb"' in response.text
     assert "打开知识库" in response.text
+
+
+def test_chat_page_contains_empty_grouped_ticket_dialog(make_app):
+    app = make_app(FakeChatModel())
+    with TestClient(app) as client:
+        page = client.get("/")
+
+    assert page.status_code == 200
+    html = page.text
+    assert 'id="ticket-dialog"' in html
+    assert 'aria-labelledby="ticket-dialog-title"' in html
+    assert 'id="ticket-form"' in html
+    assert 'name="ticket_type"' in html
+    assert 'name="description"' in html
+    assert html.count("required") >= 2
+    assert 'role="alert"' in html
+    assert '<optgroup label="售后">' in html
+    for category in ("退货退款", "仅退款", "换货", "补发", "维修", "其他"):
+        assert f'value="{category}"' in html
+    assert '<optgroup label="其他诉求">' in html
+    assert 'value="投诉"' in html
+    assert 'value="咨询"' in html
+    assert "反馈类别" in html and "反馈描述" in html
+
+
+def test_chat_assets_wire_actions_to_ticket_endpoint(make_app):
+    app = make_app(FakeChatModel())
+    with TestClient(app) as client:
+        script = client.get("/app.js").text
+        styles = client.get("/styles.css").text
+
+    assert 'event === "actions"' in script
+    assert '"/api/actions/create-ticket"' in script
+    assert '"transfer_human"' in script
+    assert '"create_ticket"' in script
+    assert "客服小猫" in script
+    assert ".message-actions" in styles
+    assert ".ticket-dialog" in styles
+    assert "flex-wrap: wrap" in styles

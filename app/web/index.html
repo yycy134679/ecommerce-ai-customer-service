@@ -112,6 +112,55 @@
         </form>
       </main>
     </div>
+    <dialog class="ticket-dialog" id="ticket-dialog" aria-labelledby="ticket-dialog-title">
+      <form class="ticket-form" id="ticket-form" novalidate>
+        <header class="ticket-form-head">
+          <p>售后工单</p>
+          <h2 id="ticket-dialog-title">创建售后工单</h2>
+          <span>确认后会生成一张待处理工单，不需要再次转人工。</span>
+        </header>
+
+        <label class="ticket-field" for="ticket-type">
+          <span>反馈类别 <b>必填</b></span>
+          <select id="ticket-type" name="ticket_type" required aria-describedby="ticket-form-hint ticket-form-error">
+            <option value="" disabled selected>请选择反馈类别</option>
+            <optgroup label="售后">
+              <option value="退货退款">退货退款</option>
+              <option value="仅退款">仅退款</option>
+              <option value="换货">换货</option>
+              <option value="补发">补发</option>
+              <option value="维修">维修</option>
+              <option value="其他">其他</option>
+            </optgroup>
+            <optgroup label="其他诉求">
+              <option value="投诉">投诉</option>
+              <option value="咨询">咨询</option>
+            </optgroup>
+          </select>
+        </label>
+
+        <label class="ticket-field" for="ticket-description">
+          <span>反馈描述 <b>必填</b></span>
+          <textarea
+            id="ticket-description"
+            name="description"
+            rows="5"
+            maxlength="500"
+            required
+            placeholder="说说发生了什么、期望怎么处理。订单号或商品型号知道的话也可以写上。"
+            aria-describedby="ticket-form-hint ticket-form-error"
+          ></textarea>
+        </label>
+
+        <p class="ticket-form-hint" id="ticket-form-hint">类别和描述都必填。提交后会生成一张待处理工单，不会自动转接人工客服。</p>
+        <p class="ticket-form-error" id="ticket-form-error" role="alert" hidden></p>
+
+        <footer class="ticket-form-actions">
+          <button class="ticket-cancel" type="button">取消</button>
+          <button class="ticket-submit" type="submit">提交工单</button>
+        </footer>
+      </form>
+    </dialog>
     <p class="sr-only" id="announcer" aria-live="polite"></p>
   </body>
 </html>
