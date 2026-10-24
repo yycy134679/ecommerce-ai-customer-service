@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -245,19 +246,21 @@ def test_multiple_independent_tools_run_in_request_order(make_app):
     assert {item["id"] for item in ends} == {"c1", "c2", "c3"}
 
 
-def test_two_slow_tools_run_concurrently(make_app):
+def test_two_tools_run_concurrently(make_app):
+    barrier = threading.Barrier(2, timeout=1)
+
     @tool("query_order")
     def slow_a(item: str) -> dict[str, str]:
         """慢工具 A。"""
 
-        time.sleep(0.3)
+        barrier.wait()
         return {"item": item}
 
     @tool("query_product")
     def slow_b(item: str) -> dict[str, str]:
         """慢工具 B。"""
 
-        time.sleep(0.3)
+        barrier.wait()
         return {"item": item}
 
     model = FakeChatModel(
@@ -279,11 +282,10 @@ def test_two_slow_tools_run_concurrently(make_app):
             for spec in app.state.tool_registry.specs()
         ]
     )
-    started = time.monotonic()
     events = chat(app, "同时查两个")
-    elapsed = time.monotonic() - started
+    ends = [data for name, data in events if name == "tool_end"]
+    assert [item["ok"] for item in ends] == [True, True]
     assert events[-1][0] == "done"
-    assert elapsed < 0.55
 
 
 def test_more_than_three_calls_are_rejected_without_breaking_turn(make_app):
