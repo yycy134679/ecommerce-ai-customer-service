@@ -1,0 +1,548 @@
+import asyncio
+import io
+import json
+import logging
+from types import SimpleNamespace
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from sqlalchemy import select
+
+from app.agent.state import reset_turn_fields
+from app.agent.workflow import (
+    ExitRoute,
+    WorkflowNodes,
+    evaluate_evidence_gate,
+    route_for_intent,
+)
+from app.db.models import LowConfidenceQuestion
+from app.knowledge.errors import KnowledgeUnavailable
+from tests.fakes import FakeChatModel
+from tests.helpers import index_chunks, message_rows
+
+
+def turn_state(message: str, **overrides):
+    state = {
+        "messages": [HumanMessage(content=message)],
+        "conversation_id": "workflow-session",
+        "customer_id": "guest",
+        "user_message": message,
+    }
+    state.update(reset_turn_fields())
+    state.update(overrides)
+    return state
+
+
+def workflow_nodes(make_app, model, knowledge=None, **kwargs):
+    app = make_app(model if isinstance(model, FakeChatModel) else FakeChatModel())
+    return app, WorkflowNodes(
+        model=model,
+        knowledge=knowledge or app.state.knowledge,
+        database=app.state.database,
+        **kwargs,
+    )
+
+
+class RecordingIntentModel:
+    def __init__(self, result=None, *, error=None, delay=0):
+        self.result = result
+        self.error = error
+        self.delay = delay
+        self.messages = []
+
+    def with_structured_output(self, schema, *, method="json_schema"):
+        async def invoke(messages):
+            self.messages.extend(messages)
+            if self.delay:
+                await asyncio.sleep(self.delay)
+            if self.error:
+                raise self.error
+            return schema.model_validate(self.result)
+
+        return SimpleNamespace(ainvoke=invoke)
+
+
+class StaticKnowledge:
+    def __init__(self, report=None, *, strategy="hybrid_rerank", error=None):
+        self.report = report
+        self.strategy = strategy
+        self.error = error
+        self.queries = []
+
+    @property
+    def score_type(self):
+        return {"dense": "COSINE", "bm25": "BM25", "hybrid": "RRF", "hybrid_rerank": "Rerank"}[
+            self.strategy
+        ]
+
+    def search_with_diagnostics(self, keyword, category=None):
+        self.queries.append(keyword)
+        if self.error:
+            raise self.error
+        return self.report
+
+
+def candidate(item_id=11, *, eligible=True, score=0.9):
+    return {
+        "id": item_id,
+        "score": score,
+        "eligible": eligible,
+        "question": "退款多久到账？",
+        "answer": "退款在 1 到 3 个工作日到账。",
+        "category": "退款",
+        "section_path": "售后政策 > 退款",
+    }
+
+
+def hybrid_report(items=None, *, batch_eligible=True, best_score=0.9):
+    items = [candidate()] if items is None else items
+    return {
+        "results": items,
+        "diagnostics": {
+            "original_query": "退款多久到账",
+            "normalized_query": "退款多久到账",
+            "expanded_query": "退款多久到账",
+            "rerank_query": "退款多久到账",
+            "best_score": best_score,
+            "batch_min_score": 0.05,
+            "batch_eligible": batch_eligible,
+            "candidate_min_score": 0.02,
+        },
+    }
+
+
+def run_node(coroutine):
+    return asyncio.run(coroutine)
+
+
+def apply_update(state, update):
+    for key, value in update.items():
+        state[key] = value
+    return state
+
+
+def capturing_logger():
+    stream = io.StringIO()
+    logger = logging.getLogger(f"test.workflow.{id(stream)}")
+    logger.handlers.clear()
+    logger.propagate = False
+    logger.setLevel(logging.INFO)
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    return logger, stream
+
+
+def test_all_seven_intents_map_to_one_of_four_fixed_routes():
+    expected = {
+        "物流": ExitRoute.BUSINESS_DATA,
+        "订单": ExitRoute.BUSINESS_DATA,
+        "商品咨询": ExitRoute.KNOWLEDGE,
+        "退款退货": ExitRoute.KNOWLEDGE,
+        "售后": ExitRoute.BUSINESS_DATA,
+        "投诉": ExitRoute.COMPLAINT,
+        "闲聊": ExitRoute.SMALL_TALK,
+    }
+
+    assert {intent: route_for_intent(intent) for intent in expected} == expected
+
+
+def test_coreference_node_is_a_model_free_passthrough(make_app):
+    model = FakeChatModel(turns=[{"text": "不应调用"}])
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state("那这个能退吗？")
+
+    update = nodes.resolve_coreference(state)
+
+    assert update["trace"]["coreference"] == "passthrough"
+    assert state["user_message"] == "那这个能退吗？"
+    assert model.seen == [] and model.structured_calls == 0
+
+
+def test_intent_classification_uses_current_message_and_limited_recent_turns(make_app):
+    model = RecordingIntentModel({"intent": "退款退货"})
+    _, nodes = workflow_nodes(make_app, model, recent_message_limit=2)
+    state = turn_state(
+        "那这个呢？",
+        messages=[
+            HumanMessage(content="更早的问题"),
+            AIMessage(content="更早的回答"),
+            HumanMessage(content="买了 LY-JK2026"),
+            AIMessage(content="这款支持退货。"),
+            HumanMessage(content="那这个呢？"),
+        ],
+    )
+
+    update = asyncio.run(nodes.classify_intent(state))
+
+    payload = json.loads(model.messages[-1].content)
+    assert payload["当前原话"] == "那这个呢？"
+    assert payload["近期对话"] == [
+        {"role": "user", "content": "买了 LY-JK2026"},
+        {"role": "assistant", "content": "这款支持退货。"},
+    ]
+    assert update["intent"] == "退款退货"
+    assert update["route"] == ExitRoute.KNOWLEDGE
+    assert update["trace"]["intent_status"] == "classified"
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        FakeChatModel(structured_args={"intent": "新增出口"}),
+        FakeChatModel(structured_args={"intent": "闲聊", "route": "投诉"}),
+        FakeChatModel(fail=True),
+    ],
+)
+def test_invalid_intent_falls_back_to_business_data_with_reason(make_app, model):
+    _, nodes = workflow_nodes(make_app, model)
+
+    update = asyncio.run(nodes.classify_intent(turn_state("帮我看看这个")))
+
+    assert update["intent"] is None
+    assert update["route"] == ExitRoute.BUSINESS_DATA
+    assert update["trace"]["intent_status"] == "fallback"
+    assert update["trace"]["intent_error"]
+
+
+def test_intent_timeout_falls_back_to_business_data(make_app):
+    model = RecordingIntentModel({"intent": "订单"}, delay=0.1)
+    _, nodes = workflow_nodes(make_app, model, intent_timeout_seconds=0.001)
+
+    update = asyncio.run(nodes.classify_intent(turn_state("1001 到哪了")))
+
+    assert update["route"] == ExitRoute.BUSINESS_DATA
+    assert "超时" in update["trace"]["intent_error"]
+
+
+def test_missing_route_uses_business_data_conditional_edge(make_app):
+    _, nodes = workflow_nodes(make_app, FakeChatModel())
+
+    assert nodes.route_after_intent(turn_state("看看这个")) == ExitRoute.BUSINESS_DATA.value
+    assert (
+        nodes.route_after_intent(turn_state("看看这个", route="模型新增的出口"))
+        == ExitRoute.BUSINESS_DATA.value
+    )
+
+
+@pytest.mark.parametrize("intent", ["商品咨询", "退款退货"])
+def test_knowledge_intents_always_call_existing_retriever(make_app, intent):
+    assert route_for_intent(intent) == ExitRoute.KNOWLEDGE
+    knowledge = StaticKnowledge(hybrid_report())
+    _, nodes = workflow_nodes(make_app, FakeChatModel(), knowledge=knowledge)
+    state = turn_state("这款能退吗", intent=intent, route=route_for_intent(intent).value)
+
+    update = run_node(nodes.force_knowledge_retrieval(state))
+
+    assert knowledge.queries == ["这款能退吗"]
+    assert update["trace"]["forced_rag"] is True
+    assert update["trace"]["retrieval"]["strategy"] == "hybrid_rerank"
+
+
+def test_hybrid_evidence_gate_requires_batch_and_one_eligible_candidate(make_app):
+    knowledge = StaticKnowledge(hybrid_report())
+    app, nodes = workflow_nodes(make_app, FakeChatModel(), knowledge=knowledge)
+    state = turn_state(
+        "退款多久到账", intent="退款退货", route=ExitRoute.KNOWLEDGE.value
+    )
+    apply_update(state, run_node(nodes.force_knowledge_retrieval(state)))
+
+    update = run_node(nodes.knowledge_evidence_gate(state))
+
+    assert update["evidence_strength"] == "strong"
+    assert update["evidence"] == [
+        {
+            **candidate(),
+            "citation": 1,
+            "url": "/knowledge/chunks/11/view",
+        }
+    ]
+    assert "[1]" in update["evidence_context"]
+    assert "售后政策 > 退款" in update["evidence_context"]
+    assert "退款在 1 到 3 个工作日到账。" in update["evidence_context"]
+    assert update["trace"]["evidence_gate"]["passed"] is True
+    assert nodes.route_after_evidence(update) == "agent"
+    with app.state.database.session() as session:
+        assert session.scalar(select(LowConfidenceQuestion)) is None
+
+
+def test_forced_retrieval_reuses_real_knowledge_base_and_keeps_source_data(make_app):
+    app = make_app(FakeChatModel(), retrieval_min_score=0.0)
+    ids = index_chunks(
+        app,
+        [
+            {
+                "category": "退款",
+                "questions": "退款多久到账？",
+                "answer": "退款在 1 到 3 个工作日到账。",
+                "section_path": "售后政策 > 退款",
+            }
+        ],
+    )
+    nodes = WorkflowNodes(
+        model=app.state.chat_model,
+        knowledge=app.state.knowledge,
+        database=app.state.database,
+    )
+    state = turn_state(
+        "退款多久到账？", intent="退款退货", route=ExitRoute.KNOWLEDGE.value
+    )
+    apply_update(state, run_node(nodes.force_knowledge_retrieval(state)))
+
+    update = run_node(nodes.knowledge_evidence_gate(state))
+
+    assert update["evidence"][0]["id"] == ids[0]
+    assert update["evidence"][0]["citation"] == 1
+    assert update["evidence"][0]["section_path"] == "售后政策 > 退款"
+    assert update["trace"]["retrieval"]["strategy"] == "dense"
+    assert update["trace"]["retrieval"]["best_score"] > 0
+    assert update["trace"]["retrieval"]["candidate_scores"]
+    assert update["trace"]["evidence_gate"]["criterion"].startswith("dense")
+
+
+@pytest.mark.parametrize(
+    "strategy,candidates,diagnostics,expected",
+    [
+        ("dense", [candidate(eligible=False)], {}, False),
+        ("dense", [candidate(eligible=True)], {}, True),
+        ("bm25", [{**candidate(score=-1.0), "eligible": False}], {}, True),
+        ("hybrid", [{**candidate(score=0.0), "eligible": False}], {}, True),
+        (
+            "hybrid_rerank",
+            [candidate(eligible=True)],
+            {"batch_eligible": False, "best_score": 0.01, "batch_min_score": 0.05},
+            False,
+        ),
+        (
+            "hybrid_rerank",
+            [candidate(eligible=False)],
+            {"batch_eligible": True, "best_score": 0.2, "batch_min_score": 0.05},
+            False,
+        ),
+    ],
+)
+def test_score_gate_uses_each_strategy_own_contract(
+    strategy, candidates, diagnostics, expected
+):
+    decision = evaluate_evidence_gate(strategy, candidates, diagnostics)
+
+    assert decision.passed is expected
+    if strategy in {"bm25", "hybrid"}:
+        assert "有检索结果即可" in decision.criterion
+
+
+@pytest.mark.parametrize(
+    "report,error,best_score,reason_fragment",
+    [
+        (hybrid_report(items=[]), None, None, "未召回"),
+        (
+            hybrid_report(batch_eligible=False, best_score=0.01),
+            None,
+            0.01,
+            "证据闸",
+        ),
+        (None, KnowledgeUnavailable("重排服务暂时不可用"), None, "检索失败"),
+    ],
+)
+def test_weak_knowledge_never_reaches_agent_and_records_pool(
+    make_app, report, error, best_score, reason_fragment
+):
+    knowledge = StaticKnowledge(report, error=error)
+    app, nodes = workflow_nodes(make_app, FakeChatModel(), knowledge=knowledge)
+    state = turn_state(
+        "退款政策到底怎样",
+        intent="退款退货",
+        route=ExitRoute.KNOWLEDGE.value,
+    )
+    apply_update(state, run_node(nodes.force_knowledge_retrieval(state)))
+
+    update = run_node(nodes.knowledge_evidence_gate(state))
+
+    assert update["evidence"] == []
+    assert update["evidence_context"] == ""
+    assert update["evidence_strength"] == "weak"
+    assert reason_fragment in update["trace"]["evidence_gate"]["reason"]
+    assert nodes.route_after_evidence(update) == "fallback"
+    with app.state.database.session() as session:
+        row = session.scalar(select(LowConfidenceQuestion))
+        assert row is not None
+        assert row.question == "退款政策到底怎样"
+        assert row.conversation_id == "workflow-session"
+        assert row.entry_point == "workflow_forced_rag"
+        assert reason_fragment in row.reason
+
+
+def test_complaint_returns_soothing_text_and_two_actions_without_generation(make_app):
+    model = RecordingIntentModel({"intent": "投诉"})
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state("我要投诉这次售后")
+    apply_update(state, run_node(nodes.classify_intent(state)))
+    calls_after_classification = len(model.messages)
+
+    update = nodes.complaint_reply(state)
+
+    assert "抱歉" in update["final_answer"]
+    assert [action["type"] for action in update["action_suggestions"]] == [
+        "transfer_human",
+        "create_ticket",
+    ]
+    assert not any(
+        phrase in update["final_answer"]
+        for phrase in ("已转接", "已创建工单", "工单已创建")
+    )
+    assert len(model.messages) == calls_after_classification
+    assert update["turn_status"] == "succeeded"
+    assert update["stop_reason"] == "complaint_fixed_reply"
+
+
+def test_small_talk_uses_fixed_reply_and_never_calls_generation(make_app):
+    model = RecordingIntentModel({"intent": "闲聊"})
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state("你好")
+    apply_update(state, run_node(nodes.classify_intent(state)))
+    calls_after_classification = len(model.messages)
+
+    update = nodes.small_talk_reply(state)
+
+    assert "售后客服" in update["final_answer"]
+    assert update["action_suggestions"] == []
+    assert len(model.messages) == calls_after_classification
+    assert update["messages"][-1].content == update["final_answer"]
+    assert update["stop_reason"] == "small_talk_fixed_reply"
+
+
+def test_fallback_uses_fixed_text_without_weak_citations(make_app):
+    model = RecordingIntentModel({"intent": "退款退货"})
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state(
+        "退款政策到底怎样",
+        evidence=[{"citation": 1, "answer": "不该展示的弱证据"}],
+        evidence_strength="weak",
+        stop_reason="knowledge_low_score",
+    )
+
+    update = nodes.fallback_reply(state)
+
+    assert "没有足够可靠" in update["final_answer"]
+    assert "不该展示的弱证据" not in update["final_answer"]
+    assert "[" not in update["final_answer"]
+    assert update["evidence"] == []
+    assert update["evidence_context"] == ""
+    assert update["stop_reason"] == "knowledge_low_score"
+    assert model.messages == []
+
+
+def test_trace_and_structured_log_show_forced_rag_gate_and_session(make_app):
+    logger, stream = capturing_logger()
+    _, nodes = workflow_nodes(make_app, FakeChatModel(), logger=logger)
+    state = turn_state(
+        "退款多久到账",
+        intent="退款退货",
+        route=ExitRoute.KNOWLEDGE.value,
+        evidence_strength="strong",
+        action_suggestions=[{"type": "transfer_human", "label": "转人工"}],
+    )
+    state["trace"] = {
+        "forced_rag": True,
+        "retrieval": {
+            "strategy": "hybrid_rerank",
+            "best_score": 0.91,
+            "batch_min_score": 0.05,
+            "batch_eligible": True,
+        },
+        "evidence_gate": {"passed": True, "criterion": "重排与候选门槛"},
+    }
+
+    update = run_node(nodes.trace_turn(state))
+
+    trace = update["trace"]
+    assert trace["forced_rag"] is True
+    assert trace["intent"] == "退款退货"
+    assert trace["route"] == ExitRoute.KNOWLEDGE.value
+    assert trace["retrieval"]["strategy"] == "hybrid_rerank"
+    assert trace["retrieval"]["best_score"] == 0.91
+    assert trace["evidence_gate"]["passed"] is True
+    assert trace["stop_reason"] is None
+    assert trace["action_suggestions"][0]["type"] == "transfer_human"
+    payload = json.loads(stream.getvalue().strip().splitlines()[-1])
+    assert payload["event"] == "workflow_trace"
+    assert payload["conversation_id"] == "workflow-session"
+    assert payload["forced_rag"] is True
+
+
+def test_trace_marks_business_route_without_forced_rag(make_app):
+    logger, stream = capturing_logger()
+    _, nodes = workflow_nodes(make_app, FakeChatModel(), logger=logger)
+    state = turn_state(
+        "订单 1001 到哪了",
+        intent="物流",
+        route=ExitRoute.BUSINESS_DATA.value,
+    )
+
+    update = run_node(nodes.trace_turn(state))
+
+    assert update["trace"]["forced_rag"] is False
+    assert update["trace"]["route"] == ExitRoute.BUSINESS_DATA.value
+    assert update["trace"]["evidence_gate"] == {"applied": False, "passed": None}
+    assert json.loads(stream.getvalue().strip())["forced_rag"] is False
+
+
+def test_successful_turn_writes_user_tool_and_final_message_audit(make_app):
+    app, nodes = workflow_nodes(make_app, FakeChatModel())
+    state = turn_state(
+        "查订单 1001",
+        messages=[
+            HumanMessage(content="旧问题"),
+            AIMessage(content="旧回答"),
+            HumanMessage(content="查订单 1001"),
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "id": "call-order",
+                        "name": "query_order",
+                        "args": {"order_no": "1001"},
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            ToolMessage(
+                content='{"ok":true,"data":{"order_no":"1001"}}',
+                tool_call_id="call-order",
+            ),
+            AIMessage(content="订单已发货。"),
+        ],
+        final_answer="订单已发货。",
+        turn_status="succeeded",
+    )
+
+    update = run_node(nodes.audit_turn(state))
+
+    assert message_rows(app, "workflow-session") == [
+        ("user", "查订单 1001", [], None),
+        (
+            "assistant",
+            "",
+            [{"id": "call-order", "name": "query_order", "args": {"order_no": "1001"}}],
+            None,
+        ),
+        ("tool", '{"ok":true,"data":{"order_no":"1001"}}', [], "call-order"),
+        ("assistant", "订单已发货。", [], None),
+    ]
+    assert update["trace"]["audit"]["written"] is True
+    assert update["trace"]["audit"]["message_count"] == 4
+
+
+def test_failed_turn_does_not_write_any_message_audit(make_app):
+    app, nodes = workflow_nodes(make_app, FakeChatModel())
+    state = turn_state(
+        "这轮会失败",
+        final_answer="",
+        turn_status="failed",
+    )
+
+    update = run_node(nodes.audit_turn(state))
+
+    assert message_rows(app, "workflow-session") == []
+    assert update["trace"]["audit"]["written"] is False
+    assert "failed" in update["trace"]["audit"]["reason"]

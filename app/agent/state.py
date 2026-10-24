@@ -21,9 +21,13 @@ class ConversationState(TypedDict):
     user_message: str
     intent: str | None
     route: str | None
+    retrieval_candidates: list[dict[str, Any]]
+    retrieval_diagnostics: dict[str, Any]
     evidence: list[dict[str, Any]]
+    evidence_context: str
     evidence_strength: str | None
     final_answer: str
+    turn_status: str
     agent_steps: int
     token_usage: TokenUsage
     action_suggestions: list[dict[str, Any]]
@@ -37,9 +41,13 @@ def reset_turn_fields() -> dict[str, Any]:
     return {
         "intent": None,
         "route": None,
+        "retrieval_candidates": [],
+        "retrieval_diagnostics": {},
         "evidence": [],
+        "evidence_context": "",
         "evidence_strength": None,
         "final_answer": "",
+        "turn_status": "pending",
         "agent_steps": 0,
         "token_usage": {
             "input_tokens": 0,
