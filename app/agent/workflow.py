@@ -27,7 +27,8 @@ from ..knowledge.answering import citation_sources, record_low_confidence
 from ..knowledge.retrieval import KnowledgeBase
 from ..repositories.conversations import ensure_conversation
 from ..repositories.messages import NewMessage, append_messages
-from .state import ConversationState
+from .state import ConversationState, TokenUsage
+from .usage import accumulate_token_usage
 
 
 class IntentLabel(str, Enum):
@@ -409,6 +410,7 @@ class WorkflowNodes:
     async def classify_intent(self, state: ConversationState) -> dict[str, Any]:
         """七类单选；任何无效输出、异常或超时都安全落到业务数据出口。"""
 
+        usage: TokenUsage | None = None
         recent = _recent_dialogue(
             list(state.get("messages") or []),
             state["user_message"],
@@ -417,7 +419,9 @@ class WorkflowNodes:
         try:
             raw = await asyncio.wait_for(
                 self.model.with_structured_output(
-                    IntentDecision, method=self.structured_output_method
+                    IntentDecision,
+                    method=self.structured_output_method,
+                    include_raw=True,
                 ).ainvoke(
                     [
                         SystemMessage(content=INTENT_PROMPT),
@@ -434,18 +438,37 @@ class WorkflowNodes:
                 ),
                 timeout=self.intent_timeout_seconds,
             )
+            if isinstance(raw, dict) and "parsed" in raw:
+                raw_message = raw.get("raw")
+                if isinstance(raw_message, BaseMessage):
+                    usage = accumulate_token_usage(
+                        state.get("token_usage"), raw_message
+                    )
+                parsed = raw.get("parsed")
+                if parsed is None:
+                    raise ValueError(
+                        f"意图分类解析失败：{raw.get('parsing_error') or '未知错误'}"
+                    )
+            else:
+                parsed = raw
             decision = (
-                raw if isinstance(raw, IntentDecision) else IntentDecision.model_validate(raw)
+                parsed
+                if isinstance(parsed, IntentDecision)
+                else IntentDecision.model_validate(parsed)
             )
             intent = IntentLabel(decision.intent)
             route = route_for_intent(intent)
         except TimeoutError:
             reason = "意图分类超时"
-            return self._intent_fallback(state, reason)
+            return self._intent_fallback(state, reason, usage)
         except Exception as exc:
-            return self._intent_fallback(state, f"意图分类失败：{_error_text(exc)}")
+            return self._intent_fallback(
+                state,
+                f"意图分类失败：{_error_text(exc)}",
+                usage,
+            )
 
-        return {
+        result: dict[str, Any] = {
             "intent": intent.value,
             "route": route.value,
             "trace": _merge_trace(
@@ -456,11 +479,18 @@ class WorkflowNodes:
                 intent_error=None,
             ),
         }
+        if usage is not None:
+            result["token_usage"] = usage
+            result["trace"]["token_usage"] = usage
+        return result
 
     def _intent_fallback(
-        self, state: ConversationState, reason: str
+        self,
+        state: ConversationState,
+        reason: str,
+        usage: TokenUsage | None = None,
     ) -> dict[str, Any]:
-        return {
+        result: dict[str, Any] = {
             "intent": None,
             "route": ROUTE_BUSINESS_DATA,
             "trace": _merge_trace(
@@ -471,6 +501,10 @@ class WorkflowNodes:
                 intent_error=reason,
             ),
         }
+        if usage is not None:
+            result["token_usage"] = usage
+            result["trace"]["token_usage"] = usage
+        return result
 
     def route_after_intent(self, state: ConversationState) -> str:
         """条件边只读取已经校验并常量映射过的出口。"""
