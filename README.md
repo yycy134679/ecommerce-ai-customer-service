@@ -4,12 +4,16 @@
 
 完整的长期产品设计见 [产品设计](docs/产品设计.md)。
 
+## 当前实现与验收
+
+第五章在 2026-10-24 完成代码实现与离线验收。测试结果、五场景输出和浏览器证据见 [第五章开发记录](dev-notes/ch05.md)。第五章真实模型、Milvus 和 MySQL 的联合验收仍待用户授权。
+
 ## 一轮对话怎样走
 
 聊天请求进入同一张图：意图识别只返回物流、订单、商品咨询、退款退货、售后、投诉、闲聊中的一个标签，再按写死的映射进入四个出口。
 
-- **知识类**：商品咨询和退款退货先检索，至少一个重排候选达到门槛才进入 Agent；弱证据不进 Agent、不发引用，并写入低置信度问题池。最终回答至少引用一个本轮来源，漏引或引用本轮之外的编号时改用固定兜底。
-- **业务数据类**：物流、订单和售后不预检索，Agent 按需调用查订单、商品、物流或常见问题。成功的 `query_faq` 结果会成为可点击来源；订单 1001 的完整流程会先查订单取得 `tracking_no`，再查物流，`agent_steps` 为 3。
+- **知识类**：商品咨询和退款退货先检索，通过当前策略的分数门槛后才进入 Agent；默认使用混合检索加重排，具体门槛见 [新增配置](#新增配置)。弱证据不进 Agent、不发引用，并写入低置信度问题池。最终回答至少引用一个本轮来源，漏引或引用本轮之外的编号时改用固定兜底。
+- **业务数据类**：物流、订单和售后不预检索，Agent 按需调用查订单、商品、物流或常见问题。成功的 `query_faq` 结果会成为可点击来源；订单 1001 的最短完整流程是先查订单取得 `tracking_no`，再查物流，最后回答，Agent 共做 3 次模型决策。
 - **投诉**：固定安抚话术加“转人工”“建工单”两个按钮，不自动转接、不自动建单。
 - **闲聊**：分类后直接返回固定话术，不再调用生成模型。
 
@@ -69,6 +73,7 @@ AGENT_MAX_STEPS=6
 保留已有 `.env` 中的模型、密钥和数据库配置，修改或补上：
 
 ```dotenv
+# 仅旧纯向量库首次升级时设置；已有宠物知识库保留原集合名
 MILVUS_COLLECTION=knowledge_hybrid_v1
 RETRIEVAL_STRATEGY=hybrid_rerank
 RERANK_BASE_URL=https://api.siliconflow.cn/v1
@@ -182,15 +187,14 @@ uv run python -m app.knowledge.build --docs knowledge --batch-size 32
 
 ## 对话挖知识
 
-只读取人工客服对话导出，不读 AI 客服自己的消息。输入目录默认 `knowledge/history`，每个 `*.jsonl` 每行一个会话：
+只读取人工客服对话导出，不读 AI 客服自己的消息。当前 `knowledge/history/demo-history.jsonl` 是旧演示数据，保持离线。需要挖掘新人工对话时，将已审核的导出放到独立目录，用 `--input` 指定；每个 `*.jsonl` 每行一个会话：
 
 ```json
 {"conversation_id": "h-001", "messages": [{"role": "customer", "content": "退款多久能到账？"}, {"role": "agent", "content": "通常 1 到 3 个工作日到账。"}]}
 ```
 
 ```bash
-uv run python -m app.knowledge.mine
-uv run python -m app.knowledge.mine --input knowledge/history
+uv run python -m app.knowledge.mine --input /path/to/reviewed-human-history
 ```
 
 任务按文件分批抽取，批次号为“文件名#起止序号”，已处理的批次会跳过。全部批次结束后先向量化 pending 知识块，再按问法聚类：组内保留答案最长的一条、合并不同问法；与已有知识库相似度不低于 `DEDUPE_THRESHOLD` 的整组丢弃。保留项写入 `knowledge_chunks`（`content_type` 为 `qa_mined`）并向量化。
@@ -200,7 +204,7 @@ uv run python -m app.knowledge.mine --input knowledge/history
 定时执行示例（先确认 `uv` 的绝对路径，例如 `which uv`）：
 
 ```cron
-0 3 * * * cd /path/to/MewHelp-ai-customer-service && /path/to/uv run python -m app.knowledge.mine >> knowledge/mine.log 2>&1
+0 3 * * * cd /path/to/MewHelp-ai-customer-service && /path/to/uv run python -m app.knowledge.mine --input /path/to/reviewed-human-history >> knowledge/mine.log 2>&1
 ```
 
 ## 接入不同的模型
@@ -244,7 +248,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/kb
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/rag-eval
 ```
 
-以上四个请求只检查应用和静态资源，不证明模型、Milvus 或 MySQL 链路可用。第五章交付本次只执行了这一层及浏览器离线检查；真实上游未验证。
+以上四个请求检查应用响应和静态资源。第五章的已有冒烟结果见 [开发记录](dev-notes/ch05.md#本机服务冒烟)。
 
 ### 五场景真实上游验收（需用户授权）
 
@@ -253,7 +257,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/rag-eval
 | 场景 | 请求 `message` | 期望 trace / 页面 |
 | --- | --- | --- |
 | 知识过闸 | `退款多久到账？` | `forced_rag=true`，`gate.passed=true`，先 `sources` 后 `token` |
-| 订单到物流 | `订单 1001 的物流到哪了？` | `tools=query_order → query_logistics`，`agent_steps=3` |
+| 订单到物流 | `订单 1001 的物流到哪了？` | 先 `query_order` 再 `query_logistics`；最短流程 `agent_steps=3`，额外决策仍受 `AGENT_MAX_STEPS` 限制 |
 | 投诉按钮 | `我要投诉这次售后。` | `actions=transfer_human → create_ticket`，没有工单写入 |
 | 闲聊 | `你好` | `route=闲聊`，固定话术，`agent_steps=0` |
 | 弱证据 | `火星殖民地的退款政策是什么？` | `forced_rag=true`，`gate.passed=false`，无 `sources`，写问题池 |
@@ -309,7 +313,7 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，来自知识证据闸或业务出口成功的 `query_faq`，在首个 Agent `token` 前发送 |
 | `actions` | `{items: [{type: "transfer_human"}, {type: "create_ticket"}]}`，可只含一个；按转人工、建工单的固定顺序去重 |
 | `done` | 本轮消息审计写入成功后发送，正常结束 |
-| `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，该轮检查点被清理且不写消息审计，可重试 |
+| `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，清理该会话检查点，恢复以 MySQL 已提交历史为准 |
 
 `message` 为空返回 422。传不存在的 `session_id` 时，以该 ID 新建会话。
 
@@ -319,11 +323,13 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 
 ### 检查点与失败清理
 
-同一会话的两轮请求会串行执行，不同会话可以并行。成功轮把用户消息、工具调用与结果、最终回答写入 MySQL；模型异常、失败、取消或客户端断开时删除该会话的 SQLite 检查点，不发送 `done`，也不写本轮消息审计。下一轮如果没有检查点，就从 MySQL 已提交的成功消息重建上下文，避免把失败轮的部分文字带进下一轮。
+同一会话的两轮请求会串行执行，不同会话可以并行。成功轮在最后的 `audit` 节点把用户消息、工具调用与结果、最终回答一次提交到 MySQL，之后才发送 `done`。步数用尽、空回答或知识引用不合格时，系统改用固定兜底完成本轮，照常审计。
 
-检查点保留完整的多轮消息，供下一轮恢复；送给模型的旧历史会按 `HISTORY_MAX_TOKENS` 裁剪。当前轮的全部消息，包括工具调用和对应结果，不参与裁剪。
+模型异常、取消或客户端断开会触发该会话的 SQLite 检查点清理。消息审计提交前出错时，本轮不保存部分消息；已经提交的成功记录保留。下一轮缺少检查点时，系统从 MySQL 成功历史恢复，并按 `HISTORY_MAX_TOKENS` 载入最近消息。
 
-检查点文件只适合当前单进程本机运行。停止服务后保留该文件，重启应用可继续原会话；删除该文件会丢弃尚未写入 MySQL 的运行时上下文。不要手工改检查点来续跑评估或跳过失败恢复。
+有检查点后，送给模型的旧历史仍按 `HISTORY_MAX_TOKENS` 裁剪，裁剪结果不写回检查点。当前轮的全部消息，包括工具调用和对应结果，不参与裁剪。
+
+检查点文件只适合当前单进程本机运行。保留该文件并继续使用相同 `session_id`，应用重启后可续接会话；浏览器刷新仍会新开对话。聊天检查点与评估结果分开保存，评估续跑使用 `RAG_EVAL_DIR` 中的快照。
 
 ### 对话工具参数
 
@@ -414,7 +420,7 @@ NODE_PATH=/tmp/mewhelp-playwright/node_modules \
 app/
   agent/         # LangGraph 状态、确定性节点、ReAct Agent、运行时
   api/           # 路由与依赖
-  services/      # 一轮对话编排、提取、裁剪
+  services/      # 售后提取、历史裁剪和聊天事件；旧聊天编排已退役
   repositories/  # 会话、消息、知识块、工单读写
   knowledge/     # 切分、建库、向量化、检索、挖掘
   rag_eval/      # 页面与 CLI 共用的评估引擎、快照和结果
@@ -424,7 +430,7 @@ app/
                  # kb.html / kb.css / kb.js：本机知识库录入页
                  # rag-eval.html / rag-eval.css / rag-eval.js：四策略报告页
   config.py      # .env 配置与启动校验
-  model.py       # 聊天模型和嵌入模型的唯一构造入口
+  model.py       # 聊天、嵌入和重排模型的唯一构造入口
   prompts.py     # 客服、提取与挖掘 Prompt
   factory.py     # 应用装配
   main.py        # uvicorn 入口
@@ -452,7 +458,7 @@ dev-notes/
 
 当前 `knowledge/` 包含 `product-specs.md`、`product-faq.md`、`after-sales-manual.md`、`returns-policy.md`、`billing-shipping.md`、`member-benefits.md`。初始文档来自 `/Users/yycy/Downloads/python/data/kb`；当前正文已按 [pet300-v2 修正标准](evaluations/pet300/README.md)统一运费并说明未规定的费用、功能和时限。
 
-本机已切换至 `knowledge_pet_20261023_083455_ba90fe` 集合：52 个知识块，待向量化为 0。旧 `qa_mined` 与抽取暂存候选已备份后退出在线库。旧历史导出仍在离线目录，当前验收不要运行 `mine`。
+2026-10-23 的 [替换与修正记录](dev-notes/pet300-conflicts.md)保存了集合 `knowledge_pet_20261023_083455_ba90fe` 的验收状态：52 个知识块，待向量化为 0。旧 `qa_mined` 与抽取暂存候选已备份后退出在线库。当前集合由 `MILVUS_COLLECTION` 配置，知识块和待补数量可在 `/kb` 查看；旧演示历史保持离线。
 
 需要再次完整替换时，先准备已经核对过业务规则的六份来源文档。下载目录中的初始文档仍是修正前版本，直接用于替换会覆盖当前规则。脚本先备份、构建新集合并核对主键，再切换；旧文件移入系统废纸篓，旧集合保留：
 
@@ -471,7 +477,7 @@ uv run python -m app.knowledge.replace --restore data/kb-backups/20261023-083455
 打开 http://localhost:8000/rag-eval ，选择“检索 + 生成评估”，再点“运行全部”或“运行本桶”。确认框会显示题目数、生成与裁判模型、并发数和付费调用提示。页面默认端到端模式，也可选择“仅检索评估”。
 
 - 检索段：四策略各测一遍，300 题共 1200 个组合。MRR、Recall@5 和证据覆盖使用章节与原文计算。
-- 生成段：只测“混合 + 重排”，300 题各生成一份上线 RAG 管线最终答案。生成与裁判均使用 `.env` 的 `LLM_*` 配置，本机 `LLM_MODEL=command-code/deepseek/deepseek-v4.1-flash-fast`。
+- 生成段：只测“混合 + 重排”，300 题各生成一份证据回答。生成与裁判均使用 `LLM_*` 配置，具体模型以运行快照为准。
 - 检索与生成逐题衔接：某题的混合重排结果保存后，立即生成与评分，不等其他题检索结束。同一题仍按“检索 → 生成 → 裁判”执行。
 - 查询改写、生成与裁判共享 `RAG_EVAL_CONCURRENCY` 上限，默认 10，范围 1–32；不是每一段各占 10。查询计划中的嵌入也在该名额内完成，重排与知识库检索不占聊天模型名额。
 
@@ -490,9 +496,9 @@ uv run python -m app.knowledge.replace --restore data/kb-backups/20261023-083455
 
 新裁判先区分事实、一般建议、补充信息请求、权限与不确定性说明。只有事实进入忠实度和编造候选；产品操作、费用、资格条件和政策例外即使写成“建议”，仍需证据支持。裁判必须摘录答案原文，程序只允许空白差异，摘录失真记为失败。JSON 的 `judgment` 保留原有字段，并增加 `rubric_version` 和完整的 `statement_reviews` 分类依据。
 
-聊天和生成评估共用回答规则：不混用不同权益或型号的规则，不猜价格、费用和操作步骤，不用“以实际进度为准”弱化规定时限。证据明确写明某个子问题未规定时，说明未知并回答其他有依据的部分；核心完全无依据时拒答。
+聊天 Agent 和评估生成共用 `FACTUAL_BOUNDARIES` 中的事实边界：不混用不同权益或型号的规则，不猜价格、费用和操作步骤，不用“以实际进度为准”弱化规定时限。评估的额外生成规则要求：证据明确写明某个子问题未规定时，说明未知并回答其他有依据的部分；核心完全无依据时拒答。
 
-这里的上线管线指检索后的证据筛选、引用编号、充分性判断、引用检查和统一拒答，与聊天共用实现。不评估订单、物流和建工单工具，不写入生产会话、工单或低置信度池。
+页面保留“上线管线表现”这一名称，实际评估范围是 `answer_from_evidence` 的证据回答流程：筛选可用来源、分配引用编号，由 `EvidenceGuard` 判断充分性并生成答案，再校验引用，失败时统一拒答。第五章聊天改由 `app/agent/` 的分数证据闸和 ReAct Agent 生成，两者复用检索、来源筛选与编号和事实边界。评估不运行整张聊天图，不评估意图分流、业务工具或动作，也不写入会话、工单或低置信度池。
 
 ### 审阅编造个案
 

@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-MewHelp 是面向电商售后场景的智能客服。当前实现到第五章“确定性 Workflow + ReAct Agent”：聊天入口按七类意图分到四个出口，知识问题强制检索并过生成前证据闸，订单和物流等业务问题由最多 6 次模型决策的 Agent 组合现有工具；投诉和闲聊使用固定回复。会话状态由 AsyncSqliteSaver 写入本地检查点，成功轮的消息、工具调用和结果写入 MySQL。客服仍复用查订单、商品、物流、常见问题和工单能力，只有顾客在前端提交表单才建单；转人工是前端模拟。知识检索在 Milvus 上融合 dense 与原生 BM25，经 BGE 重排后产生可点击引用；弱证据写 MySQL 低置信度问题池。知识文档一条命令建库，人工客服历史对话可分批挖掘问答对。本机另提供 `/kb` 知识库录入页和 `/rag-eval` 评估页。
+MewHelp 是面向电商售后的智能客服。第五章用唯一的 LangGraph 图分流七类意图：知识问题强制检索并过证据闸，业务问题进入多步 ReAct Agent，投诉和闲聊使用固定回复。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
 
 ## 运行
 
@@ -18,44 +18,29 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest -q
 ```
 
-第五章新增 `CHECKPOINT_PATH`（默认 `data/langgraph-checkpoints.sqlite`）和 `AGENT_MAX_STEPS`（默认 6）。本机只运行一个应用进程，不能让多个进程同时写同一个检查点文件。
-
-浏览器对话页：`http://127.0.0.1:8000/`。知识库录入页：`http://127.0.0.1:8000/kb`。四策略评估页：`http://localhost:8000/rag-eval`。
+只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`，另有 `/kb` 录入页和 `/rag-eval` 评估页。已有环境的升级步骤见 [README](README.md#从第四章升级)。
 
 ## 技术栈
 
-Python 3.12（项目环境）、FastAPI、LangChain（langchain-core、langchain-openai）、LangGraph、langgraph-checkpoint-sqlite、SQLAlchemy、Alembic、MySQL 8.4（Docker）、Milvus 2.6（Docker，pymilvus）、python-multipart、OpenAI 兼容嵌入接口、pydantic-settings、uv、pytest。聊天模型与嵌入模型都走 OpenAI 兼容协议，配置集中在 `app/config.py`，本地用 `.env`，同名环境变量优先。
+Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、SQLite 检查点、SQLAlchemy、Alembic、MySQL 和 Milvus。依赖版本以 `pyproject.toml`、`uv.lock` 和 `compose.yaml` 为准。模型走 OpenAI 兼容协议，配置集中在 `app/config.py`；同名环境变量优先于 `.env`。
 
 ## 目录与约定
 
-- `app/`：分层应用代码；模型构造的唯一入口是 `app/model.py`，测试接缝由 `app/routes.py` 导出：`get_model_dep`、`get_database_dep`、`get_tool_registry_dep`、`get_knowledge_dep`、`get_material_store_dep`、`get_vector_tasks_dep`。
-- `app/agent/`：唯一的 LangGraph 对话图、状态、确定性 Workflow 节点、ReAct Agent、SQLite 检查点和运行时会话锁。
-- `app/api/`、`app/services/`、`app/repositories/`、`app/tools/`、`app/db/`：接口、编排、读写、工具、数据库五层。
-- `app/knowledge/`：文档切分、双写建库、向量化、混合检索、查询理解、重排、证据回答、四策略评估、历史对话挖掘与材料文件管理；向量库接口有 Milvus 实现和内存实现，自动化测试不连 Milvus。
-- `app/rag_eval/`：CLI 与页面共用的隔离评估引擎、任务恢复、指标和结果持久化。
-- `app/web/`：零构建聊天页、`/rag-eval` 评估页和 `/kb` 录入页，由 `app.frontend()` 同源托管；不额外引入 Node 或前端框架。
-- `tests/`：不联网的自动化测试，用假模型替换真实上游。
-- `docs/`：产品设计与工程技能配置；`docs/adr/`：架构决策记录；`GLOSSARY.md`：领域术语表。
-- `.scratch/ch01/`、`.scratch/ch01-web/`、`.scratch/ch02/`、`.scratch/ch03/`、`.scratch/ch04/`：各章 spec、计划和任务卡；`.scratch/ch05-acceptance/`：第五章离线和浏览器验收证据；`dev-notes/ch01.md` 至 `dev-notes/ch05.md`：开发与验收记录。
-- `.scratch/kb-entry/`：知识库录入页 spec、计划、任务卡和验收证据；`dev-notes/kb-entry.md`：开发与真实验收记录。
-- `knowledge/`：知识文档与历史对话导出；`evaluations/pet300/`：当前原始评估集、章节映射、评分要点与冲突依据；`evaluations/intents/`：七类意图标注集；`scripts/`：裸 ReAct 演示、意图评估和五场景验收；`migrations/`：Alembic 迁移；`compose.yaml`：本地 MySQL 与 Milvus。
+- `app/agent/` 持有唯一聊天图；`app/api/`、`app/services/`、`app/repositories/`、`app/tools/`、`app/db/` 分别处理接口、服务、读写、工具和数据库。
+- 模型只在 `app/model.py` 构造；`app/routes.py` 保留兼容路由和测试依赖导出，聊天运行时通过 `get_agent_runtime_dep` 注入。
+- `app/knowledge/` 管知识库，`app/rag_eval/` 管隔离评估。两者共用检索；评估生成与第五章聊天生成的区别见 [README](README.md#怎样读生成指标)。
+- `app/web/` 由 `app.frontend()` 同源托管，保持零构建，不额外引入 Node 或前端框架。离线测试使用假模型、临时 SQLite 和内存向量库。
+- 知识块原文以 MySQL 为准，Milvus 保存可重建的检索副本；SQLite 检查点只保存运行时会话状态。
+- `create_ticket` 不绑定给 Agent；只有顾客提交前端表单才建单。转人工仅在前端模拟。工具、动作和恢复契约见 [ADR 0004](docs/adr/0004-workflow-react-agent.md)。
 - 文档、代码注释和提交消息使用中文；不提交 `.env`，不把密钥写进日志和错误响应。
 
 ## 当前状态
 
-第五章（确定性 Workflow + ReAct Agent）已在 2026-10-24 完成代码实现与离线验收。唯一聊天入口仍是 `POST /chat/stream`，由 `app/agent/graph.py` 的同一条编译图处理七类意图；知识类先强制检索并过证据闸，业务数据类进入最多 6 步的 ReAct Agent，投诉和闲聊使用固定回复。`AsyncSqliteSaver` 把会话状态写到 `CHECKPOINT_PATH`，成功轮审计写 MySQL，失败轮删除检查点。离线 354 个测试通过，五场景脚本 5/5 通过，两个浏览器测试通过；证据见 [第五章开发记录](dev-notes/ch05.md) 和 [`.scratch/ch05-acceptance/`](.scratch/ch05-acceptance/)。
+第五章在 2026-10-24 完成代码实现与离线验收，证据和真实环境未执行项见 [第五章开发记录](dev-notes/ch05.md)。真实模型、Milvus 和 MySQL 联合验收仍待用户授权；当前不关闭 #17，也不改动 #10–#16 的状态。
 
-真实模型、真实 Milvus 检索和真实 MySQL 业务链路未获授权，第五章交付未执行这些验证，不能把离线假模型结果写成真实验收。当前不关闭 #17，也不改动 #10–#16 的状态。
+维护知识库前，读 [六份知识文档与恢复](README.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
 
-当前工具：`query_order(order_id)` 返回可空的 `tracking_no`，`query_logistics(tracking_no)` 只接物流单号，`query_product(product_id)`、`query_faq(keyword, category)` 继续复用；`suggest_actions` 只写动作建议，`create_ticket` 不绑定给 Agent，建单只走 `POST /api/actions/create-ticket`。投诉的两个动作是前端按钮，转人工只在页面本地模拟，不改后端会话状态。详细契约见 [README](README.md) 和 [ADR 0004](docs/adr/0004-workflow-react-agent.md)。
-
-第四章（混合检索、重排与评估）已在 2026-10-23 完成代码实现验收。`/rag-eval` 已改成报告页：概况与结论卡、MRR / Recall@5 / 证据覆盖三张分桶图、端到端答案覆盖图、编造个案台账；按用户要求不提供逐题明细。评估拆成检索段和生成段，检索段 1200/1200 已完成；整库生成运行 `9b65f8dc054241929016229354ac0bf5` 完成 297/300（3 题裁判格式失败），更早的 `b22f34d086804a0cbb19fefc7d2f5a45` 仍停在生成 72/1200，结果和快照不改。生成提示词已补范围词、总起句和自查项约束，9 题定向复测 0 标记（`683c147cf0cd4312b2aaff2a18ef7faa`）；继续调用生成与裁判模型需用户授权。已有报告、引用与反馈截图、低置信度入池证据见 [第四章开发记录](dev-notes/ch04.md)。当前使用方式见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
-
-生产知识库已替换为六份宠物商品文档，集合为 `knowledge_pet_20261023_083455_ba90fe`，共 52 块。旧文件与数据可恢复，恢复入口见 README；不要运行旧历史挖掘导出，以免演示问答重新入库。语义与 BM25 的分数口径不同，RRF 分数只表示排名；在线证据置信度以重排分数和生成阶段证据判断为准。
-
-当前评估标注为 `pet300-v2`，33 题的 37 条问题已修正；原题与 v1 标注保留，旧报告不重算。修正依据、在线知识同步及恢复见 [冲突修正记录](dev-notes/pet300-conflicts.md)。此前实现与运行状态见 [知识替换与评估页记录](dev-notes/rag-eval.md)。评估运行持有知识与配置快照；改动实现、模型、阈值或标注后新建运行，禁止改旧运行快照来绕过续跑校验。
-
-第三章、知识库录入页和此前章节记录保留各章当时的实现与验收结果。
+评估前，读 [评估运行说明](README.md#rag-检索与生成质量评估) 和 [pet300 标注](evaluations/pet300/README.md)。继续调用生成与裁判模型需用户授权；知识、标注、模型、阈值或相关实现变化后新建运行，旧报告和快照保持原样。页面保持报告和个案台账，不增加全部题目的逐题明细。
 
 ## Agent skills
 

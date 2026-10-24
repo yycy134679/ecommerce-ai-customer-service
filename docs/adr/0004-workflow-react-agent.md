@@ -37,7 +37,7 @@ prepare_turn → coreference → classify_intent
 
 | 策略 | 证据够用的条件 |
 | --- | --- |
-| `hybrid_rerank` | `batch_eligible=true`，且至少一个候选 `eligible=true`；候选须达到 `RERANK_MIN_SCORE` 和 `max(0.02, 本批最高分 × 10%)` |
+| `hybrid_rerank` | 本批最高分达到 `RERANK_MIN_SCORE`，即 `batch_eligible=true`；再保留分数达到 `max(0.02, 本批最高分 × 10%)` 的候选，至少一条 `eligible=true` 才过闸 |
 | `dense` | 至少一个候选达到 `RETRIEVAL_MIN_SCORE` |
 | `bm25` / `hybrid` | 有检索结果即可；BM25 与 RRF 分数只表示排名，不套用余弦或重排阈值 |
 
@@ -57,7 +57,7 @@ Agent 复用现有聊天模型和工具执行器，按“模型决策 → 执行
 
 模型流式调用异常不转为固定兜底：`agent_llm` 让异常向上抛出，由 `AgentRuntime.stream_turn` 发送 `error` 并删除检查点，`run_turn` 仍抛出。步数上限、空回答和知识引用不合格属于受控兜底，以固定话术完成本轮并正常审计。
 
-每轮累计模型返回的 `usage_metadata`。聊天模型构造显式开启 `stream_usage`，保证 OpenAI 兼容流式响应请求 usage。token 用量用于成本和排障，本轮硬停止条件是步数，不把 token 当预算闸。Agent 的最终无工具文本是唯一进入 `token` 事件的 Agent 文本；工具调用回合的正文在聚合后被丢弃。
+每轮 `token_usage` 累加意图分类和 Agent 响应中的 `usage_metadata`，不包含查询改写、嵌入和重排用量。分类使用 `include_raw=True` 取回原始响应，聊天模型构造显式开启 `stream_usage` 请求流式 usage；上游未返回用量时保留已有累计值。token 用量用于排障，本轮硬停止条件是步数。Agent 的最终无工具文本是唯一进入 `token` 事件的 Agent 文本；工具调用回合的正文在聚合后被丢弃。
 
 ### 检查点与失败恢复
 
@@ -65,7 +65,11 @@ Agent 复用现有聊天模型和工具执行器，按“模型决策 → 执行
 
 同一个会话的读取历史、整轮运行、最终 State 读取和审计共用一把进程内锁；不同会话可并行。成功轮由最后的 `audit` 节点把本轮消息、工具调用和回答一次写入 MySQL，审计成功后才发送 `done`。异常、取消或客户端断开时删除该会话检查点，下一次从 MySQL 已提交的成功历史重建。SQLite 检查点不是会话业务数据的事实源。
 
-检查点保留完整会话历史。每次模型调用前，以最后一个 `HumanMessage` 为当前轮分界，只对更早历史调用 `trimmed_history`，再拼回当前轮全部消息和工具调用/结果配对；裁剪不写回检查点。
+缺少检查点时，先从 MySQL 读取成功历史，按 `HISTORY_MAX_TOKENS` 裁剪后载入。检查点保留已载入消息和后续轮次；每次 Agent 调用前，以最后一个 `HumanMessage` 为当前轮分界，只对更早历史调用 `trimmed_history`，再拼回当前轮全部消息和工具调用/结果配对。模型输入的裁剪不写回检查点。
+
+### 生成评估的覆盖范围
+
+`/rag-eval` 的生成段继续使用 `answer_from_evidence` 和 `EvidenceGuard`，由一次结构化模型响应返回充分性判断与答案。它与聊天复用检索、可用来源筛选与编号和 `FACTUAL_BOUNDARIES`，但不运行本章的意图分流、Workflow 证据闸节点和 ReAct 循环。页面中的“上线管线表现”衡量这条独立的证据回答流程；聊天图的验证入口见 [第五章开发记录](../../dev-notes/ch05.md)。
 
 ### 动作建议、建单与转人工分离
 

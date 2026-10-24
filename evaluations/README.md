@@ -1,8 +1,8 @@
 # 用 300 个问题对比四种策略
 
-打开 http://localhost:8000/rag-eval ，或运行 `uv run python -m app.rag_eval.cli`。两者共用引擎，使用真实模型并产生费用。题集、章节组、评分单元及冲突说明见 [pet300](pet300/README.md)。
+打开 http://localhost:8000/rag-eval 查看报告。题集、章节组、评分单元及冲突说明见 [pet300](pet300/README.md)。页面与 CLI 共用评估引擎；新建运行会调用真实模型并产生费用，需要先取得用户授权。
 
-评估目前按用户要求暂停，查看历史报告即可；再次调用模型需先取得用户授权。暂停进度及新建运行要求见 [README](../README.md#四策略评估)。
+页面默认“检索 + 生成评估”，CLI 默认只跑检索，传 `--mode end_to_end` 才增加混合重排生成与裁判。生成段使用独立的证据回答流程，与第五章聊天图的区别、历史运行进度和续跑条件见 [README](../README.md#rag-检索与生成质量评估)。
 
 用 `--ids B1` 运行单题，用 `--buckets B_model` 运行一个桶，用 `--resume RUN_ID` 继续同一配置的运行。结果保存在 `data/rag-eval`，页面可导出逐题 JSON 和分桶 Markdown 报告。
 
