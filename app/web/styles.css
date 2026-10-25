@@ -5,7 +5,7 @@
 }
 
 /* 网格与 theme.css 一致；单独加载本文件时，桌面对话区仍占满窗口。 */
-@media (min-width: 761px) {
+@media (min-width: 780px) {
   .chat-frame {
     display: grid;
     grid-template-columns: var(--sidebar-width, 228px) minmax(0, 1fr);
@@ -33,11 +33,20 @@
   border-radius: var(--radius-card);
 }
 
+.session-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
 .session-card h2 {
   padding: 0;
 }
 
 .session-card code {
+  min-width: 0;
   overflow: hidden;
   color: var(--text);
   font-family: var(--mono);
@@ -49,6 +58,83 @@
 .new-chat {
   width: 100%;
   min-height: 32px;
+}
+
+.conversation-nav {
+  min-height: 0;
+}
+
+.conversation-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation-item {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.conversation-item:hover:not(:disabled) {
+  background: var(--raised);
+}
+
+.conversation-item[aria-current="page"] {
+  background: var(--active);
+  border-color: var(--control);
+}
+
+.conversation-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.conversation-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.conversation-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.conversation-summary {
+  padding: 0 6px;
+  color: var(--accent);
+  line-height: 17px;
+  background: var(--pill-positive-bg);
+  border-radius: 999px;
+}
+
+.conversation-empty {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-align: center;
 }
 
 .new-chat svg,
@@ -1085,7 +1171,7 @@ kbd {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 779px) {
   .chat-frame {
     height: 100dvh;
   }
@@ -1106,6 +1192,10 @@ kbd {
 
   .composer-foot > span:last-child {
     display: none;
+  }
+
+  .new-chat {
+    min-height: 44px;
   }
 
   .scene-grid {
