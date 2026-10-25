@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     layer2_tool_keep_tokens: int = Field(default=200, ge=1)
     tool_result_max_tokens: int = Field(default=3000, ge=1)
     agent_step_ai_tokens: int = Field(default=500, ge=1)
-    summary_inject_segments: int = Field(default=3, ge=0)
+    summary_inject_segments: int = Field(default=3, ge=1)
     summary_tokens_per_segment: int = Field(default=250, ge=1)
     budget_safety_margin: int = Field(default=1000, ge=0)
     zh_chars_per_token: float = Field(default=1.2, gt=0)

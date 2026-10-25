@@ -211,7 +211,7 @@ def test_layer_two_preserves_calls_small_results_and_stable_prefix(make_app):
         ]},
         {"text": first_answer}, {"text": "继续等待"}, {"text": "第三次回答"}, {"text": "第四次回答"},
     ])
-    app = make_app(model, context_window_max_tokens=2000, layer1_ratio=.5, layer2_tool_keep_tokens=100)
+    app = make_app(model, context_window_max_tokens=2000, layer1_ratio=.5, layer2_tool_keep_tokens=200)
     with TestClient(app) as client:
         send(client, "查订单1001")
         send(client, "继续等待订单1001")
