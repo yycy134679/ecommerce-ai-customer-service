@@ -318,7 +318,7 @@ def test_history_is_trimmed_to_budget_and_keeps_newest(make_app):
     model = FakeChatModel(
         structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "最新回答"}]
     )
-    app = make_app(model, history_max_tokens=120)
+    app = make_app(model, context_window_max_tokens=300)
     session_id = "long-session"
     with app.state.database.session() as session:
         session.add(Conversation(id=session_id, user_id="guest", status="进行中"))
@@ -343,13 +343,13 @@ def test_history_is_trimmed_to_budget_and_keeps_newest(make_app):
 
     messages = model.seen[-1]
     assert messages[0].type == "system"
-    sent_history = messages[1:-1]
+    sent_history = messages[1:-2]
     assert sent_history[0].type == "human"
     assert count_tokens_approximately(sent_history) <= 120
     joined = "".join(message.content for message in sent_history)
     assert "旧问题11" in joined
     assert "旧问题0" not in joined
-    assert messages[-1].content == "最新问题"
+    assert messages[-2].content == "最新问题"
 
 
 def test_full_history_is_not_lost(make_app):
@@ -462,7 +462,7 @@ def test_checkpoint_history_is_trimmed_for_model_without_mutating_saved_state(ma
             {"text": "第三轮回答"},
         ],
     )
-    app = make_app(model, history_max_tokens=70)
+    app = make_app(model, context_window_max_tokens=70)
 
     with TestClient(app) as client:
         for message in (
@@ -481,9 +481,9 @@ def test_checkpoint_history_is_trimmed_for_model_without_mutating_saved_state(ma
         )
 
     sent = model.seen[-1]
-    history = sent[1:-1]
+    history = sent[1:-2]
     assert count_tokens_approximately(history) <= 70
-    assert sent[-1].content == "第三轮问题"
+    assert sent[-2].content == "第三轮问题"
     assert "第二轮问题" in [message.content for message in history]
     assert all("第一轮问题" not in str(message.content) for message in sent)
     assert [message.content for message in snapshot.values["messages"]][::2] == [
