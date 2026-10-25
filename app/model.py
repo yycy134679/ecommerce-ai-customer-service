@@ -4,17 +4,24 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from .config import Settings
 
 
-def build_chat_model(settings: Settings) -> ChatOpenAI:
-    """构造唯一的聊天模型。所有上游都走 OpenAI Chat Completions 协议。"""
+def build_chat_model(settings: Settings, *, model_name: str | None = None) -> ChatOpenAI:
+    """集中构造聊天与意图模型，使用同一上游连接配置。"""
 
     return ChatOpenAI(
-        model=settings.llm_model,
+        model=model_name or settings.llm_model,
         api_key=settings.api_key,
         base_url=settings.llm_base_url,
         temperature=settings.llm_temperature,
         reasoning_effort=settings.llm_reasoning_effort,
         stream_usage=True,
     )
+
+
+def build_intent_model(settings: Settings, chat_model):
+    """未指定意图模型时复用聊天模型，也保留假模型注入。"""
+    if not settings.intent_model.strip():
+        return chat_model
+    return build_chat_model(settings, model_name=settings.intent_model.strip())
 
 
 def build_embedding_model(settings: Settings) -> Embeddings:

@@ -244,6 +244,15 @@ def _logistics_for_tracking_no(tracking_no: str) -> dict[str, object]:
     return shipment
 
 
+def list_customer_orders(customer_id: str) -> list[dict[str, object]]:
+    """只读演示订单列表；同一顾客的编号和状态跨进程保持一致。"""
+    base = _stable_random("customer-orders:" + customer_id).randint(10000, 99999)
+    return [
+        {**(order := _order_for_id(f"{base}{suffix}")), "sku": order["spec"]}
+        for suffix in (3, 1, 2, 4, 8)
+    ]
+
+
 @tool("query_order", args_schema=OrderIdArgs)
 def query_order(order_id: str) -> dict[str, object]:
     """查询订单状态、金额、商品、收货城市和物流单号。已发货或已签收订单的 tracking_no 可用于 query_logistics。"""

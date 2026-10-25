@@ -2,19 +2,20 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, aclosing
 from typing import Any, AsyncIterator, cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import Command, StateSnapshot
 
 from ..config import Settings
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
 from ..repositories.conversations import ensure_conversation
-from ..repositories.messages import StoredMessage, list_messages
+from ..repositories.messages import NewMessage, StoredMessage, append_messages, list_messages
 from ..services.events import ChatEvent
 from ..services.trimming import trimmed_history
 from ..tools.registry import ToolRegistry
@@ -52,18 +53,17 @@ def _stored_messages_to_langchain(rows: list[StoredMessage]) -> list[BaseMessage
     return messages
 
 
-def project_actions(items: list[dict[str, Any]] | None) -> list[dict[str, str]]:
-    """只投影两个合法动作类型，去重并按固定顺序排列。"""
+class NoPendingOrderSelection(ValueError):
+    """会话没有等待选单，接口应在发送响应头前返回 409。"""
 
-    found = {
-        str(item.get("type") or "")
-        for item in (items or [])
-        if isinstance(item, dict)
-    }
+
+def project_actions(items: list[dict[str, Any]] | None) -> list[dict[str, str]]:
+    """只投影公开动作；退款动作必须携带已验证的订单号。"""
+    found = {item.get("type"): item for item in (items or []) if isinstance(item, dict)}
     return [
-        {"type": action}
+        {"type": action, **({"order_id": found[action]["order_id"]} if action == "refund_form" else {})}
         for action in ACTION_ORDER
-        if action in found
+        if action in found and (action != "refund_form" or found[action].get("order_id"))
     ]
 
 
@@ -103,6 +103,7 @@ class AgentRuntime:
         self,
         *,
         model: BaseChatModel,
+        intent_model: BaseChatModel | None = None,
         registry: ToolRegistry,
         knowledge: KnowledgeBase,
     ) -> None:
@@ -119,6 +120,10 @@ class AgentRuntime:
             await checkpointer.setup()
             workflow = WorkflowNodes(
                 model=model,
+                intent_model=intent_model,
+                registry=registry,
+                tool_timeout_seconds=self.settings.tool_timeout_seconds,
+                tool_max_retries=self.settings.tool_max_retries,
                 knowledge=knowledge,
                 database=self.database,
                 structured_output_method=self.settings.structured_output_method,
@@ -180,6 +185,12 @@ class AgentRuntime:
         config = self._config(conversation_id)
         snapshot = await self.graph.aget_state(config)
         if snapshot.next:
+            if self._order_interrupt(snapshot) is not None:
+                await asyncio.to_thread(
+                    append_messages, self.database, conversation_id,
+                    [NewMessage("user", snapshot.values["user_message"]),
+                     NewMessage("assistant", "请选择要办理的订单")],
+                )
             await self._discard_thread(conversation_id)
             snapshot = await self.graph.aget_state(config)
             if snapshot.next:
@@ -202,6 +213,26 @@ class AgentRuntime:
             "user_message": message,
         }
         return state, config
+
+    @staticmethod
+    def _order_interrupt(snapshot: StateSnapshot) -> dict[str, Any] | None:
+        if snapshot.next != ("fetch_order",):
+            return None
+        for pending in snapshot.interrupts:
+            payload = pending.value
+            if isinstance(payload, dict) and payload.get("type") == "select_order":
+                return {"kind": "select_order", "orders": payload["orders"]}
+        return None
+
+    async def _result_state(self, conversation_id: str) -> ConversationState:
+        snapshot = await self.graph.aget_state(self._config(conversation_id))
+        pending = self._order_interrupt(snapshot)
+        if pending is not None:
+            return cast(ConversationState, {
+                **snapshot.values, "interrupt": pending, "turn_status": "paused",
+                "trace": {**snapshot.values.get("trace", {}), "order_fetch": "awaiting_selection"},
+            })
+        return await self._completed_state(conversation_id)
 
     async def _completed_state(self, conversation_id: str) -> ConversationState:
         """读取最终 State，并验证图结束与审计成功。"""
@@ -234,100 +265,119 @@ class AgentRuntime:
                     conversation_id, message, customer_id
                 )
                 await self.graph.ainvoke(state, config)
-                return await self._completed_state(conversation_id)
+                return await self._result_state(conversation_id)
             except BaseException:
                 await self._discard_thread(conversation_id)
                 raise
 
     async def stream_turn(
-        self,
-        conversation_id: str,
-        message: str,
-        *,
-        customer_id: str = "guest",
+        self, conversation_id: str, message: str, *, customer_id: str = "guest",
     ) -> AsyncIterator[ChatEvent]:
-        """运行同一张图并映射为既有 SSE 事件。"""
-
+        """普通轮次与恢复轮次共用收流、完成判断和检查点清理。"""
         async with self.lock_for(conversation_id):
-            completed = False
-            pending_sources: list[dict[str, Any]] = []
             try:
-                state, config = await self._prepare_input(
-                    conversation_id, message, customer_id
-                )
-                yield ChatEvent("session", {"session_id": conversation_id})
-
-                async for part in self.graph.astream(
-                    state,
-                    config,
-                    stream_mode=["updates", "custom"],
-                    version="v2",
-                    durability="sync",
-                ):
-                    if not isinstance(part, dict) or part.get("type") != "custom":
-                        continue
-                    event = part.get("data")
-                    if not isinstance(event, dict):
-                        continue
-                    kind = event.get("kind")
-                    if kind == "token":
-                        origin = event.get("origin")
-                        text = event.get("text")
-                        if origin == "agent" and isinstance(text, str) and text:
-                            if pending_sources:
-                                yield ChatEvent(
-                                    "sources", {"sources": pending_sources}
-                                )
-                                pending_sources = []
-                            yield ChatEvent("token", {"content": text})
-                        elif origin == "fixed" and isinstance(text, str) and text:
-                            # 过闸后 Agent 失败时只显示固定兜底，不把强证据当成本轮引用。
-                            pending_sources = []
-                            yield ChatEvent("token", {"content": text})
-                    elif kind == "tool_start":
-                        yield ChatEvent(
-                            "tool_start",
-                            {
-                                "id": event.get("id"),
-                                "name": event.get("name"),
-                                "label": event.get("label"),
-                                "args": event.get("args") or {},
-                            },
-                        )
-                    elif kind == "tool_end":
-                        yield ChatEvent(
-                            "tool_end",
-                            {
-                                "id": event.get("id"),
-                                "name": event.get("name"),
-                                "ok": event.get("ok"),
-                                "attempts": event.get("attempts"),
-                            },
-                        )
-                    elif kind == "sources":
-                        sources = event.get("sources")
-                        if isinstance(sources, list):
-                            pending_sources = [
-                                dict(source)
-                                for source in sources
-                                if isinstance(source, dict)
-                            ]
-
-                final_state = await self._completed_state(conversation_id)
-                actions = project_actions(final_state.get("action_suggestions"))
-                if actions:
-                    yield ChatEvent("actions", {"items": actions})
-                completed = True
-                yield ChatEvent("done", {})
+                state, config = await self._prepare_input(conversation_id, message, customer_id)
             except asyncio.CancelledError:
                 await self._discard_thread(conversation_id)
                 raise
             except Exception:
                 await self._discard_thread(conversation_id)
-                logger.warning(
-                    "chat stream failed for %s", conversation_id, exc_info=True
-                )
+                logger.warning("准备会话失败：%s", conversation_id, exc_info=True)
                 yield ChatEvent("error", {"message": STREAM_ERROR_MESSAGE})
-            finally:
-                if not completed:
-                    await self._discard_thread(conversation_id)
+                return
+            async with aclosing(self._stream_graph(conversation_id, state, config)) as events:
+                async for event in events:
+                    yield event
+
+    async def resume_turn(self, conversation_id: str, order_id: str) -> AsyncIterator[ChatEvent]:
+        """在会话锁内校验暂停态，再从 fetch_order 继续原轮次。"""
+        async with self.lock_for(conversation_id):
+            config = self._config(conversation_id)
+            snapshot = await self.graph.aget_state(config)
+            if self._order_interrupt(snapshot) is None:
+                raise NoPendingOrderSelection("当前会话没有等待选择的订单")
+            async with aclosing(self._stream_graph(conversation_id, Command(resume=order_id), config)) as events:
+                async for event in events:
+                    yield event
+
+    async def _stream_graph(self, conversation_id: str, state, config) -> AsyncIterator[ChatEvent]:
+        finished = False
+        pending_sources: list[dict[str, Any]] = []
+        try:
+            yield ChatEvent("session", {"session_id": conversation_id})
+            async for part in self.graph.astream(
+                state,
+                config,
+                stream_mode=["updates", "custom"],
+                version="v2",
+                durability="sync",
+            ):
+                if not isinstance(part, dict) or part.get("type") != "custom":
+                    continue
+                event = part.get("data")
+                if not isinstance(event, dict):
+                    continue
+                kind = event.get("kind")
+                if kind == "token":
+                    origin = event.get("origin")
+                    text = event.get("text")
+                    if origin == "agent" and isinstance(text, str) and text:
+                        if pending_sources:
+                            yield ChatEvent(
+                                "sources", {"sources": pending_sources}
+                            )
+                            pending_sources = []
+                        yield ChatEvent("token", {"content": text})
+                    elif origin == "fixed" and isinstance(text, str) and text:
+                        # 过闸后 Agent 失败时只显示固定兜底，不把强证据当成本轮引用。
+                        pending_sources = []
+                        yield ChatEvent("token", {"content": text})
+                elif kind == "tool_start":
+                    yield ChatEvent(
+                        "tool_start",
+                        {
+                            "id": event.get("id"),
+                            "name": event.get("name"),
+                            "label": event.get("label"),
+                            "args": event.get("args") or {},
+                        },
+                    )
+                elif kind == "tool_end":
+                    yield ChatEvent(
+                        "tool_end",
+                        {
+                            "id": event.get("id"),
+                            "name": event.get("name"),
+                            "ok": event.get("ok"),
+                            "attempts": event.get("attempts"),
+                        },
+                    )
+                elif kind == "sources":
+                    sources = event.get("sources")
+                    if isinstance(sources, list):
+                        pending_sources = [
+                            dict(source)
+                            for source in sources
+                            if isinstance(source, dict)
+                        ]
+
+            final_state = await self._result_state(conversation_id)
+            if final_state.get("interrupt") is not None:
+                finished = True
+                yield ChatEvent("interrupt", final_state["interrupt"])
+                return
+            actions = project_actions(final_state.get("action_suggestions"))
+            if actions:
+                yield ChatEvent("actions", {"items": actions})
+            finished = True
+            yield ChatEvent("done", {})
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning("chat stream failed for %s", conversation_id, exc_info=True)
+            await self._discard_thread(conversation_id)
+            finished = True
+            yield ChatEvent("error", {"message": STREAM_ERROR_MESSAGE})
+        finally:
+            if not finished:
+                await self._discard_thread(conversation_id)

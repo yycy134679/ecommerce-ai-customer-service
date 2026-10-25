@@ -1,0 +1,709 @@
+[
+  {
+    "session_id": "ch06-policy-f72d2461",
+    "question": "退货政策是什么？",
+    "status": 200,
+    "events": [
+      {
+        "event": "session",
+        "data": {
+          "session_id": "ch06-policy-f72d2461"
+        }
+      },
+      {
+        "event": "sources",
+        "data": {
+          "sources": [
+            {
+              "rank": 1,
+              "id": 109,
+              "score": 0.9813826680183411,
+              "eligible": true,
+              "question": "退货政策是什么",
+              "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 退货政策是什么",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 1,
+              "url": "/knowledge/chunks/109/view"
+            },
+            {
+              "rank": 2,
+              "id": 138,
+              "score": 0.1646585911512375,
+              "eligible": true,
+              "question": "适用范围",
+              "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+              "category": "退货退款政策 > 无理由退货",
+              "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 2,
+              "url": "/knowledge/chunks/138/view"
+            },
+            {
+              "rank": 3,
+              "id": 139,
+              "score": 0.145028755068779,
+              "eligible": true,
+              "question": "退款时效",
+              "answer": "退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。",
+              "category": "退货退款政策 > 无理由退货",
+              "section_path": "退货退款政策 > 无理由退货 > 退款时效",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 3,
+              "url": "/knowledge/chunks/139/view"
+            },
+            {
+              "rank": 4,
+              "id": 140,
+              "score": 0.11491098999977112,
+              "eligible": true,
+              "question": "换货条件",
+              "answer": "收到商品 7 天内,商品完好且配件齐全的,可申请一次同款换货;不同型号或颜色需先退货再重新下单。",
+              "category": "退货退款政策 > 换货政策",
+              "section_path": "退货退款政策 > 换货政策 > 换货条件",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 4,
+              "url": "/knowledge/chunks/140/view"
+            }
+          ]
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "您好，MewHelp 的退货政策如下：\n\n- **7 天无理由退"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "货**：自签收之日起 7 天之内，如果商品保持完好、不影响二次销"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "售，就可以申请无理由退货；定制类、生鲜类商品除外。[1][2]\n"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "- **商品状态需核验**：商品是否曾经被使用、是否仍然不影响二"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "次销售，需要根据商品的实际状态进行核验，不能直接判断为可以退货。"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "[2]\n- **退款时效**：退货商品经过平台核验通过后，款项会"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "原路退回；具体到账时间以平台售后规则和支付渠道为准，平台不承诺具"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "体天数。[3]\n- **换货**：如果您收到商品的时间在 7 天"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "之内，并且商品完好、配件齐全，可以申请一次同款换货；如果想更换不"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "同型号或颜色，需要先退货再重新下单。[4]\n\n如果您想针对某一笔"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "具体订单办理退货或退款，请把订单号发给我，我再帮您看看这一单怎么"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "处理。"
+        }
+      },
+      {
+        "event": "done",
+        "data": {}
+      }
+    ],
+    "answer": "您好，MewHelp 的退货政策如下：\n\n- **7 天无理由退货**：自签收之日起 7 天之内，如果商品保持完好、不影响二次销售，就可以申请无理由退货；定制类、生鲜类商品除外。[1][2]\n- **商品状态需核验**：商品是否曾经被使用、是否仍然不影响二次销售，需要根据商品的实际状态进行核验，不能直接判断为可以退货。[2]\n- **退款时效**：退货商品经过平台核验通过后，款项会原路退回；具体到账时间以平台售后规则和支付渠道为准，平台不承诺具体天数。[3]\n- **换货**：如果您收到商品的时间在 7 天之内，并且商品完好、配件齐全，可以申请一次同款换货；如果想更换不同型号或颜色，需要先退货再重新下单。[4]\n\n如果您想针对某一笔具体订单办理退货或退款，请把订单号发给我，我再帮您看看这一单怎么处理。"
+  },
+  {
+    "session_id": "ch06-signed-3c029690",
+    "question": "订单1002能退吗？",
+    "status": 200,
+    "events": [
+      {
+        "event": "session",
+        "data": {
+          "session_id": "ch06-signed-3c029690"
+        }
+      },
+      {
+        "event": "tool_start",
+        "data": {
+          "id": "order_ecd107cdc61f46b49e23867cb93f7566",
+          "name": "query_order",
+          "label": "查订单",
+          "args": {
+            "order_id": "1002"
+          }
+        }
+      },
+      {
+        "event": "tool_end",
+        "data": {
+          "id": "order_ecd107cdc61f46b49e23867cb93f7566",
+          "name": "query_order",
+          "ok": true,
+          "attempts": 1
+        }
+      },
+      {
+        "event": "sources",
+        "data": {
+          "sources": [
+            {
+              "rank": 1,
+              "id": 110,
+              "score": 0.4749855697154999,
+              "eligible": true,
+              "question": "如何申请退款",
+              "answer": "在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 如何申请退款",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 1,
+              "url": "/knowledge/chunks/110/view"
+            },
+            {
+              "rank": 2,
+              "id": 138,
+              "score": 0.11424551904201508,
+              "eligible": true,
+              "question": "适用范围",
+              "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+              "category": "退货退款政策 > 无理由退货",
+              "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 2,
+              "url": "/knowledge/chunks/138/view"
+            },
+            {
+              "rank": 3,
+              "id": 145,
+              "score": 0.10111330449581146,
+              "eligible": true,
+              "question": "不支持退货的商品",
+              "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+              "category": "退货退款政策",
+              "section_path": "退货退款政策 > 不支持退货的商品",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 3,
+              "url": "/knowledge/chunks/145/view"
+            },
+            {
+              "rank": 4,
+              "id": 109,
+              "score": 0.06981393694877625,
+              "eligible": true,
+              "question": "退货政策是什么",
+              "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 退货政策是什么",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 4,
+              "url": "/knowledge/chunks/109/view"
+            },
+            {
+              "rank": 5,
+              "id": 119,
+              "score": 0.04901670292019844,
+              "eligible": true,
+              "question": "订单可以修改或取消吗",
+              "answer": "订单未发货前可在「我的订单」自助取消;已发货订单无法修改收货信息,可拒收后走退款流程。修改商品数量需取消后重新下单。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 订单可以修改或取消吗",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 5,
+              "url": "/knowledge/chunks/119/view"
+            }
+          ]
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "订单 1002（帆布托特包，米白／均码，1 件，89 元）目前状"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "态是「已签收」。\n\n按退货退款政策，自签收之日起 7 天内、商品"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "完好且不影响二次销售的，支持无理由退货[2][4]；定制类、生鲜"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "类及已拆封的猫砂等消耗品、标注「不支持无理由退货」的商品，非质量"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "问题不支持退货[3]。\n\n这单能否退，需要先确认两点：请告诉我您"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "的签收日期，以及商品是否已拆封使用、包装配件是否齐全？确认后我再"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "看是否符合条件。"
+        }
+      },
+      {
+        "event": "done",
+        "data": {}
+      }
+    ],
+    "answer": "订单 1002（帆布托特包，米白／均码，1 件，89 元）目前状态是「已签收」。\n\n按退货退款政策，自签收之日起 7 天内、商品完好且不影响二次销售的，支持无理由退货[2][4]；定制类、生鲜类及已拆封的猫砂等消耗品、标注「不支持无理由退货」的商品，非质量问题不支持退货[3]。\n\n这单能否退，需要先确认两点：请告诉我您的签收日期，以及商品是否已拆封使用、包装配件是否齐全？确认后我再看是否符合条件。"
+  },
+  {
+    "session_id": "ch06-weak-21eccbcf",
+    "question": "订单1003退款的跨境关税补偿按哪个汇率结算？",
+    "status": 200,
+    "events": [
+      {
+        "event": "session",
+        "data": {
+          "session_id": "ch06-weak-21eccbcf"
+        }
+      },
+      {
+        "event": "tool_start",
+        "data": {
+          "id": "order_dbf7a985222a4299a352ab6aa6027bf9",
+          "name": "query_order",
+          "label": "查订单",
+          "args": {
+            "order_id": "1003"
+          }
+        }
+      },
+      {
+        "event": "tool_end",
+        "data": {
+          "id": "order_dbf7a985222a4299a352ab6aa6027bf9",
+          "name": "query_order",
+          "ok": true,
+          "attempts": 1
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，我会按补充信息继续查询。"
+        }
+      },
+      {
+        "event": "done",
+        "data": {}
+      }
+    ],
+    "answer": "当前没有足够可靠的依据回答这个问题，我无法确认。你可以补充商品型号或具体情况，我会按补充信息继续查询。"
+  },
+  {
+    "session_id": "ch06-drift-10611fc5",
+    "question": "订单1001快递到哪了？",
+    "status": 200,
+    "events": [
+      {
+        "event": "session",
+        "data": {
+          "session_id": "ch06-drift-10611fc5"
+        }
+      },
+      {
+        "event": "tool_start",
+        "data": {
+          "id": "call_00_9izKymtZ2o9KCfMugapa2380",
+          "name": "query_order",
+          "label": "查订单",
+          "args": {
+            "order_id": "1001"
+          }
+        }
+      },
+      {
+        "event": "tool_end",
+        "data": {
+          "id": "call_00_9izKymtZ2o9KCfMugapa2380",
+          "name": "query_order",
+          "ok": true,
+          "attempts": 1
+        }
+      },
+      {
+        "event": "tool_start",
+        "data": {
+          "id": "call_00_ET_LijCEU6jvWR2QM6E1pWe0291",
+          "name": "query_logistics",
+          "label": "查物流",
+          "args": {
+            "tracking_no": "TRKc2hpcG1lbnQ6MTAwMQ"
+          }
+        }
+      },
+      {
+        "event": "tool_end",
+        "data": {
+          "id": "call_00_ET_LijCEU6jvWR2QM6E1pWe0291",
+          "name": "query_logistics",
+          "ok": true,
+          "attempts": 1
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "您的订单 1001（轻羽冲锋衣，雾灰/L）已发货，承运商是京东物"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "流，物流单号 TRKc2hpcG1lbnQ6MTAwMQ。\n\n当"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "前状态：运输中，最新轨迹显示已于 10-17 23:00 到达成"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "都市，正在派送；预计送达时间为 2026-10-18。\n\n物流轨"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "迹：\n- 10-17 23:00 成都市——运输中，正在派送\n-"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": " 10-17 09:00 成都分拨中心——到达分拨中心\n- 10"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "-16 17:00 杭州转运中心——快件已发出\n\n请问还有其他需"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "要帮您确认的吗？"
+        }
+      },
+      {
+        "event": "done",
+        "data": {}
+      }
+    ],
+    "answer": "您的订单 1001（轻羽冲锋衣，雾灰/L）已发货，承运商是京东物流，物流单号 TRKc2hpcG1lbnQ6MTAwMQ。\n\n当前状态：运输中，最新轨迹显示已于 10-17 23:00 到达成都市，正在派送；预计送达时间为 2026-10-18。\n\n物流轨迹：\n- 10-17 23:00 成都市——运输中，正在派送\n- 10-17 09:00 成都分拨中心——到达分拨中心\n- 10-16 17:00 杭州转运中心——快件已发出\n\n请问还有其他需要帮您确认的吗？"
+  },
+  {
+    "session_id": "ch06-drift-10611fc5",
+    "question": "它能退吗？",
+    "status": 200,
+    "events": [
+      {
+        "event": "session",
+        "data": {
+          "session_id": "ch06-drift-10611fc5"
+        }
+      },
+      {
+        "event": "tool_start",
+        "data": {
+          "id": "order_c9ac5c85678a49d89a2046b64f47f84d",
+          "name": "query_order",
+          "label": "查订单",
+          "args": {
+            "order_id": "1001"
+          }
+        }
+      },
+      {
+        "event": "tool_end",
+        "data": {
+          "id": "order_c9ac5c85678a49d89a2046b64f47f84d",
+          "name": "query_order",
+          "ok": true,
+          "attempts": 1
+        }
+      },
+      {
+        "event": "sources",
+        "data": {
+          "sources": [
+            {
+              "rank": 1,
+              "id": 145,
+              "score": 0.2944105267524719,
+              "eligible": true,
+              "question": "不支持退货的商品",
+              "answer": "定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。",
+              "category": "退货退款政策",
+              "section_path": "退货退款政策 > 不支持退货的商品",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 1,
+              "url": "/knowledge/chunks/145/view"
+            },
+            {
+              "rank": 2,
+              "id": 138,
+              "score": 0.20304426550865173,
+              "eligible": true,
+              "question": "适用范围",
+              "answer": "自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。",
+              "category": "退货退款政策 > 无理由退货",
+              "section_path": "退货退款政策 > 无理由退货 > 适用范围",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 2,
+              "url": "/knowledge/chunks/138/view"
+            },
+            {
+              "rank": 3,
+              "id": 109,
+              "score": 0.14875935018062592,
+              "eligible": true,
+              "question": "退货政策是什么",
+              "answer": "支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 退货政策是什么",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 3,
+              "url": "/knowledge/chunks/109/view"
+            },
+            {
+              "rank": 4,
+              "id": 110,
+              "score": 0.14831575751304626,
+              "eligible": true,
+              "question": "如何申请退款",
+              "answer": "在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 如何申请退款",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 4,
+              "url": "/knowledge/chunks/110/view"
+            },
+            {
+              "rank": 5,
+              "id": 140,
+              "score": 0.08523476123809814,
+              "eligible": true,
+              "question": "换货条件",
+              "answer": "收到商品 7 天内,商品完好且配件齐全的,可申请一次同款换货;不同型号或颜色需先退货再重新下单。",
+              "category": "退货退款政策 > 换货政策",
+              "section_path": "退货退款政策 > 换货政策 > 换货条件",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 5,
+              "url": "/knowledge/chunks/140/view"
+            },
+            {
+              "rank": 6,
+              "id": 111,
+              "score": 0.051008664071559906,
+              "eligible": true,
+              "question": "换货流程怎么走",
+              "answer": "收到商品 7 天内可申请换货,联系客服登记后将商品寄回,平台核验无误后补发新品。寄回后的单独核验时长未规定,需联系客服确认;换货问题的处理时限为 5 个工作日。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 换货流程怎么走",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 6,
+              "url": "/knowledge/chunks/111/view"
+            },
+            {
+              "rank": 7,
+              "id": 121,
+              "score": 0.03392662853002548,
+              "eligible": true,
+              "question": "价格保护怎么申请",
+              "answer": "自营商品支持下单后 7 天内价保,期间若同款降价可在「我的订单」-「申请价保」提交,差价将退回原支付渠道。价保的 7 天**自下单时间起算**,不是从签收之日起算;签收之日起 7 天内的那条是无理由退货,两者起算点不同、别混用。",
+              "category": "商品与购物 FAQ",
+              "section_path": "商品与购物 FAQ > 价格保护怎么申请",
+              "content_type": "faq",
+              "is_key_clause": false,
+              "citation": 7,
+              "url": "/knowledge/chunks/121/view"
+            },
+            {
+              "rank": 8,
+              "id": 146,
+              "score": 0.03337159380316734,
+              "eligible": true,
+              "question": "预售与定金",
+              "answer": "预售商品以详情页标注的时间发货;定金支付后不支持无理由退定金,尾款未按时支付的,定金按活动规则处理。",
+              "category": "退货退款政策",
+              "section_path": "退货退款政策 > 预售与定金",
+              "content_type": "policy",
+              "is_key_clause": false,
+              "citation": 8,
+              "url": "/knowledge/chunks/146/view"
+            }
+          ]
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "订单 1001 目前物流显示仍在运输中，预计 2026-10-1"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "8 送达，所以签收日期和商品状态都还无法确认。轻羽冲锋衣不属于定"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "制、生鲜、已拆封猫砂等非质量问题不支持退货的商品[1]；一般规则"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "是自签收之日起 7 天内商品完好、不影响二次销售的，可以申请无理"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "由退货[2][3]，使用过一次是否影响二次销售需按实际状态核验["
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "2]。\n\n请问您大概什么时候签收，商品是否已拆封或使用过？确认后"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "我再帮您判断这一单能否退货。"
+        }
+      },
+      {
+        "event": "done",
+        "data": {}
+      }
+    ],
+    "answer": "订单 1001 目前物流显示仍在运输中，预计 2026-10-18 送达，所以签收日期和商品状态都还无法确认。轻羽冲锋衣不属于定制、生鲜、已拆封猫砂等非质量问题不支持退货的商品[1]；一般规则是自签收之日起 7 天内商品完好、不影响二次销售的，可以申请无理由退货[2][3]，使用过一次是否影响二次销售需按实际状态核验[2]。\n\n请问您大概什么时候签收，商品是否已拆封或使用过？确认后我再帮您判断这一单能否退货。"
+  },
+  {
+    "session_id": "ch06-drift-10611fc5",
+    "question": "那它现在到哪了？",
+    "status": 200,
+    "events": [
+      {
+        "event": "session",
+        "data": {
+          "session_id": "ch06-drift-10611fc5"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "您的订单 1001 目前状态是“运输中”，最新轨迹显示：\n\n- "
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "10-17 23:00 成都市——运输中，正在派送\n- 10-1"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "7 09:00 成都分拨中心——到达分拨中心\n- 10-16 1"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "7:00 杭州转运中心——快件已发出\n\n承运商为京东物流，预计送"
+        }
+      },
+      {
+        "event": "token",
+        "data": {
+          "content": "达时间 2026-10-18。"
+        }
+      },
+      {
+        "event": "done",
+        "data": {}
+      }
+    ],
+    "answer": "您的订单 1001 目前状态是“运输中”，最新轨迹显示：\n\n- 10-17 23:00 成都市——运输中，正在派送\n- 10-17 09:00 成都分拨中心——到达分拨中心\n- 10-16 17:00 杭州转运中心——快件已发出\n\n承运商为京东物流，预计送达时间 2026-10-18。"
+  }
+]

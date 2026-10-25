@@ -27,3 +27,22 @@ def test_reasoning_effort_is_passed_to_chat_model():
 def test_chat_model_requests_streaming_usage():
     model = build_chat_model(_settings())
     assert model.stream_usage is True
+
+
+def test_intent_model_reuses_chat_or_selects_configured_name():
+    from app.model import build_intent_model
+    sentinel = object()
+    assert build_intent_model(_settings(), sentinel) is sentinel
+    model = build_intent_model(_settings(intent_model='intent-large'), sentinel)
+    assert model.model_name == 'intent-large'
+    assert model.stream_usage
+
+
+def test_intent_cost_mode_is_rejected_and_seed_defaults_are_inert():
+    import pytest
+    from pydantic import ValidationError
+    settings = _settings()
+    assert settings.intent_mode == 'accuracy' and settings.intent_conf_threshold == .8
+    assert settings.intent_small_model == ''
+    with pytest.raises(ValidationError):
+        _settings(intent_mode='cost')

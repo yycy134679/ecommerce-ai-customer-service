@@ -26,6 +26,8 @@ def create_ticket(
     conversation_id: str,
     description: str,
     ticket_type: str,
+    *,
+    order_id: str | None = None,
 ) -> dict[str, str]:
     """只创建一张工单；转人工是独立的前端动作，不改会话状态。"""
 
@@ -45,6 +47,7 @@ def create_ticket(
                 conversation_id=conversation_id,
                 description=description,
                 ticket_type=ticket_type,
+                order_id=order_id,
                 status="待处理",
             )
             session.add(ticket)

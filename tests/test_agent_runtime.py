@@ -12,7 +12,7 @@ def run_turn(client: TestClient, app, conversation_id: str, message: str) -> dic
 
 
 def test_two_turns_share_messages_and_reset_round_fields(make_app):
-    model = FakeChatModel(structured_args={"intent": "闲聊"})
+    model = FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95})
     app = make_app(model)
 
     with TestClient(app) as client:
@@ -53,7 +53,7 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
     assert contents[2] == "第二轮"
     assert "售后客服" in contents[3]
     assert state["intent"] == "闲聊"
-    assert state["route"] == "闲聊"
+    assert state["route"] == "固定话术"
     assert state["retrieval_candidates"] == []
     assert state["retrieval_diagnostics"] == {}
     assert state["evidence"] == []
@@ -77,7 +77,7 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
 
 
 def test_different_conversations_do_not_share_messages(make_app):
-    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}))
 
     with TestClient(app) as client:
         first = run_turn(client, app, "session-a", "A 的问题")
@@ -93,7 +93,7 @@ def test_checkpoint_file_continues_after_app_rebuild(make_app, tmp_path):
     database_url = f"sqlite+pysqlite:///{tmp_path}/restart.sqlite"
     checkpoint_path = f"{tmp_path}/restart-checkpoints.sqlite"
     first_app = make_app(
-        FakeChatModel(structured_args={"intent": "闲聊"}),
+        FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}),
         database_url=database_url,
         checkpoint_path=checkpoint_path,
     )
@@ -101,7 +101,7 @@ def test_checkpoint_file_continues_after_app_rebuild(make_app, tmp_path):
         run_turn(client, first_app, "restart-session", "重启前")
 
     second_app = make_app(
-        FakeChatModel(structured_args={"intent": "闲聊"}),
+        FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}),
         database_url=database_url,
         checkpoint_path=checkpoint_path,
     )
@@ -116,7 +116,7 @@ def test_checkpoint_file_continues_after_app_rebuild(make_app, tmp_path):
 
 
 def test_legacy_conversation_without_checkpoint_loads_mysql_history(make_app):
-    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}))
     add_history(
         app,
         "legacy-session",
@@ -132,7 +132,7 @@ def test_legacy_conversation_without_checkpoint_loads_mysql_history(make_app):
 
 
 def test_checkpoint_becomes_context_source_after_first_turn(make_app):
-    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}))
 
     with TestClient(app) as client:
         run_turn(client, app, "checkpoint-source", "检查点里的第一轮")
@@ -151,7 +151,7 @@ def test_checkpoint_becomes_context_source_after_first_turn(make_app):
 
 
 def test_new_conversation_gets_a_mysql_shell(make_app):
-    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}))
 
     with TestClient(app) as client:
         run_turn(client, app, "new-session", "你好")
@@ -160,7 +160,7 @@ def test_new_conversation_gets_a_mysql_shell(make_app):
 
 
 def test_app_lifespan_can_start_and_close_repeatedly(make_app):
-    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}))
 
     with TestClient(app) as client:
         run_turn(client, app, "repeat-session", "第一次启动")
@@ -195,7 +195,7 @@ def test_apps_inject_fake_model_and_use_separate_checkpoint_files(make_app):
 
 
 def test_checkpoint_thread_id_is_conversation_id(make_app):
-    app = make_app(FakeChatModel(structured_args={"intent": "闲聊"}))
+    app = make_app(FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95}))
     conversation_id = "conversation-123"
 
     with TestClient(app) as client:

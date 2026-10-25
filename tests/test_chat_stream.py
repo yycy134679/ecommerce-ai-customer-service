@@ -5,7 +5,7 @@ from tests.helpers import chat, message_rows, parse_sse
 
 
 def test_stream_events_and_joined_reply(make_app):
-    model = FakeChatModel(turns=[{"text": "你好，我是售后客服。"}])
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "你好，我是售后客服。"}])
     app = make_app(model)
     events = chat(app, "你好")
 
@@ -22,7 +22,7 @@ def test_stream_events_and_joined_reply(make_app):
 
 def test_agent_binds_only_route_tools_and_never_create_ticket(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "好的"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "好的"}]
     )
     app = make_app(model)
 
@@ -45,7 +45,7 @@ def test_empty_message_returns_422(make_app):
 
 
 def test_agent_upstream_failure_ends_with_error_without_audit(make_app):
-    model = FakeChatModel(fail=True)
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"fail": True}])
     app = make_app(model)
     events = chat(app, "这轮会失败")
     names = [name for name, _ in events]
@@ -63,7 +63,7 @@ def test_health(make_app):
 
 
 def test_sse_response_content_type(make_app):
-    app = make_app(FakeChatModel(turns=[{"text": "好的"}]))
+    app = make_app(FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "好的"}]))
     with TestClient(app) as client:
         with client.stream("POST", "/chat/stream", json={"message": "测试"}) as response:
             assert response.status_code == 200

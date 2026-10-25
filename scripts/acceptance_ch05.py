@@ -73,6 +73,9 @@ class _ScriptedKnowledge:
         self._reports = list(reports)
         self.queries: list[str] = []
 
+    def search_multi_with_diagnostics(self, keyword, queries):
+        return self.search_with_diagnostics(keyword)
+
     def search_with_diagnostics(
         self, keyword: str, category: str | None = None
     ) -> dict[str, Any]:
@@ -160,7 +163,7 @@ def _check_knowledge(outcome: ScenarioOutcome) -> list[str]:
     failures = _expect_shared(outcome)
     if outcome.intent != "退款退货":
         failures.append(f"intent={outcome.intent!r}")
-    if outcome.route != "知识类":
+    if outcome.route != "退款售后":
         failures.append(f"route={outcome.route!r}")
     if not outcome.forced_rag:
         failures.append("forced_rag 未发生")
@@ -224,7 +227,7 @@ def _check_small_talk(outcome: ScenarioOutcome) -> list[str]:
     failures = _expect_shared(outcome)
     if outcome.intent != "闲聊":
         failures.append(f"intent={outcome.intent!r}")
-    if outcome.route != "闲聊":
+    if outcome.route != "固定话术":
         failures.append(f"route={outcome.route!r}")
     if outcome.agent_model_called:
         failures.append("闲聊路径调用了主力 Agent")
@@ -241,9 +244,13 @@ def _check_small_talk(outcome: ScenarioOutcome) -> list[str]:
 
 def _check_weak_evidence(outcome: ScenarioOutcome) -> list[str]:
     failures = _expect_shared(outcome)
+    if outcome.intent == "其他":
+        if outcome.route != "固定话术" or outcome.sources or outcome.agent_steps or outcome.actions:
+            failures.append("其他意图未走无查询的固定话术")
+        return failures
     if outcome.intent != "退款退货":
         failures.append(f"intent={outcome.intent!r}")
-    if outcome.route != "知识类":
+    if outcome.route != "退款售后":
         failures.append(f"route={outcome.route!r}")
     if not outcome.forced_rag:
         failures.append("forced_rag 未发生")
@@ -437,11 +444,11 @@ def run_offline_acceptance() -> AcceptanceReport:
     tracking_no = str(query_order.invoke({"order_id": "1001"})["tracking_no"])
     model = FakeChatModel(
         structured_queue=[
-            {"intent": "退款退货"},
-            {"intent": "物流"},
-            {"intent": "投诉"},
-            {"intent": "闲聊"},
-            {"intent": "退款退货"},
+            {"intent": "退款退货", "confidence": 0.95},
+            {"intent": "物流", "confidence": 0.95},
+            {"intent": "投诉", "confidence": 0.95},
+            {"intent": "闲聊", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
         ],
         turns=[
             {"text": "退款在 1 到 3 个工作日到账。[1]"},

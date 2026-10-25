@@ -152,34 +152,33 @@ def capturing_logger():
     return logger, stream
 
 
-def test_all_seven_intents_map_to_one_of_four_fixed_routes():
+def test_all_eight_intents_map_to_one_of_five_fixed_routes():
     expected = {
         "物流": ExitRoute.BUSINESS_DATA,
         "订单": ExitRoute.BUSINESS_DATA,
         "商品咨询": ExitRoute.KNOWLEDGE,
-        "退款退货": ExitRoute.KNOWLEDGE,
-        "售后": ExitRoute.BUSINESS_DATA,
+        "退款退货": ExitRoute.REFUND,
+        "售后": ExitRoute.REFUND,
         "投诉": ExitRoute.COMPLAINT,
-        "闲聊": ExitRoute.SMALL_TALK,
+        "闲聊": ExitRoute.SCRIPT_REPLY,
+        "其他": ExitRoute.SCRIPT_REPLY,
     }
 
     assert {intent: route_for_intent(intent) for intent in expected} == expected
 
 
-def test_coreference_node_is_a_model_free_passthrough(make_app):
-    model = FakeChatModel(turns=[{"text": "不应调用"}])
+def test_coreference_uses_structured_model_and_keeps_original_message(make_app):
+    model = FakeChatModel()
     _, nodes = workflow_nodes(make_app, model)
-    state = turn_state("那这个能退吗？")
-
-    update = nodes.resolve_coreference(state)
-
-    assert update["trace"]["coreference"] == "passthrough"
-    assert state["user_message"] == "那这个能退吗？"
-    assert model.seen == [] and model.structured_calls == 0
+    state = turn_state("MH-CB101 能用矿砂吗？")
+    update = asyncio.run(nodes.resolve_coreference(state))
+    assert update["resolved_query"] == state["user_message"]
+    assert update["trace"]["coreference_status"] == "resolved"
+    assert model.structured_calls == 1
 
 
 def test_intent_classification_uses_current_message_and_limited_recent_turns(make_app):
-    model = RecordingIntentModel({"intent": "退款退货"})
+    model = RecordingIntentModel({"intent": "退款退货", "confidence": 0.95})
     _, nodes = workflow_nodes(make_app, model, recent_message_limit=2)
     state = turn_state(
         "那这个呢？",
@@ -195,19 +194,19 @@ def test_intent_classification_uses_current_message_and_limited_recent_turns(mak
     update = asyncio.run(nodes.classify_intent(state))
 
     payload = json.loads(model.messages[-1].content)
-    assert payload["当前原话"] == "那这个呢？"
+    assert payload["当前完整问题"] == "那这个呢？"
     assert payload["近期对话"] == [
         {"role": "user", "content": "买了 LY-JK2026"},
         {"role": "assistant", "content": "这款支持退货。"},
     ]
     assert update["intent"] == "退款退货"
-    assert update["route"] == ExitRoute.KNOWLEDGE
+    assert update["route"] == ExitRoute.REFUND
     assert update["trace"]["intent_status"] == "classified"
 
 
 def test_intent_classification_accumulates_model_usage(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "闲聊"},
+        structured_args={"intent": "闲聊", "confidence": 0.95},
         structured_usage={
             "input_tokens": 7,
             "output_tokens": 2,
@@ -229,43 +228,43 @@ def test_intent_classification_accumulates_model_usage(make_app):
 @pytest.mark.parametrize(
     "model",
     [
-        FakeChatModel(structured_args={"intent": "新增出口"}),
-        FakeChatModel(structured_args={"intent": "闲聊", "route": "投诉"}),
+        FakeChatModel(structured_args={"intent": "新增出口", "confidence": 0.95}),
+        FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95, "route": "投诉"}),
         FakeChatModel(fail=True),
     ],
 )
-def test_invalid_intent_falls_back_to_business_data_with_reason(make_app, model):
+def test_invalid_intent_falls_back_to_other_with_reason(make_app, model):
     _, nodes = workflow_nodes(make_app, model)
 
     update = asyncio.run(nodes.classify_intent(turn_state("帮我看看这个")))
 
-    assert update["intent"] is None
-    assert update["route"] == ExitRoute.BUSINESS_DATA
+    assert update["intent"] == "其他"
+    assert update["route"] == ExitRoute.SCRIPT_REPLY
     assert update["trace"]["intent_status"] == "fallback"
     assert update["trace"]["intent_error"]
 
 
-def test_intent_timeout_falls_back_to_business_data(make_app):
-    model = RecordingIntentModel({"intent": "订单"}, delay=0.1)
+def test_intent_timeout_falls_back_to_other(make_app):
+    model = RecordingIntentModel({"intent": "订单", "confidence": 0.95}, delay=0.1)
     _, nodes = workflow_nodes(make_app, model, intent_timeout_seconds=0.001)
 
     update = asyncio.run(nodes.classify_intent(turn_state("1001 到哪了")))
 
-    assert update["route"] == ExitRoute.BUSINESS_DATA
+    assert update["route"] == ExitRoute.SCRIPT_REPLY
     assert "超时" in update["trace"]["intent_error"]
 
 
-def test_missing_route_uses_business_data_conditional_edge(make_app):
+def test_missing_route_uses_script_reply_conditional_edge(make_app):
     _, nodes = workflow_nodes(make_app, FakeChatModel())
 
-    assert nodes.route_after_intent(turn_state("看看这个")) == ExitRoute.BUSINESS_DATA.value
+    assert nodes.route_after_intent(turn_state("看看这个")) == ExitRoute.SCRIPT_REPLY.value
     assert (
         nodes.route_after_intent(turn_state("看看这个", route="模型新增的出口"))
-        == ExitRoute.BUSINESS_DATA.value
+        == ExitRoute.SCRIPT_REPLY.value
     )
 
 
-@pytest.mark.parametrize("intent", ["商品咨询", "退款退货"])
+@pytest.mark.parametrize("intent", ["商品咨询"])
 def test_knowledge_intents_always_call_existing_retriever(make_app, intent):
     assert route_for_intent(intent) == ExitRoute.KNOWLEDGE
     knowledge = StaticKnowledge(hybrid_report())
@@ -440,7 +439,7 @@ def test_weak_knowledge_never_reaches_agent_and_records_pool(
 
 
 def test_complaint_returns_soothing_text_and_two_actions_without_generation(make_app):
-    model = RecordingIntentModel({"intent": "投诉"})
+    model = RecordingIntentModel({"intent": "投诉", "confidence": 0.95})
     _, nodes = workflow_nodes(make_app, model)
     state = turn_state("我要投诉这次售后")
     apply_update(state, run_node(nodes.classify_intent(state)))
@@ -463,13 +462,13 @@ def test_complaint_returns_soothing_text_and_two_actions_without_generation(make
 
 
 def test_small_talk_uses_fixed_reply_and_never_calls_generation(make_app):
-    model = RecordingIntentModel({"intent": "闲聊"})
+    model = RecordingIntentModel({"intent": "闲聊", "confidence": 0.95})
     _, nodes = workflow_nodes(make_app, model)
     state = turn_state("你好")
     apply_update(state, run_node(nodes.classify_intent(state)))
     calls_after_classification = len(model.messages)
 
-    update = nodes.small_talk_reply(state)
+    update = nodes.script_reply(state)
 
     assert "售后客服" in update["final_answer"]
     assert update["action_suggestions"] == []
@@ -479,7 +478,7 @@ def test_small_talk_uses_fixed_reply_and_never_calls_generation(make_app):
 
 
 def test_fallback_uses_fixed_text_without_weak_citations(make_app):
-    model = RecordingIntentModel({"intent": "退款退货"})
+    model = RecordingIntentModel({"intent": "退款退货", "confidence": 0.95})
     _, nodes = workflow_nodes(make_app, model)
     state = turn_state(
         "退款政策到底怎样",

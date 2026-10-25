@@ -24,7 +24,7 @@ def test_offline_acceptance_runs_five_graph_paths_through_http_stream() -> None:
 
     knowledge = scenarios["knowledge"]
     assert knowledge.intent == "退款退货"
-    assert knowledge.route == "知识类"
+    assert knowledge.route == "退款售后"
     assert knowledge.forced_rag is True
     assert knowledge.gate_passed is True
     assert knowledge.sources > 0
@@ -51,7 +51,7 @@ def test_offline_acceptance_runs_five_graph_paths_through_http_stream() -> None:
     assert complaint.stop_reason == "complaint_fixed_reply"
 
     small_talk = scenarios["small_talk"]
-    assert small_talk.route == "闲聊"
+    assert small_talk.route == "固定话术"
     assert small_talk.agent_steps == 0
     assert small_talk.tools == ()
     assert small_talk.actions == ()

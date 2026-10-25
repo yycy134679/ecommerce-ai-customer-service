@@ -9,7 +9,7 @@ from tests.helpers import chat, message_rows
 
 def test_history_is_trimmed_to_budget_and_keeps_newest(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "最新回答"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "最新回答"}]
     )
     app = make_app(model, history_max_tokens=120)
     session_id = "long-session"
@@ -47,7 +47,7 @@ def test_history_is_trimmed_to_budget_and_keeps_newest(make_app):
 
 def test_full_history_is_not_lost(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "回答"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "回答"}]
     )
     app = make_app(model, history_max_tokens=120)
     session_id = "keep-all"
@@ -76,7 +76,7 @@ def test_full_history_is_not_lost(make_app):
 
 def test_trimming_keeps_tool_call_pairs(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "最新回答"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "最新回答"}]
     )
     app = make_app(model, history_max_tokens=140)
     session_id = "tool-history"
@@ -148,7 +148,7 @@ def test_trimming_keeps_tool_call_pairs(make_app):
 
 def test_checkpoint_history_is_trimmed_for_model_without_mutating_saved_state(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"},
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {"text": "第一轮回答" + "补充说明" * 30},
             {"text": "第二轮回答"},

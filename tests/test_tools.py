@@ -172,7 +172,7 @@ def test_seed_is_idempotent_with_replaced_knowledge_docs(make_app):
 def test_tool_turn_events_persistence_and_history(make_app):
     tracking_no = query_order.invoke({"order_id": "1001"})["tracking_no"]
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -216,6 +216,7 @@ def test_tool_turn_events_persistence_and_history(make_app):
 def test_multiple_independent_tools_run_in_request_order(make_app):
     tracking_no = query_order.invoke({"order_id": "1002"})["tracking_no"]
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -264,6 +265,7 @@ def test_two_tools_run_concurrently(make_app):
         return {"item": item}
 
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -293,7 +295,7 @@ def test_more_than_three_calls_are_rejected_without_breaking_turn(make_app):
         {"id": f"c{index}", "name": "query_order", "args": {"order_id": str(index)}}
         for index in range(4)
     ]
-    model = FakeChatModel(turns=[{"tool_calls": calls}, {"text": "查完了。"}])
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"tool_calls": calls}, {"text": "查完了。"}])
     app = make_app(model)
     events = chat(app, "一次查四单")
     ends = [data for name, data in events if name == "tool_end"]
@@ -305,6 +307,7 @@ def test_more_than_three_calls_are_rejected_without_breaking_turn(make_app):
 
 def test_unknown_tool_returns_error_to_model(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {"tool_calls": [{"id": "c1", "name": "refund_now", "args": {}}]},
             {"text": "这项操作暂时做不了，可以帮你转人工。"},
@@ -320,6 +323,7 @@ def test_unknown_tool_returns_error_to_model(make_app):
 
 def test_order_id_in_logistics_args_is_rejected_before_execution(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -355,6 +359,7 @@ def test_readonly_tool_retries_after_timeout(make_app):
         return {"item": item}
 
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {"tool_calls": [{"id": "c1", "name": "query_order", "args": {"item": "x"}}]},
             {"text": "查到了。"},
@@ -389,6 +394,7 @@ def test_non_retryable_tool_runs_once(make_app):
         raise RuntimeError("boom")
 
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {"tool_calls": [{"id": "c1", "name": "query_order", "args": {"item": "x"}}]},
             {"text": "这次没成功。"},
@@ -419,6 +425,7 @@ def test_timeout_after_retries_returns_error_and_finishes_turn(make_app):
         return {"item": item}
 
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {"tool_calls": [{"id": "c1", "name": "query_order", "args": {"item": "x"}}]},
             {"text": "暂时查不到，请稍后再试。"},
@@ -451,6 +458,7 @@ def test_transient_database_error_is_retried(make_app):
         raise OperationalError("SELECT 1", {}, Exception("connection lost"))
 
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {"tool_calls": [{"id": "c1", "name": "query_order", "args": {"item": "x"}}]},
             {"text": "系统暂时不可用。"},
@@ -510,6 +518,7 @@ def test_tool_end_is_yielded_as_each_tool_finishes(make_app):
 
 def test_faq_round_hit_and_miss(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -555,6 +564,7 @@ def test_faq_round_hit_and_miss(make_app):
 
 def test_create_ticket_tool_is_registered_but_never_bound_to_agent(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -585,6 +595,7 @@ def test_create_ticket_tool_is_registered_but_never_bound_to_agent(make_app):
 
 def test_create_ticket_tool_has_no_side_effect_when_agent_later_fails(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [

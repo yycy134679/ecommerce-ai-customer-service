@@ -23,7 +23,11 @@ class FakeChatModel(BaseChatModel):
     fail: bool = False
     structured_args: dict[str, Any] | None = None
     structured_queue: list[Any] = Field(default_factory=list)
+    coreference_queue: list[Any] = Field(default_factory=list)
+    expansion_queue: list[Any] = Field(default_factory=list)
     structured_usage: dict[str, Any] | None = None
+    coreference_usage: dict[str, Any] | None = None
+    expansion_usage: dict[str, Any] | None = None
     structured_method: str | None = None
     structured_calls: int = 0
     seen: list[list[BaseMessage]] = Field(default_factory=list)
@@ -163,11 +167,19 @@ class FakeChatModel(BaseChatModel):
                 raise RuntimeError("fake upstream failure")
             self.structured_seen.append(list(messages))
             self.structured_calls += 1
-            item = (
-                self.structured_queue.pop(0)
-                if self.structured_queue
-                else (self.structured_args or {})
-            )
+            if schema.__name__ == "CoreferenceDecision":
+                original = json.loads(messages[-1].content)["当前原话"]
+                item = self.coreference_queue.pop(0) if self.coreference_queue else {
+                    "resolved_query": original, "order_id": None, "about_specific_order": False,
+                }
+            elif schema.__name__ == "QueryExpansion":
+                item = self.expansion_queue.pop(0) if self.expansion_queue else {
+                    "queries": ["退款办理条件", "退货退款流程", "售后申请政策"],
+                }
+            else:
+                item = self.structured_queue.pop(0) if self.structured_queue else (self.structured_args or {})
+            if isinstance(item, BaseException):
+                raise item
             if isinstance(item, schema):
                 parsed = item
             else:
@@ -177,8 +189,10 @@ class FakeChatModel(BaseChatModel):
             if not include_raw:
                 return parsed
             raw_fields: dict[str, Any] = {"content": ""}
-            if self.structured_usage is not None:
-                raw_fields["usage_metadata"] = self.structured_usage
+            usage = (self.coreference_usage if schema.__name__ == "CoreferenceDecision" else
+                     self.expansion_usage if schema.__name__ == "QueryExpansion" else self.structured_usage)
+            if usage is not None:
+                raw_fields["usage_metadata"] = usage
             return {
                 "raw": AIMessage(**raw_fields),
                 "parsed": parsed,

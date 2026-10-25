@@ -1365,6 +1365,8 @@ kbd {
   line-height: 1.6;
 }
 
+.ticket-form-head > span[hidden] { display: none; }
+
 .ticket-field {
   display: grid;
   gap: 7px;
@@ -1385,6 +1387,7 @@ kbd {
 }
 
 .ticket-field select,
+.ticket-field input,
 .ticket-field textarea {
   width: 100%;
   color: var(--ink);
@@ -1404,6 +1407,44 @@ kbd {
   padding: 9px 12px;
   cursor: pointer;
 }
+
+.ticket-field input {
+  padding: 9px 12px;
+  min-height: 43px;
+  font-family: var(--mono);
+  background: var(--paper);
+}
+
+.ticket-field[hidden] { display: none; }
+
+.message--with-orders { width: min(88%, 620px); }
+.message--with-orders .bubble { width: 100%; }
+.order-selector { display: grid; gap: 8px; margin: 14px 0; }
+.order-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  width: 100%;
+  padding: 14px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.order-card__id { font-family: var(--mono); font-size: 12px; }
+.order-card__status { color: var(--pine); font-size: 12px; text-align: right; }
+.order-card__name { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
+.order-card__sku { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.order-card__amount { text-align: right; font-variant-numeric: tabular-nums; }
+.order-card:hover:not(:disabled), .order-card.is-selected { border-color: var(--pine); background: var(--mint); }
+.order-card:focus-visible { outline: 3px solid var(--pine); outline-offset: 3px; }
+.order-card:disabled { cursor: default; opacity: 0.6; }
+.order-card.is-selected { opacity: 1; }
+@media (max-width: 560px) { .message--with-orders { width: 100%; } }
 
 .ticket-field textarea {
   min-height: 124px;

@@ -42,16 +42,18 @@ prepare_turn → coreference → classify_intent
 
 1. `fetch_order`：问题不针对具体订单时跳过取单，例如「退货政策是什么」。针对具体订单且已有订单号时直接取单；缺订单号时，先只读地列出当前顾客的演示订单，再调用 `interrupt({"type": "select_order", "orders": [...]})`。顾客点选后，图从本节点开头重跑，`interrupt` 返回所选订单号，再调用 `query_order`。订单查询以一对工具调用和工具结果写入消息，后续轮次的指代消解能读到它。
 2. `retrieve_policy`：用 `resolved_query` 和订单状态扩写出三条侧重点不同的查询（强制 JSON，只有 `queries` 字段），再加上 `resolved_query` 本身，共四条，各自召回。结果按知识块 ID 去重合并，最后用 `resolved_query` 统一重排。扩写只在这一步做，知识库只存一份原文；商品咨询仍走第五章的单次查询理解。扩写失败时只用 `resolved_query` 检索，并在 trace 里记录。
-3. `evidence_gate`：沿用 ADR 0004 的策略分数规则和低置信度问题池。退款售后意图已在本店范围内，不再做超范围判断。
-4. `agent`：只绑 `query_logistics` 和 `suggest_actions`，订单数据和带编号的政策证据作为受控上下文注入。Agent 只判断“这一单能不能退、怎么办理”，知识事实的引用规则与知识出口相同。能退时，Agent 用 `suggest_actions` 建议 `refund_form`，表单里的订单号由状态提供，模型不能填。
+3. `evidence_gate`：沿用 ADR 0004 的策略分数规则和低置信度问题池。退款售后路径跳过范围判断，按召回结果和策略分数过闸。
+4. `agent`：只绑 `query_logistics` 和 `suggest_actions`，订单数据和带编号的政策证据作为受控上下文注入。Agent 判断退款资格、办理步骤或相应售后处理方式，知识事实的引用规则与知识出口相同。订单状态不能代替签收日期或商品完好事实，缺少这些条件时说明条件或追问。能退时，Agent 用 `suggest_actions` 建议 `refund_form`，表单里的订单号由状态提供，模型不能填。
 
 ### 订单选择器暂停态
 
-图在 `fetch_order` 暂停时，本轮既没失败也没成功：运行时保留检查点，不写审计，SSE 发出 `interrupt` 事件后正常结束请求。
+图在 `fetch_order` 暂停时，本轮既没失败也没成功：运行时保留检查点，不写审计，SSE 发出 `interrupt` 事件后正常结束请求，不发 `done`。图内的 `type` 字段由运行时投影为公开事件的 `kind`：`{kind:"select_order", orders:[{order_id, product_name, sku, amount, status}]}`。
 
-- 顾客点选订单：前端调用 `POST /api/actions/resume`，运行时用 `Command(resume=order_id)` 继续同一张图，并输出与普通轮次相同的 SSE 事件。成功后，审计把原问题、订单查询和回答一起写入 MySQL。
+非流式 `run_turn` 返回 `turn_status="paused"` 和 `interrupt`，不要求最终回答或审计成功。恢复入口 `resume_turn` 与普通流共用事件映射、会话锁和清理规则，不重复执行本轮的准备、指代消解和分类。
+
+- 顾客点选订单：前端调用 `POST /api/actions/resume`，运行时先在同会话锁内确认暂停态，没有暂停态时在发送 SSE 响应头前返回 HTTP 409。有暂停态时，用 `Command(resume=order_id)` 继续同一张图；`fetch_order` 校验选择属于本次列表后才查单。恢复流沿用普通轮次的 SSE 事件，成功后把原问题、订单查询和回答一起审计到 MySQL。
 - 暂停期间顾客改发别的话：运行时放弃这个暂停，把原问题和“请选择要办理的订单”提示写入 MySQL 审计，删除检查点，再从 MySQL 重建历史，按新消息开始一轮。
-- 恢复过程中出错：和普通轮次一样发送 `error` 并删除检查点，原问题不进入审计。
+- 非法选择、恢复异常或未完成时客户端断开：删除检查点，原问题不进入审计；连接仍可写时发送 `error`。正常发完 `interrupt` 后结束请求属于暂停，不按断开失败处理。
 
 ### 退款单复用工单
 

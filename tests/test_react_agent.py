@@ -570,11 +570,11 @@ def test_settings_agent_max_steps_overrides_constructor_default(make_app):
     assert state["stop_reason"] == "agent_step_limit"
 
 
-def test_suggest_actions_schema_accepts_only_one_or_two_known_actions():
+def test_suggest_actions_schema_accepts_one_to_three_known_actions():
     parameters = convert_to_openai_tool(suggest_actions)["function"]["parameters"]
     actions = parameters["properties"]["actions"]
-    assert actions["items"]["enum"] == ["transfer_human", "create_ticket"]
-    assert actions["minItems"] == 1 and actions["maxItems"] == 2
+    assert actions["items"]["enum"] == ["refund_form", "transfer_human", "create_ticket"]
+    assert actions["minItems"] == 1 and actions["maxItems"] == 3
 
     with pytest.raises(ValidationError):
         suggest_actions.invoke({"actions": ["refund"]})
@@ -582,5 +582,5 @@ def test_suggest_actions_schema_accepts_only_one_or_two_known_actions():
         suggest_actions.invoke({"actions": []})
     with pytest.raises(ValidationError):
         suggest_actions.invoke(
-            {"actions": ["transfer_human", "create_ticket", "transfer_human"]}
+            {"actions": ["refund_form", "transfer_human", "create_ticket", "transfer_human"]}
         )

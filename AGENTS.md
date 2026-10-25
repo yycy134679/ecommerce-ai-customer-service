@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-MewHelp 是面向电商售后的智能客服。第五章用唯一的 LangGraph 图分流七类意图：知识问题强制检索并过证据闸，业务问题进入多步 ReAct Agent，投诉和闲聊使用固定回复。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
+MewHelp 是面向电商售后的智能客服。第六章用唯一的 LangGraph 图补全指代、分流八类意图；退款售后先查订单和政策，缺订单号时暂停并让顾客点选。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
 
 ## 运行
 
@@ -18,7 +18,7 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest -q
 ```
 
-只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`，另有 `/kb` 录入页和 `/rag-eval` 评估页。已有环境的升级步骤见 [README](README.md#从第四章升级)。
+只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`，另有 `/kb` 录入页和 `/rag-eval` 评估页。已有环境的升级步骤见 [README](README.md#从第五章升级)。
 
 ## 技术栈
 
@@ -28,19 +28,19 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、SQLite 检查�
 
 - `app/agent/` 持有唯一聊天图；`app/api/`、`app/services/`、`app/repositories/`、`app/tools/`、`app/db/` 分别处理接口、服务、读写、工具和数据库。
 - 模型只在 `app/model.py` 构造；`app/routes.py` 保留兼容路由和测试依赖导出，聊天运行时通过 `get_agent_runtime_dep` 注入。
-- `app/knowledge/` 管知识库，`app/rag_eval/` 管隔离评估。两者共用检索；评估生成与第五章聊天生成的区别见 [README](README.md#怎样读生成指标)。
+- `app/knowledge/` 管知识库，`app/rag_eval/` 管隔离评估。两者共用检索；评估生成与聊天图生成的区别见 [README](README.md#怎样读生成指标)。
 - `app/web/` 由 `app.frontend()` 同源托管，保持零构建，不额外引入 Node 或前端框架。离线测试使用假模型、临时 SQLite 和内存向量库。
 - 知识块原文以 MySQL 为准，Milvus 保存可重建的检索副本；SQLite 检查点只保存运行时会话状态。
-- `create_ticket` 不绑定给 Agent；只有顾客提交前端表单才建单。转人工仅在前端模拟。工具、动作和恢复契约见 [ADR 0004](docs/adr/0004-workflow-react-agent.md)。
+- `create_ticket` 不绑定给 Agent；只有顾客提交前端表单才建单。转人工仅在前端模拟。工具边界见 [ADR 0004](docs/adr/0004-workflow-react-agent.md)；修改分流、退款售后或暂停恢复前，读 [ADR 0005](docs/adr/0005-intent-routing-refund-flow.md)。
 - 文档、代码注释和提交消息使用中文；不提交 `.env`，不把密钥写进日志和错误响应。
 
 ## 当前状态
 
-第五章已通过真实环境验收，当前状态、证据和已知限制见 [第五章开发记录](dev-notes/ch05.md)；任务完成情况以 GitHub issue 为准。
+第六章已通过本机真实环境功能验收，评估结果和两条指代未命中见 [第六章开发记录](dev-notes/ch06.md)；任务完成情况以 GitHub issue 为准。
 
 维护知识库前，读 [六份知识文档与恢复](README.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
 
-评估前，读 [评估运行说明](README.md#rag-检索与生成质量评估) 和 [pet300 标注](evaluations/pet300/README.md)。继续调用生成与裁判模型需用户授权；知识、标注、模型、阈值或相关实现变化后新建运行，旧报告和快照保持原样。页面保持报告和个案台账，不增加全部题目的逐题明细。
+RAG 评估前，读 [评估运行说明](README.md#rag-检索与生成质量评估) 和 [pet300 标注](evaluations/pet300/README.md)；分流、指代或扩写评估前，读 [意图评估说明](evaluations/intents/README.md)。真实模型评估需用户授权；知识、标注、模型、阈值或相关实现变化后新建运行，旧报告和快照保持原样。RAG 页面保持报告和个案台账，不增加全部题目的逐题明细。
 
 ## Agent skills
 

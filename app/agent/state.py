@@ -19,6 +19,13 @@ class ConversationState(TypedDict):
     conversation_id: str
     customer_id: str
     user_message: str
+    resolved_query: str
+    intent_confidence: float | None
+    about_specific_order: bool | None
+    order_id: str | None
+    order_data: dict[str, Any] | None
+    expanded_queries: list[str]
+    interrupt: dict[str, Any] | None
     intent: str | None
     route: str | None
     retrieval_candidates: list[dict[str, Any]]
@@ -40,6 +47,13 @@ def reset_turn_fields() -> dict[str, Any]:
     """为新一轮清空只属于上一轮的状态，不触碰跨轮消息和身份。"""
 
     return {
+        "resolved_query": "",
+        "intent_confidence": None,
+        "about_specific_order": None,
+        "order_id": None,
+        "order_data": None,
+        "expanded_queries": [],
+        "interrupt": None,
         "intent": None,
         "route": None,
         "retrieval_candidates": [],

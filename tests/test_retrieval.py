@@ -134,6 +134,7 @@ def test_embedding_failure_is_knowledge_unavailable(make_app):
 
 def test_faq_round_with_unavailable_knowledge_retries_and_reports(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -156,6 +157,7 @@ def test_faq_round_with_unavailable_knowledge_retries_and_reports(make_app):
 
 def test_vector_faq_end_to_end_hit(make_app):
     model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [

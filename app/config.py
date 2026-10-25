@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     llm_model: str = Field(min_length=1)
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
     llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
+    intent_model: str = ""
+    intent_small_model: str = ""
+    intent_mode: Literal["accuracy"] = "accuracy"
+    intent_conf_threshold: float = Field(default=0.8, ge=0, le=1)
     history_max_tokens: int = Field(default=2000, gt=0)
     database_url: str = Field(min_length=1)
     checkpoint_path: Path = Path("data/langgraph-checkpoints.sqlite")

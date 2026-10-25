@@ -120,6 +120,24 @@
           <span>确认后会生成一张待处理工单，不会自动转接人工客服。</span>
         </header>
 
+        <label class="ticket-field" for="refund-order" hidden>
+          <span>订单号</span>
+          <input id="refund-order" name="order_id" readonly />
+        </label>
+        <label class="ticket-field" for="refund-reason" hidden>
+          <span>退款原因 <b>必填</b></span>
+          <select id="refund-reason" name="reason" disabled aria-describedby="ticket-form-error">
+            <option value="" disabled selected>请选择退款原因</option>
+            <option>不想要了（七天无理由）</option>
+            <option>质量问题</option>
+            <option>尺码或规格不合适</option>
+            <option>与描述不符</option>
+            <option>发错货</option>
+            <option>少件漏件</option>
+            <option>其他</option>
+          </select>
+        </label>
+
         <label class="ticket-field" for="ticket-type">
           <span>反馈类别 <b>必填</b></span>
           <select id="ticket-type" name="ticket_type" required aria-describedby="ticket-form-hint ticket-form-error">
@@ -140,7 +158,7 @@
         </label>
 
         <label class="ticket-field" for="ticket-description">
-          <span>反馈描述 <b>必填</b></span>
+          <span><span id="ticket-description-label">反馈描述</span> <b id="ticket-description-required">必填</b></span>
           <textarea
             id="ticket-description"
             name="description"

@@ -20,7 +20,10 @@ def make_app(tmp_path):
 
     def build(model: FakeChatModel, **overrides: Any):
         counter["value"] += 1
-        values = {
+        # 依赖导入可能把 .env 写进环境变量，测试显式使用默认值隔离本机配置。
+        values = {name: field.default for name, field in Settings.model_fields.items()
+                  if not field.is_required()}
+        values.update({
             "llm_base_url": "http://upstream.test/v1",
             "llm_api_key": "test-key",
             "llm_model": "test-model",
@@ -34,9 +37,9 @@ def make_app(tmp_path):
             "checkpoint_path": (
                 f"{tmp_path}/checkpoints-{counter['value']}.sqlite"
             ),
-        }
+        })
         values.update(overrides)
-        app = create_app(Settings(**values), chat_model=model)
+        app = create_app(Settings(_env_file=None, **values), chat_model=model)
         Base.metadata.create_all(app.state.database.engine)
         store = InMemoryVectorStore()
         embeddings = FakeEmbeddings()

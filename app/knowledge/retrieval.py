@@ -92,6 +92,43 @@ class KnowledgeBase:
             "batch_eligible": None,
             "candidate_min_score": None,
         }
+        return self._rank_results(keyword, hits, strategy, diagnostics)
+
+    def search_multi_with_diagnostics(
+        self, keyword: str, queries: list[str], category: str | None = None,
+    ) -> dict:
+        """逐查询召回、按最佳排名合并、统一重排；不再调用查询理解。"""
+        strategy = self.strategy
+        if strategy not in {"dense", "bm25", "hybrid", "hybrid_rerank"}:
+            raise ValueError("未知检索策略")
+        best: dict[int, tuple[int, float]] = {}
+        all_queries = list(dict.fromkeys([keyword, *queries]))
+        try:
+            for query in all_queries:
+                vector = [] if strategy == "bm25" else self._embeddings.embed_query(query)
+                hits = self._store.retrieve(vector, query, strategy, limit=50, category=category)
+                for rank, (item_id, score) in enumerate(hits, 1):
+                    item_id, score = int(item_id), float(score)
+                    previous = best.get(item_id)
+                    if previous is None or rank < previous[0] or (rank == previous[0] and score > previous[1]):
+                        best[item_id] = (rank, score)
+        except KnowledgeUnavailable:
+            raise
+        except Exception as exc:
+            raise KnowledgeUnavailable("多查询嵌入服务或检索库暂时不可用") from exc
+        hits = [(item_id, pair[1]) for item_id, pair in sorted(best.items(), key=lambda item: item[1][0])]
+        diagnostics = {
+            "original_query": keyword, "normalized_query": keyword,
+            "expanded_query": "\n".join(all_queries),
+            "rerank_query": keyword if strategy == "hybrid_rerank" else None,
+            "out_of_scope": False, "scope_reason": None, "best_score": None,
+            "batch_min_score": self.rerank_min_score if strategy == "hybrid_rerank" else None,
+            "batch_eligible": None, "candidate_min_score": None,
+        }
+        return self._rank_results(keyword, hits, strategy, diagnostics)
+
+    def _rank_results(self, keyword: str, hits, strategy: str, diagnostics: dict) -> dict:
+        """单查询与多查询共用原文读取、重排、分数门槛和返回结构。"""
         ranked = [(int(item_id), float(score)) for item_id, score in hits]
         if not ranked:
             return {"results": [], "diagnostics": diagnostics}

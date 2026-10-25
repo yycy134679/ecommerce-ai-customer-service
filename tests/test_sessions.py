@@ -4,7 +4,7 @@ from tests.helpers import chat, message_rows
 
 def test_second_turn_uses_first_turn_context(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"},
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[{"text": "第一轮回答"}, {"text": "第二轮回答"}],
     )
     app = make_app(model)
@@ -24,7 +24,7 @@ def test_second_turn_uses_first_turn_context(make_app):
 
 def test_sessions_are_isolated(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"},
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[{"text": "A 的回答"}, {"text": "B 的回答"}],
     )
     app = make_app(model)
@@ -39,7 +39,7 @@ def test_sessions_are_isolated(make_app):
 
 
 def test_agent_failure_cleans_checkpoint_and_next_turn_has_no_failed_text(make_app):
-    model = FakeChatModel(fail=True)
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"fail": True}])
     app = make_app(model)
     first = chat(app, "这一轮会失败")
     session_id = first[0][1]["session_id"]
@@ -65,7 +65,7 @@ def test_agent_failure_cleans_checkpoint_and_next_turn_has_no_failed_text(make_a
 
 def test_history_is_stored_as_messages(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "收到"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "收到"}]
     )
     app = make_app(model)
     events = chat(app, "查询订单")
@@ -80,14 +80,14 @@ def test_history_is_stored_as_messages(make_app):
 def test_history_survives_new_app_instance(make_app, tmp_path):
     database_url = f"sqlite+pysqlite:///{tmp_path}/restart.sqlite"
     first_model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "第一轮回答"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "第一轮回答"}]
     )
     first_app = make_app(first_model, database_url=database_url)
     events = chat(first_app, "我买的卫衣小了")
     session_id = events[0][1]["session_id"]
 
     second_model = FakeChatModel(
-        structured_args={"intent": "订单"}, turns=[{"text": "第二轮回答"}]
+        structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "第二轮回答"}]
     )
     second_app = make_app(second_model, database_url=database_url)
     chat(second_app, "那怎么换货", session_id=session_id)

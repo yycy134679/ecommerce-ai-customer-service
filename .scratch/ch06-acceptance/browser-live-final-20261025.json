@@ -1,0 +1,167 @@
+{
+  "started_at": "2026-10-25T05:25:02.308Z",
+  "responses": [
+    {
+      "path": "/chat/stream",
+      "status": 200,
+      "body": "event: session\ndata: {\"session_id\": \"1bffb1de7e624ecd9dcb06e04138a6a3\"}\n\nevent: interrupt\ndata: {\"kind\": \"select_order\", \"orders\": [{\"order_id\": \"207373\", \"product_name\": \"帆布托特包\", \"sku\": \"米白 / 均码\", \"amount\": 89.0, \"status\": \"待发货\"}, {\"order_id\": \"207371\", \"product_name\": \"帆布托特包\", \"sku\": \"米白 / 均码\", \"amount\": 89.0, \"status\": \"已发货\"}, {\"order_id\": \"207372\", \"product_name\": \"轻羽冲锋衣\", \"sku\": \"雾灰 / L\", \"amount\": 918.0, \"status\": \"已签收\"}, {\"order_id\": \"207374\", \"product_name\": \"帆布托特包\", \"sku\": \"米白 / 均码\", \"amount\": 89.0, \"status\": \"已取消\"}, {\"order_id\": \"207378\", \"product_name\": \"直筒牛仔裤\", \"sku\": \"深蓝 / 30\", \"amount\": 598.0, \"status\": \"待发货\"}]}\n\n"
+    },
+    {
+      "path": "/api/actions/resume",
+      "status": 200,
+      "body": "event: session\ndata: {\"session_id\": \"1bffb1de7e624ecd9dcb06e04138a6a3\"}\n\nevent: tool_start\ndata: {\"id\": \"order_3c2c692644e0470ca4bf0d7cb7dae69c\", \"name\": \"query_order\", \"label\": \"查订单\", \"args\": {\"order_id\": \"207373\"}}\n\nevent: tool_end\ndata: {\"id\": \"order_3c2c692644e0470ca4bf0d7cb7dae69c\", \"name\": \"query_order\", \"ok\": true, \"attempts\": 1}\n\nevent: tool_start\ndata: {\"id\": \"call_00_uqwutOVTyjvOUKiddaAZ7182\", \"name\": \"suggest_actions\", \"label\": \"操作建议\", \"args\": {\"actions\": [\"refund_form\"]}}\n\nevent: tool_end\ndata: {\"id\": \"call_00_uqwutOVTyjvOUKiddaAZ7182\", \"name\": \"suggest_actions\", \"ok\": true, \"attempts\": 1}\n\nevent: sources\ndata: {\"sources\": [{\"rank\": 1, \"id\": 110, \"score\": 0.7374508380889893, \"eligible\": true, \"question\": \"如何申请退款\", \"answer\": \"在「我的订单」找到对应订单点击「申请退款」,按提示提交,审核通过后原路退回。\", \"category\": \"商品与购物 FAQ\", \"section_path\": \"商品与购物 FAQ > 如何申请退款\", \"content_type\": \"faq\", \"is_key_clause\": false, \"citation\": 1, \"url\": \"/knowledge/chunks/110/view\"}, {\"rank\": 2, \"id\": 109, \"score\": 0.19801770150661469, \"eligible\": true, \"question\": \"退货政策是什么\", \"answer\": \"支持 7 天无理由退货,商品需保持完好、不影响二次销售,具体以平台售后规则为准。\", \"category\": \"商品与购物 FAQ\", \"section_path\": \"商品与购物 FAQ > 退货政策是什么\", \"content_type\": \"faq\", \"is_key_clause\": false, \"citation\": 2, \"url\": \"/knowledge/chunks/109/view\"}, {\"rank\": 3, \"id\": 138, \"score\": 0.16377122700214386, \"eligible\": true, \"question\": \"适用范围\", \"answer\": \"自签收之日起 7 天内,商品完好、不影响二次销售的,支持无理由退货。定制类、生鲜类商品除外。本条的 7 天自签收之日起算,只管无理由退货。使用过一次是否影响二次销售需按商品实际状态核验,不能直接确定可退;价保是另一条规则,它的 7 天从下单时间起算。\", \"category\": \"退货退款政策 > 无理由退货\", \"section_path\": \"退货退款政策 > 无理由退货 > 适用范围\", \"content_type\": \"policy\", \"is_key_clause\": false, \"citation\": 3, \"url\": \"/knowledge/chunks/138/view\"}, {\"rank\": 4, \"id\": 139, \"score\": 0.14223229885101318, \"eligible\": true, \"question\": \"退款时效\", \"answer\": \"退货商品经平台核验通过后,退款原路退回,到账时效以平台售后规则为准。平台不承诺具体到账天数,实际到账时间取决于支付渠道;不要向用户给出「几个工作日到账」这类具体数字。\", \"category\": \"退货退款政策 > 无理由退货\", \"section_path\": \"退货退款政策 > 无理由退货 > 退款时效\", \"content_type\": \"policy\", \"is_key_clause\": false, \"citation\": 4, \"url\": \"/knowledge/chunks/139/view\"}, {\"rank\": 5, \"id\": 145, \"score\": 0.0892328992486, \"eligible\": true, \"question\": \"不支持退货的商品\", \"answer\": \"定制类、生鲜类、已拆封的猫砂等消耗品,以及标注「不支持无理由退货」的商品,非质量问题不支持退货。\", \"category\": \"退货退款政策\", \"section_path\": \"退货退款政策 > 不支持退货的商品\", \"content_type\": \"policy\", \"is_key_clause\": false, \"citation\": 5, \"url\": \"/knowledge/chunks/145/view\"}]}\n\nevent: token\ndata: {\"content\": \"您的订单 207373（帆布托特包 米白/均码，89 元）目前是\"}\n\nevent: token\ndata: {\"content\": \"待发货状态，可以按「我的订单」中的对应订单点击「申请退款」，并按\"}\n\nevent: token\ndata: {\"content\": \"提示提交，审核通过后原路退回[1]。您可以在下方选择退款表单来提\"}\n\nevent: token\ndata: {\"content\": \"交申请。\"}\n\nevent: actions\ndata: {\"items\": [{\"type\": \"refund_form\", \"order_id\": \"207373\"}]}\n\nevent: done\ndata: {}\n\n"
+    },
+    {
+      "path": "/api/actions/create-refund",
+      "status": 200,
+      "body": "{\"ticket_no\":\"TK20261025000002\"}"
+    }
+  ],
+  "errors": [],
+  "order_id": "207373",
+  "answer": "M\nMewHelp\n13:25\n查订单 · 207373\n操作建议 · refund_form\n订单 207373\n待发货\n帆布托特包\n米白 / 均码\n¥89.00\n订单 207371\n已发货\n帆布托特包\n米白 / 均码\n¥89.00\n订单 207372\n已签收\n轻羽冲锋衣\n雾灰 / L\n¥918.00\n订单 207374\n已取消\n帆布托特包\n米白 / 均码\n¥89.00\n订单 207378\n待发货\n直筒牛仔裤\n深蓝 / 30\n¥598.00\n\n您的订单 207373（帆布托特包 米白/均码，89 元）目前是待发货状态，可以按「我的订单」中的对应订单点击「申请退款」，并按提示提交，审核通过后原路退回[1]。您可以在下方选择退款表单来提交申请。\n\n需要进一步处理的话\n\n申请退款\n👍\n👎",
+  "ticket_message": "工单已创建 TK20261025000002",
+  "passed": true,
+  "audit": {
+    "session_id": "1bffb1de7e624ecd9dcb06e04138a6a3",
+    "order_query_count": 1,
+    "message_count": 6,
+    "ticket_no": "TK20261025000002",
+    "order_id": "207373",
+    "ticket_type": "退货退款",
+    "description": "退款原因：不想要了（七天无理由）\n补充说明：第六章真实模型端到端验收"
+  },
+  "trace": {
+    "event": "workflow_trace",
+    "conversation_id": "1bffb1de7e624ecd9dcb06e04138a6a3",
+    "user_message": "我要退款",
+    "resolved_query": "我要退款",
+    "intent_confidence": 0.95,
+    "expanded_queries": [
+      "待发货订单退款政策 帆布托特包 P1005",
+      "订单207373 金额89.0元 帆布托特包 米白均码 退款规则",
+      "帆布托特包 均码 数量1 待发货 退款条件"
+    ],
+    "order_fetch": "selected",
+    "coreference_status": "resolved",
+    "coreference_error": null,
+    "expansion_status": "expanded",
+    "expansion_error": null,
+    "intent": "退款退货",
+    "intent_status": "classified",
+    "intent_error": null,
+    "route": "退款售后",
+    "forced_rag": true,
+    "retrieval": {
+      "strategy": "hybrid_rerank",
+      "score_type": "Rerank",
+      "best_score": 0.7374508380889893,
+      "candidate_scores": [
+        0.7374508380889893,
+        0.19801770150661469,
+        0.16377122700214386,
+        0.14223229885101318,
+        0.0892328992486,
+        0.052042342722415924,
+        0.04446914419531822,
+        0.04154755920171738,
+        0.031367480754852295,
+        0.030177930369973183
+      ],
+      "batch_min_score": 0.05,
+      "batch_eligible": true,
+      "out_of_scope": false,
+      "scope_reason": null,
+      "candidate_count": 10,
+      "error": null
+    },
+    "retrieval_strategy": "hybrid_rerank",
+    "retrieval_scores": [
+      0.7374508380889893,
+      0.19801770150661469,
+      0.16377122700214386,
+      0.14223229885101318,
+      0.0892328992486,
+      0.052042342722415924,
+      0.04446914419531822,
+      0.04154755920171738,
+      0.031367480754852295,
+      0.030177930369973183
+    ],
+    "retrieval_best_score": 0.7374508380889893,
+    "evidence_gate": {
+      "applied": true,
+      "passed": true,
+      "reason": "重排证据达到下限",
+      "criterion": "hybrid_rerank：batch_eligible 为真且至少一个候选 eligible",
+      "strategy": "hybrid_rerank",
+      "best_score": 0.7374508380889893,
+      "candidate_scores": [
+        0.7374508380889893,
+        0.19801770150661469,
+        0.16377122700214386,
+        0.14223229885101318,
+        0.0892328992486,
+        0.052042342722415924,
+        0.04446914419531822,
+        0.04154755920171738,
+        0.031367480754852295,
+        0.030177930369973183
+      ],
+      "batch_min_score": 0.05,
+      "batch_eligible": true,
+      "out_of_scope": false,
+      "scope_reason": null,
+      "eligible_count": 5
+    },
+    "gate": {
+      "applied": true,
+      "passed": true,
+      "reason": "重排证据达到下限",
+      "criterion": "hybrid_rerank：batch_eligible 为真且至少一个候选 eligible",
+      "strategy": "hybrid_rerank",
+      "best_score": 0.7374508380889893,
+      "candidate_scores": [
+        0.7374508380889893,
+        0.19801770150661469,
+        0.16377122700214386,
+        0.14223229885101318,
+        0.0892328992486,
+        0.052042342722415924,
+        0.04446914419531822,
+        0.04154755920171738,
+        0.031367480754852295,
+        0.030177930369973183
+      ],
+      "batch_min_score": 0.05,
+      "batch_eligible": true,
+      "out_of_scope": false,
+      "scope_reason": null,
+      "eligible_count": 5
+    },
+    "agent_steps": 2,
+    "agent_tools": [
+      {
+        "name": "suggest_actions",
+        "ok": true,
+        "attempts": 1,
+        "error": null
+      }
+    ],
+    "token_usage": {
+      "input_tokens": 4922,
+      "output_tokens": 1180,
+      "total_tokens": 6102
+    },
+    "low_confidence": null,
+    "stop_reason": "agent_answered",
+    "action_suggestions": [
+      {
+        "type": "refund_form",
+        "label": "申请退款",
+        "order_id": "207373"
+      }
+    ],
+    "turn_status": "succeeded"
+  }
+}

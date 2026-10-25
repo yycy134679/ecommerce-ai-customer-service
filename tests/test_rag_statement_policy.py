@@ -232,7 +232,7 @@ def test_no_evidence_does_not_call_generation_model():
 def test_partial_answer_in_chat_uses_strong_evidence_without_low_confidence_entry(make_app):
     answer = '支持最大 128G TF 卡，需连接 2.4G Wi-Fi。[1]断网功能未规定，需向客服确认。[1]'
     model = FakeChatModel(
-        structured_args={'intent': '商品咨询'},
+        structured_args={'intent': '商品咨询', 'confidence': 0.95},
         turns=[{'text': answer}],
     )
     app = make_app(model, retrieval_min_score=0)

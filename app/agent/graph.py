@@ -26,11 +26,13 @@ def build_conversation_graph(
     builder.add_node("coreference", workflow.resolve_coreference)
     builder.add_node("classify_intent", workflow.classify_intent)
     builder.add_node("knowledge_retrieval", workflow.force_knowledge_retrieval)
+    builder.add_node("fetch_order", workflow.fetch_order)
+    builder.add_node("retrieve_policy", workflow.retrieve_policy)
     builder.add_node("evidence_gate", workflow.knowledge_evidence_gate)
     builder.add_node("agent", react.agent_llm)
     builder.add_node("agent_tools", react.agent_tools)
     builder.add_node("complaint", workflow.complaint_reply)
-    builder.add_node("small_talk", workflow.small_talk_reply)
+    builder.add_node("script_reply", workflow.script_reply)
     builder.add_node("fallback", workflow.fallback_reply)
     builder.add_node("trace", workflow.trace_turn)
     builder.add_node("audit", workflow.audit_turn)
@@ -45,10 +47,13 @@ def build_conversation_graph(
             ExitRoute.KNOWLEDGE.value: "knowledge_retrieval",
             ExitRoute.BUSINESS_DATA.value: "agent",
             ExitRoute.COMPLAINT.value: "complaint",
-            ExitRoute.SMALL_TALK.value: "small_talk",
+            ExitRoute.REFUND.value: "fetch_order",
+            ExitRoute.SCRIPT_REPLY.value: "script_reply",
         },
     )
     builder.add_edge("knowledge_retrieval", "evidence_gate")
+    builder.add_edge("fetch_order", "retrieve_policy")
+    builder.add_edge("retrieve_policy", "evidence_gate")
     builder.add_conditional_edges(
         "evidence_gate",
         workflow.route_after_evidence,
@@ -65,7 +70,7 @@ def build_conversation_graph(
     )
     builder.add_edge("agent_tools", "agent")
     builder.add_edge("complaint", "trace")
-    builder.add_edge("small_talk", "trace")
+    builder.add_edge("script_reply", "trace")
     builder.add_edge("fallback", "trace")
     builder.add_edge("trace", "audit")
     builder.add_edge("audit", END)

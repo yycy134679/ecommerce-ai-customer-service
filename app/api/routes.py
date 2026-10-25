@@ -8,11 +8,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from langchain_core.language_models import BaseChatModel
 
-from ..agent.runtime import AgentRuntime
+from ..agent.runtime import AgentRuntime, NoPendingOrderSelection
 from ..config import Settings
 from ..db.database import Database
 from ..repositories.tickets import create_ticket
-from ..schemas import AftersalesOrder, AftersalesRequest, ChatRequest, CreateTicketRequest
+from ..schemas import (
+    AftersalesOrder, AftersalesRequest, ChatRequest, CreateTicketRequest,
+    CreateRefundRequest, RequestType, ResumeRequest,
+)
 from ..services.extraction import (
     ExtractionFormatError,
     ExtractionUpstreamError,
@@ -58,6 +61,48 @@ def create_action_ticket(
             conversation_id=body.session_id,
             description=body.description,
             ticket_type=body.ticket_type.value,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="会话不存在") from None
+    return {"ticket_no": ticket["ticket_no"]}
+
+
+async def _resume_events(
+    body: ResumeRequest,
+    runtime: AgentRuntime = Depends(get_agent_runtime_dep),
+):
+    """响应头前取得首事件，锁由运行时持有到依赖退出。"""
+    events = runtime.resume_turn(body.session_id, body.order_id)
+    try:
+        try:
+            first = await anext(events)
+        except NoPendingOrderSelection as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from None
+        yield first, events
+    finally:
+        await events.aclose()
+
+
+@router.post("/api/actions/resume", response_class=EventSourceResponse)
+async def resume_action(events=Depends(_resume_events)) -> AsyncIterable[ServerSentEvent]:
+    first, remaining = events
+    yield sse(first.name, first.data)
+    async for event in remaining:
+        yield sse(event.name, event.data)
+
+
+@router.post("/api/actions/create-refund")
+def create_refund(
+    body: CreateRefundRequest,
+    database: Database = Depends(get_database_dep),
+) -> dict[str, str]:
+    description = f"退款原因：{body.reason.value}"
+    if body.description and body.description.strip():
+        description += f"\n补充说明：{body.description.strip()}"
+    try:
+        ticket = create_ticket(
+            database, conversation_id=body.session_id, description=description,
+            ticket_type=RequestType.RETURN_REFUND.value, order_id=body.order_id,
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="会话不存在") from None

@@ -50,6 +50,33 @@ class CreateTicketRequest(BaseModel):
         return value.strip()
 
 
+class ResumeRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=128)
+    order_id: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9]+$")
+
+    @field_validator("session_id")
+    @classmethod
+    def nonblank_session(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("会话不能为空")
+        return value.strip()
+
+
+class RefundReason(str, Enum):
+    NO_LONGER_WANTED = "不想要了（七天无理由）"
+    QUALITY = "质量问题"
+    SIZE = "尺码或规格不合适"
+    NOT_AS_DESCRIBED = "与描述不符"
+    WRONG_ITEM = "发错货"
+    MISSING_ITEM = "少件漏件"
+    OTHER = "其他"
+
+
+class CreateRefundRequest(ResumeRequest):
+    reason: RefundReason
+    description: str | None = Field(default=None, max_length=500)
+
+
 class AftersalesOrder(BaseModel):
     order_id: str | None = Field(
         default=None,

@@ -67,7 +67,7 @@ def test_guard_rejects_missing_or_unknown_citations(answer):
 
 def test_chat_sources_open_the_original_knowledge_page(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "退款退货"},
+        structured_args={"intent": "商品咨询", "confidence": 0.95},
         turns=[{"text": "七天内可以退。[1]"}],
     )
     app = make_app(model, retrieval_min_score=0)
@@ -87,7 +87,7 @@ def test_chat_sources_open_the_original_knowledge_page(make_app):
 
 @pytest.mark.parametrize("has_hit", [True, False])
 def test_weak_chat_evidence_records_original_question_and_session(make_app, has_hit):
-    model = FakeChatModel(structured_args={"intent": "退款退货"})
+    model = FakeChatModel(structured_args={"intent": "商品咨询", "confidence": 0.95})
     app = make_app(model, retrieval_min_score=1.0)
     if has_hit:
         index_chunks(app, [dict(category="保修", questions="保修", answer="请联系人工。")])
@@ -112,7 +112,7 @@ def test_weak_chat_evidence_records_original_question_and_session(make_app, has_
 
 def test_missing_details_can_prompt_a_clarifying_question(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "订单"},
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[{"text": "请提供订单号或商品型号，我才能继续判断。"}],
     )
     app = make_app(model)

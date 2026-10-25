@@ -28,6 +28,9 @@ class StaticKnowledge:
             raise self.error
         return self.report
 
+    def search_multi_with_diagnostics(self, keyword, queries):
+        return self.search_with_diagnostics(keyword)
+
 
 class FaqKnowledge:
     def __init__(self, hits):
@@ -73,7 +76,7 @@ def weak_report():
 
 def test_small_talk_uses_one_fixed_reply_without_agent_generation(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "闲聊"},
+        structured_args={"intent": "闲聊", "confidence": 0.95},
         turns=[{"text": "不应作为闲聊回答"}],
     )
     app = make_app(model)
@@ -91,7 +94,7 @@ def test_small_talk_uses_one_fixed_reply_without_agent_generation(make_app):
 
 def test_fixed_reply_trace_includes_intent_model_usage(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "闲聊"},
+        structured_args={"intent": "闲聊", "confidence": 0.95},
         structured_usage={
             "input_tokens": 11,
             "output_tokens": 3,
@@ -118,7 +121,7 @@ def test_fixed_reply_trace_includes_intent_model_usage(make_app):
 
 def test_policy_forces_retrieval_and_sends_sources_before_first_token(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "退款退货"},
+        structured_args={"intent": "退款退货", "confidence": 0.95},
         turns=[{"text": "退款会在 1 到 3 个工作日到账。[1]"}],
     )
     app = make_app(model)
@@ -159,7 +162,7 @@ def test_knowledge_answer_without_only_current_citations_falls_back_without_sour
     make_app, answer
 ):
     model = FakeChatModel(
-        structured_args={"intent": "退款退货"},
+        structured_args={"intent": "退款退货", "confidence": 0.95},
         turns=[{"text": answer}, {"text": answer}],
     )
     app = make_app(model)
@@ -180,7 +183,7 @@ def test_knowledge_answer_without_only_current_citations_falls_back_without_sour
 
 def test_knowledge_answer_without_citation_is_repaired_once(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "退款退货"},
+        structured_args={"intent": "退款退货", "confidence": 0.95},
         turns=[
             {"text": "退款会在 1 到 3 个工作日到账。"},
             {"text": "退款会在 1 到 3 个工作日到账。[1]"},
@@ -202,7 +205,7 @@ def test_knowledge_answer_without_citation_is_repaired_once(make_app):
 
 
 def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
-    model = FakeChatModel(structured_args={"intent": "退款退货"})
+    model = FakeChatModel(structured_args={"intent": "退款退货", "confidence": 0.95})
     app = make_app(model)
     app.state.knowledge = StaticKnowledge(weak_report())
 
@@ -225,7 +228,7 @@ def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
 
 def test_agent_failure_after_strong_gate_does_not_publish_unused_sources(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "退款退货"},
+        structured_args={"intent": "退款退货", "confidence": 0.95},
         turns=[{"fail": True}],
     )
     app = make_app(model)
@@ -238,7 +241,7 @@ def test_agent_failure_after_strong_gate_does_not_publish_unused_sources(make_ap
 
 
 def test_non_stream_agent_model_failure_raises_and_removes_checkpoint(make_app):
-    model = FakeChatModel(fail=True)
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"fail": True}])
     app = make_app(model)
 
     with TestClient(app) as client:
@@ -275,7 +278,7 @@ def test_business_faq_results_publish_deduplicated_sources_before_agent_token(ma
         },
     ]
     model = FakeChatModel(
-        structured_args={"intent": "售后"},
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -336,7 +339,7 @@ def test_business_faq_results_publish_deduplicated_sources_before_agent_token(ma
 def test_business_order_uses_two_tool_rounds_in_dependency_order(make_app):
     tracking_no = query_order.invoke({"order_id": "1001"})["tracking_no"]
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
                 "text": "我先查订单。",
@@ -378,7 +381,7 @@ def test_business_order_uses_two_tool_rounds_in_dependency_order(make_app):
 
 
 def test_complaint_emits_two_actions_after_token_and_writes_no_ticket(make_app):
-    model = FakeChatModel(structured_args={"intent": "投诉"})
+    model = FakeChatModel(structured_args={"intent": "投诉", "confidence": 0.95})
     app = make_app(model)
 
     events = chat(app, "我要投诉这次售后", session_id="complaint-session")
@@ -393,7 +396,7 @@ def test_complaint_emits_two_actions_after_token_and_writes_no_ticket(make_app):
 
 def test_agent_action_suggestions_are_projected_without_labels_or_ticket_writes(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -428,7 +431,7 @@ def test_agent_action_suggestions_are_projected_without_labels_or_ticket_writes(
 
 def test_sse_tokens_exclude_classification_json_and_tool_turn_text(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
                 "text": "内部工具回合正文 ORDER-SECRET",
@@ -531,7 +534,7 @@ def test_audit_failure_cleans_checkpoint_and_next_turn_has_no_failed_text(
     from app.agent import workflow
 
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[{"text": "第一轮失败回答"}],
     )
     app = make_app(model)
@@ -564,7 +567,7 @@ def test_non_stream_failure_cleans_checkpoint_and_retry_succeeds(make_app, monke
     from app.agent import workflow
 
     model = FakeChatModel(
-        structured_args={"intent": "订单"},
+        structured_args={"intent": "订单", "confidence": 0.95},
         turns=[{"text": "不应该写入的失败回答"}],
     )
     app = make_app(model)
@@ -604,7 +607,7 @@ def test_non_stream_failure_cleans_checkpoint_and_retry_succeeds(make_app, monke
 
 def test_client_disconnect_removes_unfinished_checkpoint(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[{"text": "这段回答尚未正常结束"}],
     )
     app = make_app(model)
@@ -634,7 +637,7 @@ def test_client_disconnect_removes_unfinished_checkpoint(make_app):
 
 def test_same_conversation_runs_serial_and_second_turn_sees_first_answer(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {"text": "第一轮回答", "delay": 0.2},
             {"text": "第二轮回答", "delay": 0.1},
@@ -671,7 +674,7 @@ def test_same_conversation_runs_serial_and_second_turn_sees_first_answer(make_ap
 
 def test_different_conversations_run_in_parallel(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[{"text": "A 回答", "delay": 0.2}, {"text": "B 回答", "delay": 0.2}],
     )
     app = make_app(model)
@@ -692,7 +695,7 @@ def test_different_conversations_run_in_parallel(make_app):
 
 def test_step_limit_fallback_has_no_dangling_tool_call_and_checkpoint_continues(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
                 "tool_calls": [
@@ -728,7 +731,7 @@ def test_step_limit_fallback_has_no_dangling_tool_call_and_checkpoint_continues(
 
 def test_non_stream_trace_has_agent_metrics_tools_usage_and_audit(make_app):
     model = FakeChatModel(
-        structured_args={"intent": "物流"},
+        structured_args={"intent": "物流", "confidence": 0.95},
         structured_usage={
             "input_tokens": 5,
             "output_tokens": 1,

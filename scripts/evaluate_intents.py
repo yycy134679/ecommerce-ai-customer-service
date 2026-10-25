@@ -10,13 +10,15 @@ from typing import Any, Callable, Iterable, Sequence, cast
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
 
-from app.agent.state import ConversationState
+from app.agent.state import ConversationState, reset_turn_fields
+from app.agent.query import CoreferenceDecision
+from app.knowledge.understanding import QueryExpansion
 from app.agent.workflow import IntentDecision, IntentLabel, WorkflowNodes
 
 
 INTENT_LABELS: tuple[str, ...] = tuple(item.value for item in IntentLabel)
 ERROR_OUTCOME = "<错误>"
-DEFAULT_DATASET = Path("evaluations/intents/ch05-intents.jsonl")
+DEFAULT_DATASET = Path("evaluations/intents/ch06-intents.jsonl")
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,14 @@ class IntentSample:
     label: str
     history: tuple[dict[str, str], ...] = ()
     note: str = ""
+    resolved_contains: tuple[str, ...] = ()
+    resolved_forbidden: tuple[str, ...] = ()
+    preserve_original: bool = False
+    check_order: bool = False
+    order_id: str | None = None
+    about_specific_order: bool | None = None
+    expand: bool = False
+    order_data: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -39,6 +49,13 @@ class IntentPrediction:
 
     label: str | None
     error: str | None = None
+    confidence: float | None = None
+    resolved_query: str = ""
+    order_id: str | None = None
+    about_specific_order: bool | None = None
+    coreference_correct: bool | None = None
+    expansion_queries: tuple[str, ...] | None = None
+    expansion_error: str | None = None
 
 
 @dataclass(frozen=True)
@@ -59,12 +76,22 @@ class IntentReport:
     per_class: dict[str, dict[str, float | int]]
     confusion: dict[str, dict[str, int]]
     errors: tuple[ErrorExample, ...]
+    json_parse_rate: float
+    other_recall: float | None
+    coreference_accuracy: float | None
+    expansion_three_rate: float | None
+    details: tuple[dict[str, Any], ...]
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "total": self.total,
             "correct": self.correct,
             "accuracy": self.accuracy,
+            "json_parse_rate": self.json_parse_rate,
+            "other_recall": self.other_recall,
+            "coreference_accuracy": self.coreference_accuracy,
+            "expansion_three_rate": self.expansion_three_rate,
+            "details": list(self.details),
             "per_class": self.per_class,
             "confusion": self.confusion,
             "errors": [asdict(item) for item in self.errors],
@@ -128,6 +155,14 @@ def load_intent_dataset(path: str | Path = DEFAULT_DATASET) -> list[IntentSample
                         payload.get("history"), line_number=line_number
                     ),
                     note=str(payload.get("note") or "").strip(),
+                    resolved_contains=tuple(payload.get("resolved_contains", [])),
+                    resolved_forbidden=tuple(payload.get("resolved_forbidden", [])),
+                    preserve_original=bool(payload.get("preserve_original", False)),
+                    check_order="order_id" in payload,
+                    order_id=payload.get("order_id"),
+                    about_specific_order=payload.get("about_specific_order"),
+                    expand=bool(payload.get("expand", False)),
+                    order_data=payload.get("order_data"),
                 )
             )
             seen_ids.add(sample_id)
@@ -192,6 +227,9 @@ def evaluate_predictions(
         total = int(values["total"])
         values["accuracy"] = int(values["correct"]) / total if total else 0.0
     total = len(samples)
+    checked = [item.coreference_correct for item in predictions if item.coreference_correct is not None]
+    expansions = [item.expansion_queries for item in predictions if item.expansion_queries is not None]
+    other_total = int(per_class["其他"]["total"])
     return IntentReport(
         total=total,
         correct=correct,
@@ -199,6 +237,12 @@ def evaluate_predictions(
         per_class=per_class,
         confusion=confusion,
         errors=tuple(errors),
+        json_parse_rate=sum(_outcome(item) != ERROR_OUTCOME for item in predictions) / total if total else 0.0,
+        other_recall=int(per_class["其他"]["correct"]) / other_total if other_total else None,
+        coreference_accuracy=sum(checked) / len(checked) if checked else None,
+        expansion_three_rate=sum(len(items) == 3 for items in expansions) / len(expansions) if expansions else None,
+        details=tuple({"id": sample.id, "text": sample.text, "expected": sample.label, **asdict(prediction)}
+                      for sample, prediction in zip(samples, predictions)),
     )
 
 
@@ -213,7 +257,7 @@ def state_for_sample(sample: IntentSample) -> ConversationState:
         {
             "messages": messages,
             "user_message": sample.text,
-            "trace": {},
+            **reset_turn_fields(),
         },
     )
 
@@ -221,22 +265,45 @@ def state_for_sample(sample: IntentSample) -> ConversationState:
 async def run_workflow_evaluation(
     samples: Sequence[IntentSample], workflow: WorkflowNodes
 ) -> list[IntentPrediction]:
-    """逐条调用生产节点的 classify_intent，保持提示、schema 和兜底一致。"""
-
+    """复用生产指代消解、分类和扩写，不运行 Agent 或写业务数据库。"""
     predictions: list[IntentPrediction] = []
     for sample in samples:
-        update = await workflow.classify_intent(state_for_sample(sample))
+        state = state_for_sample(sample)
+        state.update(await workflow.resolve_coreference(state))
+        update = await workflow.classify_intent(state)
         trace = dict(update.get("trace") or {})
-        label = update.get("intent")
-        if label is None:
-            predictions.append(
-                IntentPrediction(
-                    label=None,
-                    error=str(trace.get("intent_error") or "分类器未返回有效意图"),
-                )
+        query = state["resolved_query"]
+        checked = bool(sample.resolved_contains or sample.resolved_forbidden or sample.preserve_original
+                       or sample.check_order or sample.about_specific_order is not None)
+        coreference_ok = None
+        if checked:
+            coreference_ok = (
+                state["trace"].get("coreference_status") == "resolved"
+                and all(term in query for term in sample.resolved_contains)
+                and not any(term in query for term in sample.resolved_forbidden)
+                and (not sample.preserve_original or query == sample.text)
+                and (not sample.check_order or state.get("order_id") == sample.order_id)
+                and (sample.about_specific_order is None or state.get("about_specific_order") == sample.about_specific_order)
+                and not state["trace"].get("order_id_rejected", False)
             )
-        else:
-            predictions.append(IntentPrediction(label=str(label)))
+        expanded, expansion_error = None, None
+        if sample.expand:
+            expanded = ()
+            try:
+                raw = await asyncio.wait_for(
+                    workflow.understanding.expand_queries(query, sample.order_data),
+                    timeout=workflow.retrieval_timeout_seconds,
+                )
+                expanded = tuple(QueryExpansion.model_validate(raw.get("parsed")).queries)
+            except Exception as exc:
+                expansion_error = f"{type(exc).__name__}: {exc}"
+        predictions.append(IntentPrediction(
+            label=update.get("intent"),
+            error=trace.get("intent_error") if trace.get("intent_status") == "fallback" else None,
+            confidence=update.get("intent_confidence"), resolved_query=query,
+            order_id=state.get("order_id"), about_specific_order=state.get("about_specific_order"),
+            coreference_correct=coreference_ok, expansion_queries=expanded, expansion_error=expansion_error,
+        ))
     return predictions
 
 
@@ -244,6 +311,11 @@ def render_report(report: IntentReport, *, mode: str) -> str:
     lines = [f"模式：{mode}"]
     if "离线" in mode or "假模型" in mode:
         lines.append("说明：假模型结果只用于验证流程和指标计算，不代表真实模型效果。")
+    for label, value in (
+        ("JSON 可解析率", report.json_parse_rate), ("其他召回率", report.other_recall),
+        ("指代补全正确率", report.coreference_accuracy), ("扩写恰好三条比例", report.expansion_three_rate),
+    ):
+        lines.append(f"{label}：{value:.1%}" if value is not None else f"{label}：未标注")
     lines.extend(
         [
             f"总准确率：{report.correct}/{report.total}（{report.accuracy:.1%}）",
@@ -280,7 +352,7 @@ def render_report(report: IntentReport, *, mode: str) -> str:
 
 
 class _FixedSequenceModel:
-    """离线假模型：固定轮流返回七类，只验证评估流程，不读取金标。"""
+    """离线假模型：固定轮流返回八类，只验证评估流程，不读取金标。"""
 
     def __init__(self) -> None:
         self._index = 0
@@ -288,10 +360,15 @@ class _FixedSequenceModel:
     def with_structured_output(
         self, schema: type, *, method: str = "json_schema", **kwargs: Any
     ) -> RunnableLambda:
-        async def run(_: Any) -> Any:
+        async def run(messages: Any) -> Any:
+            if schema is CoreferenceDecision:
+                parsed = schema(resolved_query=json.loads(messages[-1].content)["当前原话"], order_id=None, about_specific_order=False)
+                return {"parsed": parsed, "raw": None}
+            if schema is QueryExpansion:
+                return {"parsed": schema(queries=["退款条件", "售后政策", "申请流程"]), "raw": None}
             label = INTENT_LABELS[self._index % len(INTENT_LABELS)]
             self._index += 1
-            return schema(intent=label)
+            return schema(intent=label, confidence=0.8)
 
         return RunnableLambda(run)
 
@@ -306,7 +383,7 @@ def _workflow(model: Any) -> WorkflowNodes:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="用标注集评估七类主意图；真实模型默认不运行。"
+        description="用标注集评估八类意图、指代消解和退款售后扩写；真实模型默认不运行。"
     )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument(
@@ -320,9 +397,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="调用 .env 配置的真实聊天模型；需要用户事先授权并产生费用",
     )
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
+    parser.add_argument("--output", type=Path, help="保存本次 JSON 报告；已有文件不覆盖")
     args = parser.parse_args(argv)
     if args.dry_run and args.live:
         parser.error("--dry-run 与 --live 不能同时使用")
+    if args.output and args.output.exists():
+        parser.error("报告已存在，请换一个输出路径，旧报告不会覆盖")
 
     samples = load_intent_dataset(args.dataset)
     counts = {
@@ -349,24 +429,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         mode = "离线假模型演练"
     else:
         from app.config import load_settings
-        from app.model import build_chat_model
+        from app.model import build_chat_model, build_intent_model
 
-        workflow = _workflow(build_chat_model(load_settings()))
-        mode = "真实 WorkflowNodes.classify_intent"
+        settings = load_settings()
+        model = build_chat_model(settings)
+        workflow = WorkflowNodes(
+            model=model, intent_model=build_intent_model(settings, model),
+            knowledge=cast(Any, None), database=cast(Any, None),
+            structured_output_method=settings.structured_output_method,
+            retrieval_timeout_seconds=settings.retrieval_timeout_seconds,
+        )
+        mode = "真实生产指代消解、分类和扩写"
     predictions = asyncio.run(run_workflow_evaluation(samples, workflow))
     report = evaluate_predictions(samples, predictions)
+    payload = {
+        "mode": mode, "dataset": str(args.dataset), "offline_dry_run": bool(args.dry_run),
+        "status": "failed" if all(item.error for item in predictions) else "completed",
+        **report.as_dict(),
+    }
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("x", encoding="utf-8") as output:
+            json.dump(payload, output, ensure_ascii=False, indent=2)
+            output.write("\n")
     if args.json:
-        payload = {
-            "mode": mode,
-            "dataset": str(args.dataset),
-            "offline_dry_run": bool(args.dry_run),
-            **report.as_dict(),
-        }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(f"数据集：{args.dataset}")
         print(render_report(report, mode=mode))
-    return 0
+    return 1 if payload["status"] == "failed" else 0
 
 
 if __name__ == "__main__":

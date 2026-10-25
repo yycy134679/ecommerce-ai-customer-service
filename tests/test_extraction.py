@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from tests.fakes import FakeChatModel
 
@@ -72,7 +73,8 @@ def test_extract_blank_text_returns_422(make_app):
     assert response.status_code == 422
 
 
-def test_extract_uses_configured_structured_method(make_app):
+@pytest.mark.parametrize("method", ["json_schema", "json_mode"])
+def test_extract_uses_configured_structured_method(make_app, method):
     model = FakeChatModel(
         structured_args={
             "order_id": None,
@@ -80,8 +82,8 @@ def test_extract_uses_configured_structured_method(make_app):
             "expected_solution": None,
         }
     )
-    app = make_app(model, structured_output_method="json_schema")
+    app = make_app(model, structured_output_method=method)
     with TestClient(app) as client:
         response = client.post("/aftersales/extract", json={"text": "问问退货流程"})
     assert response.status_code == 200
-    assert model.structured_method == "json_schema"
+    assert model.structured_method == method

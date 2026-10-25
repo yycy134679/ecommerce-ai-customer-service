@@ -143,6 +143,7 @@ class Ticket(Base):
     __tablename__ = "tickets"
 
     ticket_no: Mapped[str] = mapped_column(String(32), primary_key=True)
+    order_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     conversation_id: Mapped[str] = mapped_column(
         ForeignKey("conversations.id"), nullable=False
     )

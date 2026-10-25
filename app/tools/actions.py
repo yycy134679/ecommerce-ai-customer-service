@@ -6,7 +6,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, ConfigDict, Field
 
 
-ActionType = Literal["transfer_human", "create_ticket"]
+ActionType = Literal["refund_form", "transfer_human", "create_ticket"]
 AGENT_CONTROL_TOOL_NAMES = frozenset({"suggest_actions"})
 
 
@@ -15,14 +15,14 @@ class SuggestActionsArgs(BaseModel):
 
     actions: list[ActionType] = Field(
         min_length=1,
-        max_length=2,
-        description="建议顾客选择的一个或两个动作",
+        max_length=3,
+        description="建议顾客选择的退款、转人工或建工单动作，不直接执行",
     )
 
 
 @tool("suggest_actions", args_schema=SuggestActionsArgs)
 def suggest_actions(actions: list[ActionType]) -> dict[str, object]:
-    """记录可选的转人工或建工单动作；只给顾客提供选择，不执行任何操作。"""
+    """记录退款表单、转人工或建工单建议，不执行任何操作。"""
 
     return {
         "accepted": True,

@@ -18,6 +18,8 @@
     sessionLabel: document.querySelector("#session-label"),
     announcer: document.querySelector("#announcer"),
     ticketDialog: document.querySelector("#ticket-dialog"),
+    refundOrder: document.querySelector("#refund-order"),
+    refundReason: document.querySelector("#refund-reason"),
     ticketForm: document.querySelector("#ticket-form"),
     ticketType: document.querySelector("#ticket-type"),
     ticketDescription: document.querySelector("#ticket-description"),
@@ -26,8 +28,8 @@
     ticketSubmit: document.querySelector(".ticket-submit"),
   };
 
-  const actionLabels = { transfer_human: "转人工", create_ticket: "建工单" };
-  const actionOrder = ["transfer_human", "create_ticket"];
+  const actionLabels = { refund_form: "申请退款", transfer_human: "转人工", create_ticket: "建工单" };
+  const actionOrder = ["refund_form", "transfer_human", "create_ticket"];
 
   let sessionId = "";
   let activeController = null;
@@ -38,6 +40,9 @@
   let ticketTrigger = null;
   let ticketSuccess = null;
   let ticketSubmitting = false;
+  let refundOrderId = "";
+  let ticketSessionId = "";
+  let pendingSelection = null;
 
   updateSessionLabel();
   resizeInput();
@@ -86,6 +91,8 @@
     sessionId = "";
     updateSessionLabel();
     closeTicketDialog(false);
+    pendingSelection?.disable();
+    pendingSelection = null;
     clearConversation();
     elements.input.value = "";
     resizeInput();
@@ -94,10 +101,16 @@
   });
 
   async function sendMessage(text) {
+    pendingSelection?.disable();
+    pendingSelection = null;
     followOutput = true;
     elements.emptyState.hidden = true;
     appendUserMessage(text);
     const assistant = appendAssistantMessage();
+    await streamReply(assistant, "/chat/stream", { message: text, session_id: sessionId || null });
+  }
+
+  async function streamReply(assistant, url, payload) {
     const typewriter = new Typewriter(assistant.text, assistant.cursor);
     const controller = new AbortController();
     activeController = controller;
@@ -106,19 +119,21 @@
 
     let sources = [];
     let completed = false;
+    let paused = false;
     let receivedText = false;
     let streamError = "";
     let actions = [];
 
     try {
-      const response = await fetch("/chat/stream", {
+      const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, session_id: sessionId || null }),
+        body: JSON.stringify(payload),
         signal: controller.signal,
       });
 
       if (!response.ok) {
+        if (response.status === 409) throw new Error("这次选单已结束，请重新发送你的问题。");
         if (response.status === 422) {
           throw new Error("消息为空或格式不正确，请修改后再试。");
         }
@@ -164,6 +179,15 @@
           return;
         }
 
+        if (event === "interrupt" && data.kind === "select_order" && Array.isArray(data.orders)) {
+          paused = true;
+          assistant.typing.hidden = true;
+          assistant.text.textContent = "请选择要办理的订单";
+          assistant.showOrders(data.orders);
+          announce("请选择要办理的订单。");
+          return;
+        }
+
         if (event === "done") {
           completed = true;
           return;
@@ -180,6 +204,8 @@
       if (streamError) {
         assistant.showError(streamError);
         announce(streamError);
+      } else if (paused) {
+        // 正常暂停，输入框仍可用；本轮尚未完成。
       } else if (!completed) {
         assistant.showError("连接提前结束，请再发一次或重试。");
         announce("连接提前结束，请再试一次。");
@@ -271,6 +297,16 @@
       text,
       cursor,
       typing,
+      showOrders(orders) {
+        article.classList.add("message--with-orders");
+        pendingSelection = createOrderSelector(orders, this);
+        bubble.append(pendingSelection.panel);
+      },
+      prepareResume() {
+        text.textContent = "";
+        typing.hidden = false;
+        bubble.append(textBox, typing, cursor);
+      },
       addToolStart(data) {
         const label = data.label || data.name || "工具";
         const summary = toolSummary(data.name, data.args);
@@ -376,15 +412,53 @@
     };
   }
 
+  function createOrderSelector(orders, assistant) {
+    const panel = document.createElement("section");
+    panel.className = "order-selector";
+    panel.setAttribute("aria-label", "选择订单");
+    const buttons = [];
+    const selection = {
+      panel,
+      disable() { buttons.forEach((button) => { button.disabled = true; }); },
+    };
+    for (const order of orders) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "order-card";
+      button.dataset.orderId = order.order_id;
+      button.setAttribute("aria-pressed", "false");
+      const add = (tag, className, text) => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        button.append(element);
+      };
+      add("span", "order-card__id", `订单 ${order.order_id}`);
+      add("span", "order-card__status", order.status);
+      add("strong", "order-card__name", order.product_name);
+      add("span", "order-card__sku", order.sku);
+      add("span", "order-card__amount", new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY" }).format(order.amount));
+      button.addEventListener("click", () => {
+        if (busy || button.disabled) return;
+        selection.disable();
+        button.classList.add("is-selected");
+        button.setAttribute("aria-pressed", "true");
+        pendingSelection = null;
+        assistant.prepareResume();
+        announce(`已选择订单 ${order.order_id}，正在查询。`);
+        void streamReply(assistant, "/api/actions/resume", { session_id: sessionId, order_id: order.order_id });
+      });
+      buttons.push(button);
+      panel.append(button);
+    }
+    return selection;
+  }
+
   function normalizeActions(items) {
-    const available = new Set(
-      items
-        .map((item) => item && item.type)
-        .filter((type) => Object.hasOwn(actionLabels, type)),
-    );
+    const available = new Map(items.filter((item) => item && Object.hasOwn(actionLabels, item.type)).map((item) => [item.type, item]));
     return actionOrder
-      .filter((type) => available.has(type))
-      .map((type) => ({ type }));
+      .filter((type) => available.has(type) && (type !== "refund_form" || typeof available.get(type).order_id === "string"))
+      .map((type) => ({ type, ...(type === "refund_form" ? { order_id: available.get(type).order_id } : {}) }));
   }
 
   function createActionPanel(actions) {
@@ -438,7 +512,7 @@
             notices.hidden = false;
             button.disabled = true;
             announce(`工单已创建，工单号 ${ticketNo}`);
-          });
+          }, action.type === "refund_form" ? action.order_id : "");
         });
       }
       row.append(button);
@@ -487,18 +561,37 @@
     elements.ticketForm.setAttribute("aria-busy", String(value));
     elements.ticketSubmit.disabled = value;
     elements.ticketCancel.disabled = value;
-    elements.ticketSubmit.textContent = value ? "正在提交…" : "提交工单";
+    elements.ticketSubmit.textContent = value ? "正在提交…" : (refundOrderId ? "提交退款申请" : "提交工单");
   }
 
-  function openTicketDialog(trigger, onSuccess) {
+  function openTicketDialog(trigger, onSuccess, orderId = "") {
     if (ticketSubmitting) return;
     ticketTrigger = trigger;
     ticketSuccess = onSuccess;
+    refundOrderId = orderId;
+    ticketSessionId = sessionId;
     elements.ticketForm.reset();
+    const refund = Boolean(orderId);
+    elements.refundOrder.value = orderId;
+    elements.refundOrder.closest("label").hidden = !refund;
+    elements.refundReason.closest("label").hidden = !refund;
+    elements.refundReason.disabled = !refund;
+    elements.refundReason.required = refund;
+    elements.ticketType.closest("label").hidden = refund;
+    elements.ticketType.disabled = refund;
+    elements.ticketType.required = !refund;
+    elements.ticketDescription.required = !refund;
+    elements.ticketDescription.placeholder = refund ? "可补充商品情况或具体诉求（选填）。" : "说说发生了什么、期望怎么处理。订单号或商品型号知道的话也可以写上。";
+    document.querySelector(".ticket-form-head > span").hidden = refund;
+    document.querySelector("#ticket-dialog-title").textContent = refund ? "申请退款" : "创建售后工单";
+    document.querySelector("#ticket-description-label").textContent = refund ? "补充说明" : "反馈描述";
+    document.querySelector("#ticket-description-required").hidden = refund;
+    document.querySelector("#ticket-form-hint").textContent = refund
+      ? "提交后生成退款工单，由客服审核处理。" : "类别和描述都必填。提交后会生成一张待处理工单，不会自动转接人工客服。";
     setTicketError();
     setTicketSubmitting(false);
     if (!elements.ticketDialog.open) elements.ticketDialog.showModal();
-    window.requestAnimationFrame(() => elements.ticketType.focus({ preventScroll: true }));
+    window.requestAnimationFrame(() => (refund ? elements.refundReason : elements.ticketType).focus({ preventScroll: true }));
   }
 
   function closeTicketDialog(restoreFocus = true) {
@@ -525,17 +618,22 @@
     if (ticketSubmitting) return;
     setTicketError();
 
-    if (!elements.ticketType.value) {
+    if (refundOrderId && !elements.refundReason.value) {
+      setTicketError("请选择退款原因。");
+      elements.refundReason.focus();
+      return;
+    }
+    if (!refundOrderId && !elements.ticketType.value) {
       setTicketError("请选择反馈类别，并填写反馈描述。");
       elements.ticketType.focus();
       return;
     }
-    if (!elements.ticketDescription.value.trim()) {
+    if (!refundOrderId && !elements.ticketDescription.value.trim()) {
       setTicketError("请填写反馈描述，再提交工单。");
       elements.ticketDescription.focus();
       return;
     }
-    if (!sessionId) {
+    if (!ticketSessionId) {
       setTicketError("会话还没有准备好，请稍后再试。");
       return;
     }
@@ -544,12 +642,12 @@
     const onSuccess = ticketSuccess;
     setTicketSubmitting(true);
     try {
-      const response = await fetch("/api/actions/create-ticket", {
+      const response = await fetch(refundOrderId ? "/api/actions/create-refund" : "/api/actions/create-ticket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          session_id: sessionId,
-          ticket_type: elements.ticketType.value,
+          session_id: ticketSessionId,
+          ...(refundOrderId ? { order_id: refundOrderId, reason: elements.refundReason.value } : { ticket_type: elements.ticketType.value }),
           description: elements.ticketDescription.value.trim(),
         }),
       });

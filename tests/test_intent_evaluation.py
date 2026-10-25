@@ -67,7 +67,7 @@ def test_metrics_count_invalid_labels_and_exceptions_as_wrong() -> None:
 
 def test_workflow_evaluation_uses_production_classifier_and_recent_context() -> None:
     model = FakeChatModel(
-        structured_queue=[{"intent": "物流"}, {"intent": "退款退货"}]
+        structured_queue=[{"intent": "物流", "confidence": 0.95}, {"intent": "退款退货", "confidence": 0.95}]
     )
     workflow = WorkflowNodes(
         model=model,
@@ -87,8 +87,8 @@ def test_workflow_evaluation_uses_production_classifier_and_recent_context() -> 
     )
 
     assert [item.label for item in predictions] == ["物流", "退款退货"]
-    assert len(model.structured_seen) == 2
-    prompt_payload = model.structured_seen[0][-1].content
+    assert len(model.structured_seen) == 4
+    prompt_payload = model.structured_seen[1][-1].content
     assert "订单 1001 发货了吗" in prompt_payload
     assert "那它现在到哪了" in prompt_payload
 
@@ -181,3 +181,35 @@ def test_report_and_dry_run_are_explicitly_offline(tmp_path: Path, capsys) -> No
     output = capsys.readouterr().out
     assert "离线假模型演练" in output
     assert "不代表真实模型效果" in output
+
+
+def test_ch06_dataset_and_metrics_cover_resolution_expansion_and_fallback():
+    rows = load_intent_dataset(ROOT / 'evaluations/intents/ch06-intents.jsonl')
+    assert {row.label for row in rows} == {'物流', '订单', '商品咨询', '退款退货', '售后', '投诉', '闲聊', '其他'}
+    assert [row.label for row in rows if row.id.startswith('drift-')] == ['物流', '退款退货', '物流']
+    assert any(row.preserve_original and row.resolved_forbidden for row in rows)
+    assert sum(row.expand for row in rows) >= 3
+    report = evaluate_predictions(
+        [sample('other', '其他', '写诗'), sample('refund', '退款退货', '它能退吗')],
+        [IntentPrediction(label='其他', error='分类解析失败', coreference_correct=False),
+         IntentPrediction(label='退款退货', coreference_correct=True, expansion_queries=())],
+    )
+    assert report.json_parse_rate == .5
+    assert report.other_recall == 0
+    assert report.coreference_accuracy == .5
+    assert report.expansion_three_rate == 0
+
+
+def test_all_upstream_failures_return_nonzero_and_existing_report_blocks_calls(tmp_path, monkeypatch):
+    from scripts import evaluate_intents as module
+    dataset = tmp_path / 'one.jsonl'
+    dataset.write_text(json.dumps({'id': 'one', 'text': '你好', 'label': '闲聊'}) + '\n')
+    monkeypatch.setattr(module, '_FixedSequenceModel', lambda: FakeChatModel())
+    output = tmp_path / 'report.json'
+    assert main(['--dataset', str(dataset), '--dry-run', '--output', str(output)]) == 1
+    report = json.loads(output.read_text())
+    assert report['status'] == 'failed' and report['json_parse_rate'] == 0
+    with pytest.raises(SystemExit) as error:
+        main(['--dataset', str(dataset), '--live', '--output', str(output)])
+    assert error.value.code == 2
+    assert json.loads(output.read_text()) == report

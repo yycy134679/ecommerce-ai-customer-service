@@ -1,0 +1,89 @@
+[
+  {
+    "conversation_id": "df6376d0db10498c96cd7e9da29deb57",
+    "user_message": "我要退款",
+    "resolved_query": "我要退款",
+    "intent": "退款退货",
+    "route": "退款售后",
+    "order_fetch": "selected",
+    "turn_status": "succeeded",
+    "stop_reason": "agent_answered",
+    "evidence_passed": true,
+    "best_score": 0.7374508380889893,
+    "ticket_no": "TK20261025000001",
+    "order_query_count": 1
+  },
+  {
+    "conversation_id": "ch06-policy-f72d2461",
+    "user_message": "退货政策是什么？",
+    "resolved_query": "退货政策是什么？",
+    "intent": "退款退货",
+    "route": "退款售后",
+    "order_fetch": "skipped",
+    "turn_status": "succeeded",
+    "stop_reason": "agent_answered",
+    "evidence_passed": true,
+    "best_score": 0.9813826680183411
+  },
+  {
+    "conversation_id": "ch06-signed-3c029690",
+    "user_message": "订单1002能退吗？",
+    "resolved_query": "订单1002可以退款吗？",
+    "intent": "退款退货",
+    "route": "退款售后",
+    "order_fetch": "provided",
+    "turn_status": "succeeded",
+    "stop_reason": "agent_answered",
+    "evidence_passed": true,
+    "best_score": 0.4749855697154999
+  },
+  {
+    "conversation_id": "ch06-weak-21eccbcf",
+    "user_message": "订单1003退款的跨境关税补偿按哪个汇率结算？",
+    "resolved_query": "订单1003退款的跨境关税补偿按哪个汇率结算？",
+    "intent": "退款退货",
+    "route": "退款售后",
+    "order_fetch": "provided",
+    "turn_status": "succeeded",
+    "stop_reason": "knowledge_low_score",
+    "evidence_passed": false,
+    "best_score": 0.0015642824582755566,
+    "pool_reason": "强制检索未通过证据闸：重排最高分未达到配置下限"
+  },
+  {
+    "conversation_id": "ch06-drift-10611fc5",
+    "user_message": "订单1001快递到哪了？",
+    "resolved_query": "查询订单1001的快递物流进度",
+    "intent": "物流",
+    "route": "业务数据类",
+    "order_fetch": null,
+    "turn_status": "succeeded",
+    "stop_reason": "agent_answered",
+    "evidence_passed": null,
+    "best_score": null
+  },
+  {
+    "conversation_id": "ch06-drift-10611fc5",
+    "user_message": "它能退吗？",
+    "resolved_query": "订单1001中的轻羽冲锋衣（雾灰/L）可以退货吗？",
+    "intent": "退款退货",
+    "route": "退款售后",
+    "order_fetch": "provided",
+    "turn_status": "succeeded",
+    "stop_reason": "agent_answered",
+    "evidence_passed": true,
+    "best_score": 0.2944105267524719
+  },
+  {
+    "conversation_id": "ch06-drift-10611fc5",
+    "user_message": "那它现在到哪了？",
+    "resolved_query": "订单1001的快递现在到哪里了？",
+    "intent": "物流",
+    "route": "业务数据类",
+    "order_fetch": null,
+    "turn_status": "succeeded",
+    "stop_reason": "agent_answered",
+    "evidence_passed": null,
+    "best_score": null
+  }
+]
