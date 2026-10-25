@@ -196,8 +196,8 @@ def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_t
         "suggest_actions",
     ]
     system_prompt = model.seen[-1][0].content
-    assert evidence_context in system_prompt
-    assert "每个知识事实必须带本轮对应的 [编号] 引用" in system_prompt
+    assert evidence_context in model.seen[-1][-1].content
+    assert "每个知识事实必须带本轮对应的 [编号] 引用" in model.seen[-1][-1].content
     assert FACTUAL_BOUNDARIES in system_prompt
     assert "query_faq" not in model.bind_calls[-1]["names"]
     assert "create_ticket" not in model.bind_calls[-1]["names"]

@@ -19,7 +19,8 @@ def test_second_turn_uses_first_turn_context(make_app):
     contents = [message.content for message in messages]
     assert "我买的卫衣小了" in contents
     assert "第一轮回答" in contents
-    assert messages[-1].content == "那怎么换货"
+    assert messages[-2].content == "那怎么换货"
+    assert "那怎么换货" in messages[-1].content
 
 
 def test_sessions_are_isolated(make_app):
@@ -95,4 +96,4 @@ def test_history_survives_new_app_instance(make_app, tmp_path):
     contents = [message.content for message in second_model.seen[0]]
     assert "我买的卫衣小了" in contents
     assert "第一轮回答" in contents
-    assert second_model.seen[0][-1].content == "那怎么换货"
+    assert second_model.seen[0][-2].content == "那怎么换货"
