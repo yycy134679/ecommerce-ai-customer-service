@@ -62,6 +62,15 @@
   updateSessionLabel();
   resizeInput();
   void refreshConversations();
+  window.setInterval(() => {
+    if (!document.hidden) void refreshConversations();
+  }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void refreshConversations();
+  });
+  window.addEventListener("focus", () => {
+    if (!document.hidden) void refreshConversations();
+  });
 
   elements.messages.addEventListener("scroll", () => {
     closeSource();
@@ -1426,7 +1435,8 @@
         (message) =>
           message &&
           (message.role === "user" || message.role === "assistant") &&
-          typeof message.content === "string",
+          typeof message.content === "string" &&
+          message.content.trim().length > 0,
       );
       if (
         requestSequence !== conversationHistoryRequestSequence ||

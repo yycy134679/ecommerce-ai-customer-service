@@ -90,3 +90,13 @@ def test_summary_model_uses_its_own_configured_values():
     assert model.model_name == "summary-model"
     assert model.openai_api_base == "http://summary.test/v1"
     assert model.openai_api_key.get_secret_value() == "summary-key"
+
+
+def test_summary_model_disables_sdk_retries_without_changing_chat_model():
+    settings = _settings(llm_model="gpt-4o-mini")
+
+    summary = build_summary_model(settings)
+    chat = build_chat_model(settings)
+
+    assert summary.max_retries == 0
+    assert chat.max_retries is None

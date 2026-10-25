@@ -56,6 +56,7 @@ def build_summary_model(settings: Settings) -> ChatOpenAI:
         temperature=settings.llm_temperature,
         reasoning_effort=settings.llm_reasoning_effort,
         max_tokens=settings.max_output_tokens,
+        max_retries=0,
         stream_usage=True,
     )
 
