@@ -307,6 +307,9 @@ async def run_workflow_evaluation(
             classification_diagnostics={key: trace.get(key) for key in (
                 "intent_backend", "intent_request_model", "intent_actual_model",
                 "intent_probabilities", "intent_elapsed_ms", "intent_cost",
+                "intent_scope_probability", "intent_scope_action", "intent_candidate",
+                "intent_candidate_confidence", "intent_confidence_source", "intent_fallback_used",
+                "intent_fallback_model", "intent_primary_error",
             )},
         ))
     return predictions
@@ -399,6 +402,8 @@ async def run_live_evaluation(
     trace = update.get('trace') or {}
     if trace.get('intent_status') != 'classified':
         raise IntentPreflightError(trace.get('intent_error') or '分类器未返回有效结构化结果')
+    if trace.get('intent_backend') == 'jev_scope' and trace.get('intent_primary_error'):
+        raise IntentPreflightError(trace['intent_primary_error'])
     return await run_workflow_evaluation(samples, workflow)
 
 

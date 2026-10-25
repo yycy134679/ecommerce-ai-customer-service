@@ -1,0 +1,422 @@
+{
+  "0.0": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 118,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 728.6970076333091,
+        "p50_ms": 683.2594585030165,
+        "p95_ms": 926.8988874973726
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 78,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 736.201426599564,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 999.0329812495474
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 196,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 731.6987752198111,
+        "p50_ms": 686.0117915020965,
+        "p95_ms": 999.0329812495473
+      }
+    }
+  },
+  "0.1": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 118,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 728.6970076333091,
+        "p50_ms": 683.2594585030165,
+        "p95_ms": 926.8988874973726
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 78,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 736.201426599564,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 999.0329812495474
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 196,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 731.6987752198111,
+        "p50_ms": 686.0117915020965,
+        "p95_ms": 999.0329812495473
+      }
+    }
+  },
+  "0.2": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 118,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 728.6970076333091,
+        "p50_ms": 683.2594585030165,
+        "p95_ms": 926.8988874973726
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 78,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 736.201426599564,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 999.0329812495474
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 196,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 731.6987752198111,
+        "p50_ms": 686.0117915020965,
+        "p95_ms": 999.0329812495473
+      }
+    }
+  },
+  "0.3": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 118,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 728.6970076333091,
+        "p50_ms": 683.2594585030165,
+        "p95_ms": 926.8988874973726
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 78,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 736.201426599564,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 999.0329812495474
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 196,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 731.6987752198111,
+        "p50_ms": 686.0117915020965,
+        "p95_ms": 999.0329812495473
+      }
+    }
+  },
+  "0.4": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 118,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 728.6970076333091,
+        "p50_ms": 683.2594585030165,
+        "p95_ms": 926.8988874973726
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 78,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 736.201426599564,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 999.0329812495474
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 196,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 731.6987752198111,
+        "p50_ms": 686.0117915020965,
+        "p95_ms": 999.0329812495473
+      }
+    }
+  },
+  "0.5": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 119,
+      "fallbacks": 2,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 761.5138121499816,
+        "p50_ms": 684.7555005006143,
+        "p95_ms": 1107.605300303112
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 78,
+      "fallbacks": 0,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 736.201426599564,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 999.0329812495474
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 197,
+      "fallbacks": 2,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 751.3888579298145,
+        "p50_ms": 687.2315000000526,
+        "p95_ms": 1047.7690833489748
+      }
+    }
+  },
+  "0.6": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 120,
+      "fallbacks": 6,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 828.2307131916241,
+        "p50_ms": 687.8853959970002,
+        "p95_ms": 1761.0075669948842
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 80,
+      "fallbacks": 2,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 789.2843432620793,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 1159.8913645495486
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 200,
+      "fallbacks": 8,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 812.6521652198062,
+        "p50_ms": 689.2316874982498,
+        "p95_ms": 1632.7159360487703
+      }
+    }
+  },
+  "0.7": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 120,
+      "fallbacks": 7,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 845.0135298582609,
+        "p50_ms": 687.8853959970002,
+        "p95_ms": 2215.772989855395
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 80,
+      "fallbacks": 2,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 789.2843432620793,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 1159.8913645495486
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 200,
+      "fallbacks": 9,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 822.7218552197883,
+        "p50_ms": 689.2316874982498,
+        "p95_ms": 1681.0962458519489
+      }
+    }
+  },
+  "0.8": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 120,
+      "fallbacks": 9,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 878.0506715332498,
+        "p50_ms": 689.0941459969326,
+        "p95_ms": 2390.6805386464835
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 80,
+      "fallbacks": 2,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 789.2843432620793,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 1159.8913645495486
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 200,
+      "fallbacks": 11,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 842.5441402247816,
+        "p50_ms": 689.8682709979767,
+        "p95_ms": 2120.0960482579817
+      }
+    }
+  },
+  "0.9": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 120,
+      "fallbacks": 14,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 971.2776697998075,
+        "p50_ms": 691.7172504981863,
+        "p95_ms": 2706.080197949268
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 80,
+      "fallbacks": 2,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 789.2843432620793,
+        "p50_ms": 716.4682920010819,
+        "p95_ms": 1159.8913645495486
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 200,
+      "fallbacks": 16,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 898.4803391847163,
+        "p50_ms": 698.156291997293,
+        "p95_ms": 2635.6969398497304
+      }
+    }
+  },
+  "1.0": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 120,
+      "fallbacks": 40,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 1397.793378499773,
+        "p50_ms": 767.1976665005786,
+        "p95_ms": 3192.282650295965
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 80,
+      "fallbacks": 36,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 1599.8028254996825,
+        "p50_ms": 877.4867710017134,
+        "p95_ms": 3090.0837708592007
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 200,
+      "fallbacks": 76,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 1478.5971572997369,
+        "p50_ms": 801.2782914993295,
+        "p95_ms": 3103.0331210997238
+      }
+    }
+  },
+  "1.01": {
+    "existing60": {
+      "attempts": 120,
+      "correct": 120,
+      "fallbacks": 120,
+      "estimated_latency": {
+        "n": 120,
+        "mean_ms": 2596.4509809501274,
+        "p50_ms": 2407.584249998763,
+        "p95_ms": 3844.6480449048977
+      }
+    },
+    "new40": {
+      "attempts": 80,
+      "correct": 80,
+      "fallbacks": 80,
+      "estimated_latency": {
+        "n": 80,
+        "mean_ms": 2565.795160424568,
+        "p50_ms": 2416.0844794969307,
+        "p95_ms": 3721.9275465064125
+      }
+    },
+    "all": {
+      "attempts": 200,
+      "correct": 200,
+      "fallbacks": 200,
+      "estimated_latency": {
+        "n": 200,
+        "mean_ms": 2584.188652739904,
+        "p50_ms": 2410.3125000001455,
+        "p95_ms": 3844.6480449048972
+      }
+    }
+  }
+}

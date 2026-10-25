@@ -19,14 +19,22 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
 
 def build_intent_model(settings: Settings, chat_model):
     """默认保留聊天模型；显式选择 Jev 时构造独立决策分类器。"""
-    if settings.intent_backend == "jev":
-        from .agent.intent import JevIntentClassifier
+    if settings.intent_backend in {"jev", "jev_scope"}:
+        from .agent.intent import ChatIntentClassifier, JevIntentClassifier, ScopedIntentClassifier
 
-        return JevIntentClassifier(
+        primary = JevIntentClassifier(
             base_url=settings.jev_base_url,
             api_key=settings.jev_api_key.get_secret_value(),
             model=settings.jev_model.strip(),
+            scope_guard=settings.intent_backend == "jev_scope",
         )
+        if settings.intent_backend == "jev_scope":
+            fallback = (build_chat_model(settings, model_name=settings.intent_model.strip())
+                        if settings.intent_model.strip() else chat_model)
+            return ScopedIntentClassifier(
+                primary, ChatIntentClassifier(fallback, settings.structured_output_method),
+            )
+        return primary
     if not settings.intent_model.strip():
         return chat_model
     return build_chat_model(settings, model_name=settings.intent_model.strip())

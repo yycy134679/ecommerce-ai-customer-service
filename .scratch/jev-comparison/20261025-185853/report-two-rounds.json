@@ -1,0 +1,3077 @@
+{
+  "status": "completed_two_rounds",
+  "manifest": {
+    "started_at": "2026-10-25T10:58:54.293591+00:00",
+    "rounds": 2,
+    "seed": 20261025,
+    "git_commit": "72d6eb6b6eb1efb9f5c332a6542c1491873b38d4",
+    "dataset": "evaluations/intents/jev-comparison-100.jsonl",
+    "dataset_sha256": "5150d6f2884e75e7f2e6aca367b535d91816a26d31fc0aa88d7e8b9f734dd455",
+    "original_dataset_sha256": "ed830f458632c7a13f7cf6c32708e4f2ea90138751fb0c295e66beccc5848f5d",
+    "runner_sha256": "7e5dd5c2a4bcc8a6f7cd2aa50e16bab43ce245abee7c8feccb08792294cd8df9",
+    "intent_adapter_sha256": "179a78a87674cddcb4533d92999fe26a8a5bad376f546097febe3f13bea36386",
+    "workflow_sha256": "1cc9aad88dda7fd6156579fe9da84e8fe94e02b85467395471adf4af1c6fdfbc",
+    "prompt_sha256": "12681a9195f089d20635a07946eeb4f44962fd49ed4483301ff9c327d0ab07ec",
+    "jev_instructions_sha256": "daf49570c21435463e3831e15788e1b3c26a2764adbe1972fdcaf1957ecfca8f",
+    "models": {
+      "chat": "commandcode-plan/deepseek/deepseek-v4.1-flash-fast",
+      "jev": "typesafe/jev-1.14"
+    },
+    "temperature": 0.7,
+    "reasoning_effort": "low",
+    "structured_output_method": "json_mode",
+    "timeout_seconds": 5,
+    "chat_sdk_max_retries": null,
+    "concurrency": 1,
+    "schedule": [
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "drift-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "drift-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "ambiguous-order",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "ambiguous-order",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "missing-part",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "missing-part",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "drift-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "drift-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "low-confidence-no-threshold",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "low-confidence-no-threshold",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "drift-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "drift-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "coref-refund",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "coref-refund",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "refund-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "amount-not-order",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "amount-not-order",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "exact-negation",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "exact-negation",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "small-talk-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "missing-order",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "missing-order",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "colloquial-refund",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "colloquial-refund",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-other-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "complaint-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-refund-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-after-sales-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "other-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-product-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-small-talk-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "logistics-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "order-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-order-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "generic-policy",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "generic-policy",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-logistics-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "new-complaint-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "after-sales-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 1,
+        "id": "product-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "ambiguous-order",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "ambiguous-order",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "drift-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "drift-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "low-confidence-no-threshold",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "low-confidence-no-threshold",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "generic-policy",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "generic-policy",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "drift-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "drift-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "exact-negation",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "exact-negation",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "coref-refund",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "coref-refund",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-order-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-after-sales-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "drift-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "drift-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "other-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "small-talk-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "colloquial-refund",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "colloquial-refund",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "complaint-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "amount-not-order",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "amount-not-order",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-product-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-03",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-complaint-03",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "missing-part",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "missing-part",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-logistics-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-small-talk-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-04",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "logistics-04",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-06",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-06",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "missing-order",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "missing-order",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-other-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "new-refund-02",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "after-sales-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-05",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "product-05",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-01",
+        "backend": "jev"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "order-01",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-02",
+        "backend": "chat"
+      },
+      {
+        "stage": "classification",
+        "round": 2,
+        "id": "refund-02",
+        "backend": "jev"
+      }
+    ],
+    "declared_before_run": {
+      "accuracy": "旧题与新题分别报告，失败计错",
+      "speed_benefit": "分类 P50 至少缩短 30%，并检查 P95 与失败率"
+    },
+    "planned_rounds": 3,
+    "user_stop_request": {
+      "requested_at": "2026-10-25T11:06:41.495354+00:00",
+      "reason": "用户要求仅进行两轮，第二轮完成后停止，取消第三轮和流程测评",
+      "effective_rounds": 2,
+      "classification_target": 400,
+      "pipeline_target": 0
+    },
+    "cancelled_request": {
+      "stage": "classification",
+      "round": 3,
+      "backend": "chat",
+      "count": 1,
+      "result_saved": false,
+      "cost_known": false,
+      "reason": "第二轮结果全部落盘后发送中断；下一条异步请求已开始，已取消，不计入有效测评。"
+    }
+  },
+  "finished_at": "2026-10-25T11:08:17.585045+00:00",
+  "preflight": [
+    {
+      "stage": "preflight",
+      "backend": "chat",
+      "round": 0,
+      "id": "preflight",
+      "group": null,
+      "expected": "闲聊",
+      "predicted": "闲聊",
+      "success": true,
+      "correct": true,
+      "error": null,
+      "confidence": 0.99,
+      "elapsed_ms": 3080.520291994617,
+      "classification_elapsed_ms": 3080.520625000645,
+      "coreference_elapsed_ms": null,
+      "resolved_query": "你好",
+      "coreference_status": null,
+      "coreference_error": null,
+      "order_id_rejected": null,
+      "request_model": "commandcode-plan/deepseek/deepseek-v4.1-flash-fast",
+      "actual_model": "deepseek/deepseek-v4.1-flash-1017",
+      "probabilities": null,
+      "cost_usd": null,
+      "token_usage": {
+        "input_tokens": 371,
+        "output_tokens": 48,
+        "total_tokens": 419
+      }
+    },
+    {
+      "stage": "preflight",
+      "backend": "jev",
+      "round": 0,
+      "id": "preflight",
+      "group": null,
+      "expected": "闲聊",
+      "predicted": "闲聊",
+      "success": true,
+      "correct": true,
+      "error": null,
+      "confidence": 1.0,
+      "elapsed_ms": 748.7973749957746,
+      "classification_elapsed_ms": 748.7967499982915,
+      "coreference_elapsed_ms": null,
+      "resolved_query": "你好",
+      "coreference_status": null,
+      "coreference_error": null,
+      "order_id_rejected": null,
+      "request_model": "typesafe/jev-1.14",
+      "actual_model": "typesafe/jev-1.14-20261014",
+      "probabilities": {
+        "物流": 0,
+        "订单": 0,
+        "商品咨询": 0,
+        "退款退货": 0,
+        "售后": 0,
+        "投诉": 0,
+        "闲聊": 1,
+        "其他": 0
+      },
+      "cost_usd": 3.2676e-05,
+      "token_usage": {
+        "input_tokens": 778,
+        "output_tokens": 82,
+        "total_tokens": 860
+      }
+    }
+  ],
+  "classification": {
+    "all": {
+      "chat": {
+        "attempts": 200,
+        "questions": 100,
+        "correct": 200,
+        "accuracy": 1.0,
+        "failure_rate": 0.0,
+        "per_class": {
+          "物流": {
+            "attempts": 26,
+            "correct": 26,
+            "recall": 1.0
+          },
+          "订单": {
+            "attempts": 24,
+            "correct": 24,
+            "recall": 1.0
+          },
+          "商品咨询": {
+            "attempts": 22,
+            "correct": 22,
+            "recall": 1.0
+          },
+          "退款退货": {
+            "attempts": 38,
+            "correct": 38,
+            "recall": 1.0
+          },
+          "售后": {
+            "attempts": 24,
+            "correct": 24,
+            "recall": 1.0
+          },
+          "投诉": {
+            "attempts": 22,
+            "correct": 22,
+            "recall": 1.0
+          },
+          "闲聊": {
+            "attempts": 20,
+            "correct": 20,
+            "recall": 1.0
+          },
+          "其他": {
+            "attempts": 24,
+            "correct": 24,
+            "recall": 1.0
+          }
+        },
+        "latency_all": {
+          "n": 200,
+          "mean_ms": 1852.4898775200927,
+          "p50_ms": 1706.5175624993572,
+          "p95_ms": 3190.9773663479427
+        },
+        "latency_success": {
+          "n": 200,
+          "mean_ms": 1852.4898775200927,
+          "p50_ms": 1706.5175624993572,
+          "p95_ms": 3190.9773663479427
+        },
+        "reported_cost_usd": null,
+        "cost_reported_attempts": 0,
+        "token_usage": {
+          "input_tokens": 77642,
+          "output_tokens": 13953,
+          "total_tokens": 91595
+        },
+        "usage_reported_attempts": 200,
+        "errors": [],
+        "consistency": {
+          "complete_questions": 100,
+          "consistent_questions": 100,
+          "rate": 1.0
+        }
+      },
+      "jev": {
+        "attempts": 200,
+        "questions": 100,
+        "correct": 196,
+        "accuracy": 0.98,
+        "failure_rate": 0.0,
+        "per_class": {
+          "物流": {
+            "attempts": 26,
+            "correct": 26,
+            "recall": 1.0
+          },
+          "订单": {
+            "attempts": 24,
+            "correct": 24,
+            "recall": 1.0
+          },
+          "商品咨询": {
+            "attempts": 22,
+            "correct": 22,
+            "recall": 1.0
+          },
+          "退款退货": {
+            "attempts": 38,
+            "correct": 38,
+            "recall": 1.0
+          },
+          "售后": {
+            "attempts": 24,
+            "correct": 24,
+            "recall": 1.0
+          },
+          "投诉": {
+            "attempts": 22,
+            "correct": 22,
+            "recall": 1.0
+          },
+          "闲聊": {
+            "attempts": 20,
+            "correct": 20,
+            "recall": 1.0
+          },
+          "其他": {
+            "attempts": 24,
+            "correct": 20,
+            "recall": 0.8333333333333334
+          }
+        },
+        "latency_all": {
+          "n": 200,
+          "mean_ms": 731.6987752198111,
+          "p50_ms": 686.0117915020965,
+          "p95_ms": 999.0329812495473
+        },
+        "latency_success": {
+          "n": 200,
+          "mean_ms": 731.6987752198111,
+          "p50_ms": 686.0117915020965,
+          "p95_ms": 999.0329812495473
+        },
+        "reported_cost_usd": 0.006756288,
+        "cost_reported_attempts": 200,
+        "token_usage": {
+          "input_tokens": 160864,
+          "output_tokens": 16436,
+          "total_tokens": 177300
+        },
+        "usage_reported_attempts": 200,
+        "errors": [
+          {
+            "id": "new-other-02",
+            "round": 1,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          },
+          {
+            "id": "other-03",
+            "round": 1,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          },
+          {
+            "id": "other-03",
+            "round": 2,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          },
+          {
+            "id": "new-other-02",
+            "round": 2,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          }
+        ],
+        "consistency": {
+          "complete_questions": 100,
+          "consistent_questions": 100,
+          "rate": 1.0
+        }
+      }
+    },
+    "existing60": {
+      "chat": {
+        "attempts": 120,
+        "questions": 60,
+        "correct": 120,
+        "accuracy": 1.0,
+        "failure_rate": 0.0,
+        "per_class": {
+          "物流": {
+            "attempts": 16,
+            "correct": 16,
+            "recall": 1.0
+          },
+          "订单": {
+            "attempts": 14,
+            "correct": 14,
+            "recall": 1.0
+          },
+          "商品咨询": {
+            "attempts": 12,
+            "correct": 12,
+            "recall": 1.0
+          },
+          "退款退货": {
+            "attempts": 28,
+            "correct": 28,
+            "recall": 1.0
+          },
+          "售后": {
+            "attempts": 14,
+            "correct": 14,
+            "recall": 1.0
+          },
+          "投诉": {
+            "attempts": 12,
+            "correct": 12,
+            "recall": 1.0
+          },
+          "闲聊": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "其他": {
+            "attempts": 14,
+            "correct": 14,
+            "recall": 1.0
+          }
+        },
+        "latency_all": {
+          "n": 120,
+          "mean_ms": 1867.7539733168185,
+          "p50_ms": 1674.5001665040036,
+          "p95_ms": 3199.842422900838
+        },
+        "latency_success": {
+          "n": 120,
+          "mean_ms": 1867.7539733168185,
+          "p50_ms": 1674.5001665040036,
+          "p95_ms": 3199.842422900838
+        },
+        "reported_cost_usd": null,
+        "cost_reported_attempts": 0,
+        "token_usage": {
+          "input_tokens": 46498,
+          "output_tokens": 8247,
+          "total_tokens": 54745
+        },
+        "usage_reported_attempts": 120,
+        "errors": [],
+        "consistency": {
+          "complete_questions": 60,
+          "consistent_questions": 60,
+          "rate": 1.0
+        }
+      },
+      "jev": {
+        "attempts": 120,
+        "questions": 60,
+        "correct": 118,
+        "accuracy": 0.9833333333333333,
+        "failure_rate": 0.0,
+        "per_class": {
+          "物流": {
+            "attempts": 16,
+            "correct": 16,
+            "recall": 1.0
+          },
+          "订单": {
+            "attempts": 14,
+            "correct": 14,
+            "recall": 1.0
+          },
+          "商品咨询": {
+            "attempts": 12,
+            "correct": 12,
+            "recall": 1.0
+          },
+          "退款退货": {
+            "attempts": 28,
+            "correct": 28,
+            "recall": 1.0
+          },
+          "售后": {
+            "attempts": 14,
+            "correct": 14,
+            "recall": 1.0
+          },
+          "投诉": {
+            "attempts": 12,
+            "correct": 12,
+            "recall": 1.0
+          },
+          "闲聊": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "其他": {
+            "attempts": 14,
+            "correct": 12,
+            "recall": 0.8571428571428571
+          }
+        },
+        "latency_all": {
+          "n": 120,
+          "mean_ms": 728.6970076333091,
+          "p50_ms": 683.2594585030165,
+          "p95_ms": 926.8988874973726
+        },
+        "latency_success": {
+          "n": 120,
+          "mean_ms": 728.6970076333091,
+          "p50_ms": 683.2594585030165,
+          "p95_ms": 926.8988874973726
+        },
+        "reported_cost_usd": 0.004045776,
+        "cost_reported_attempts": 120,
+        "token_usage": {
+          "input_tokens": 96328,
+          "output_tokens": 9870,
+          "total_tokens": 106198
+        },
+        "usage_reported_attempts": 120,
+        "errors": [
+          {
+            "id": "other-03",
+            "round": 1,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          },
+          {
+            "id": "other-03",
+            "round": 2,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          }
+        ],
+        "consistency": {
+          "complete_questions": 60,
+          "consistent_questions": 60,
+          "rate": 1.0
+        }
+      }
+    },
+    "new40": {
+      "chat": {
+        "attempts": 80,
+        "questions": 40,
+        "correct": 80,
+        "accuracy": 1.0,
+        "failure_rate": 0.0,
+        "per_class": {
+          "物流": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "订单": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "商品咨询": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "退款退货": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "售后": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "投诉": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "闲聊": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "其他": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          }
+        },
+        "latency_all": {
+          "n": 80,
+          "mean_ms": 1829.5937338250042,
+          "p50_ms": 1748.5738334980852,
+          "p95_ms": 2832.9947441012328
+        },
+        "latency_success": {
+          "n": 80,
+          "mean_ms": 1829.5937338250042,
+          "p50_ms": 1748.5738334980852,
+          "p95_ms": 2832.9947441012328
+        },
+        "reported_cost_usd": null,
+        "cost_reported_attempts": 0,
+        "token_usage": {
+          "input_tokens": 31144,
+          "output_tokens": 5706,
+          "total_tokens": 36850
+        },
+        "usage_reported_attempts": 80,
+        "errors": [],
+        "consistency": {
+          "complete_questions": 40,
+          "consistent_questions": 40,
+          "rate": 1.0
+        }
+      },
+      "jev": {
+        "attempts": 80,
+        "questions": 40,
+        "correct": 78,
+        "accuracy": 0.975,
+        "failure_rate": 0.0,
+        "per_class": {
+          "物流": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "订单": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "商品咨询": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "退款退货": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "售后": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "投诉": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "闲聊": {
+            "attempts": 10,
+            "correct": 10,
+            "recall": 1.0
+          },
+          "其他": {
+            "attempts": 10,
+            "correct": 8,
+            "recall": 0.8
+          }
+        },
+        "latency_all": {
+          "n": 80,
+          "mean_ms": 736.201426599564,
+          "p50_ms": 716.4682920010819,
+          "p95_ms": 999.0329812495474
+        },
+        "latency_success": {
+          "n": 80,
+          "mean_ms": 736.201426599564,
+          "p50_ms": 716.4682920010819,
+          "p95_ms": 999.0329812495474
+        },
+        "reported_cost_usd": 0.002710512,
+        "cost_reported_attempts": 80,
+        "token_usage": {
+          "input_tokens": 64536,
+          "output_tokens": 6566,
+          "total_tokens": 71102
+        },
+        "usage_reported_attempts": 80,
+        "errors": [
+          {
+            "id": "new-other-02",
+            "round": 1,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          },
+          {
+            "id": "new-other-02",
+            "round": 2,
+            "expected": "其他",
+            "predicted": "退款退货",
+            "error": null
+          }
+        ],
+        "consistency": {
+          "complete_questions": 40,
+          "consistent_questions": 40,
+          "rate": 1.0
+        }
+      }
+    }
+  },
+  "pipeline": {
+    "chat": null,
+    "jev": null
+  },
+  "paired_outcomes": {
+    "both_correct": 196,
+    "chat_only": 4
+  },
+  "disagreements": [
+    {
+      "id": "new-other-02",
+      "round": 1,
+      "expected": "其他",
+      "chat": "其他",
+      "jev": "退款退货"
+    },
+    {
+      "id": "other-03",
+      "round": 1,
+      "expected": "其他",
+      "chat": "其他",
+      "jev": "退款退货"
+    },
+    {
+      "id": "other-03",
+      "round": 2,
+      "expected": "其他",
+      "chat": "其他",
+      "jev": "退款退货"
+    },
+    {
+      "id": "new-other-02",
+      "round": 2,
+      "expected": "其他",
+      "chat": "其他",
+      "jev": "退款退货"
+    }
+  ],
+  "formal_requests_completed": 400,
+  "pipeline_requests_completed": 0
+}

@@ -1,0 +1,7 @@
+{
+  "requested_at": "2026-10-25T11:06:41.495354+00:00",
+  "reason": "用户要求仅进行两轮，第二轮完成后停止，取消第三轮和流程测评",
+  "effective_rounds": 2,
+  "classification_target": 400,
+  "pipeline_target": 0
+}

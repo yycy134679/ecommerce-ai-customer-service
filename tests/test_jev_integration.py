@@ -11,11 +11,19 @@ from tests.test_jev_intent import JEV_CONFIG, decision, jev_http, settings
 from tests.test_refund_flow import PolicyKnowledge, post_chat, refund_model, snapshot
 
 
+def routed_decision(label, backend):
+    payload = decision(label)
+    if backend == "jev_scope":
+        payload["answers"]["in_scope"] = {"type": "noul", "noul": .9}
+    return payload
+
+
+@pytest.mark.parametrize("backend", ["jev", "jev_scope"])
 @pytest.mark.parametrize("label", ["闲聊", "其他", "投诉", "商品咨询", "订单", "物流"])
-def test_chat_uses_jev_route_and_original_model_for_generation(make_app, jev_http, label):
-    requests, _ = jev_http(lambda _: httpx.Response(200, json=decision(label)))
+def test_chat_uses_jev_route_and_original_model_for_generation(make_app, jev_http, label, backend):
+    requests, _ = jev_http(lambda _: httpx.Response(200, json=routed_decision(label, backend)))
     model = FakeChatModel(turns=[{"text": "退款政策说明。[1]"}])
-    app = make_app(model, **JEV_CONFIG)
+    app = make_app(model, **{**JEV_CONFIG, "intent_backend": backend})
     knowledge = PolicyKnowledge()
     app.state.knowledge = knowledge
     with TestClient(app) as client:
@@ -23,7 +31,7 @@ def test_chat_uses_jev_route_and_original_model_for_generation(make_app, jev_htt
         state = snapshot(client, app, label).values
     assert events[-1][0] == "done"
     assert not any(name == "error" for name, _ in events)
-    assert state["intent"] == label and state["trace"]["intent_backend"] == "jev"
+    assert state["intent"] == label and state["trace"]["intent_backend"] == backend
     assert state["trace"]["audit"]["written"]
     assert len(requests) == 1
     assert model.structured_calls == 1  # 仅指代消解，意图请求交给 Jev。
@@ -38,10 +46,11 @@ def test_chat_uses_jev_route_and_original_model_for_generation(make_app, jev_htt
         assert not knowledge.queries
 
 
-def test_jev_refund_pauses_resumes_and_creates_ticket_only_after_form(make_app, jev_http):
-    requests, _ = jev_http(lambda _: httpx.Response(200, json=decision("退款退货")))
+@pytest.mark.parametrize("backend", ["jev", "jev_scope"])
+def test_jev_refund_pauses_resumes_and_creates_ticket_only_after_form(make_app, jev_http, backend):
+    requests, _ = jev_http(lambda _: httpx.Response(200, json=routed_decision("退款退货", backend)))
     model = refund_model()
-    app = make_app(model, **JEV_CONFIG)
+    app = make_app(model, **{**JEV_CONFIG, "intent_backend": backend})
     app.state.knowledge = PolicyKnowledge()
     with TestClient(app) as client:
         events = post_chat(client)

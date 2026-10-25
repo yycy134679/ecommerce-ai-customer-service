@@ -454,7 +454,7 @@ class WorkflowNodes:
             }
 
     async def classify_intent(self, state: ConversationState) -> dict[str, Any]:
-        """八类单选；分类失败统一进入其他，不按置信度阈值改判。"""
+        """执行分类器的类别和范围策略；最终失败统一进入其他。"""
 
         usage: TokenUsage | None = None
         started = time.monotonic()
@@ -463,6 +463,14 @@ class WorkflowNodes:
             "intent_actual_model": None,
             "intent_probabilities": None,
             "intent_cost": None,
+            "intent_scope_probability": None,
+            "intent_scope_action": None,
+            "intent_candidate": None,
+            "intent_candidate_confidence": None,
+            "intent_confidence_source": None,
+            "intent_fallback_used": False,
+            "intent_fallback_model": None,
+            "intent_primary_error": None,
         }
         recent = _recent_dialogue(
             list(state.get("messages") or []),
@@ -470,12 +478,12 @@ class WorkflowNodes:
             self.recent_message_limit,
         )
         try:
-            response = await asyncio.wait_for(
-                self.intent_classifier.classify(
-                    state.get("resolved_query") or state["user_message"], recent,
-                ),
-                timeout=self.intent_timeout_seconds,
+            pending = self.intent_classifier.classify(
+                state.get("resolved_query") or state["user_message"], recent,
             )
+            # 范围分类器逐阶段限时，避免外层总限时抢先取消而丢失主判用量。
+            response = (await pending if diagnostics["intent_backend"] == "jev_scope"
+                        else await asyncio.wait_for(pending, timeout=self.intent_timeout_seconds))
             diagnostics.update(response.diagnostics)
             usage = self._intent_usage(state, response.usage)
             decision = response.decision
@@ -917,6 +925,14 @@ class WorkflowNodes:
             "intent_probabilities": trace.get("intent_probabilities"),
             "intent_elapsed_ms": trace.get("intent_elapsed_ms"),
             "intent_cost": trace.get("intent_cost"),
+            "intent_scope_probability": trace.get("intent_scope_probability"),
+            "intent_scope_action": trace.get("intent_scope_action"),
+            "intent_candidate": trace.get("intent_candidate"),
+            "intent_candidate_confidence": trace.get("intent_candidate_confidence"),
+            "intent_confidence_source": trace.get("intent_confidence_source"),
+            "intent_fallback_used": trace.get("intent_fallback_used"),
+            "intent_fallback_model": trace.get("intent_fallback_model"),
+            "intent_primary_error": trace.get("intent_primary_error"),
             "route": trace["route"],
             "forced_rag": trace["forced_rag"],
             "retrieval": retrieval,

@@ -11,9 +11,9 @@ uv run python -m scripts.evaluate_intents --dry-run
 uv run python -m scripts.evaluate_intents --live --output .scratch/ch06-acceptance/intents-live-new.json
 ```
 
-脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 根据 `INTENT_BACKEND` 使用生产分类器：默认 `chat` 沿用聊天配置和 `INTENT_MODEL`，`jev` 使用独立 `JEV_*` 配置；指代消解和扩写继续使用聊天模型。`--dataset` 可指定历史数据集。
+脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 根据 `INTENT_BACKEND` 使用生产分类器：默认 `chat` 沿用聊天配置和 `INTENT_MODEL`，`jev`、`jev_scope` 使用独立 `JEV_*` 配置，后者在范围不明时用原意图模型复判；指代消解和扩写继续使用聊天模型。`--dataset` 可指定历史数据集。
 
-`--live` 先发送一次“你好”的分类请求，复用生产模型工厂、结构化输出方式和分类超时。连接、协议、超时或解析失败时立即停止，不执行标注集，退出码为 1；终端提示失败原因。使用 `--json` 或 `--output` 时，失败报告包含 `status="preflight_failed"` 和 `error`，不生成准确率等评估指标。请检查当前后端的服务、模型名和凭证；聊天后端还需检查 `STRUCTURED_OUTPUT_METHOD`。修正后用新的报告路径重试。
+`--live` 先发送一次“你好”的分类请求，复用生产模型工厂、结构化输出方式和分类超时。连接、协议、超时或解析失败时立即停止，不执行标注集，退出码为 1；终端提示失败原因。使用 `--json` 或 `--output` 时，失败报告包含 `status="preflight_failed"` 和 `error`，不生成准确率等评估指标。请检查当前后端的服务、模型名和凭证；聊天后端还需检查 `STRUCTURED_OUTPUT_METHOD`。修正后用新的报告路径重试。`jev_scope` 探测中若 Jev 主判失败，即使原模型复判成功也会停止，避免把降级结果当成 Jev 可用。
 
 探测成功后才评估标注集，探测本身不计入指标。默认数据检查和 `--dry-run` 不做真实探测，也不会构造 Jev 分类器。已有输出文件在探测前就会被拒绝覆盖；整批分类均失败时，仍以 `status="failed"` 和退出码 1 返回。
 
@@ -48,6 +48,12 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 
 报告包含意图准确率、JSON 可解析率、“其他”召回率、指代补全正确率和扩写恰好三条的比例，并保留每例输出、混淆矩阵和失败原因。
 
-保留 `json_parse_rate` 字段；它统计有效结构化分类结果的比例，Jev 后端统计通过类别、置信度和概率校验的决策。每例新增 `classification_diagnostics`，记录后端、请求与实际模型、类别概率、分类耗时（毫秒）及服务返回的费用（美元）。Jev 置信度与聊天模型自报分数需要分开分析，不直接沿用阈值。
+保留 `json_parse_rate` 字段；它统计有效结构化分类结果的比例，Jev 后端统计通过类别、置信度和概率校验的决策。每例新增 `classification_diagnostics`，记录后端、请求与实际模型、类别概率、分类耗时（毫秒）及服务返回的费用（美元）；`jev_scope` 还记录范围概率、原候选、最终置信度来源、复判模型和主判错误。Jev 置信度与聊天模型自报分数需要分开分析，不直接沿用阈值。
 
 分类异常虽然最终回复“其他”，评估仍记为调用或解析失败，不算正确召回“其他”。指代补全指标只统计有相关标注的题目；扩写指标只统计 `expand=true` 的题目。假模型演练只检查流程和指标计算。
+
+## 原分类器与 Jev 配对测评
+
+100 题固定输入、三轮配对调用和 20 题指代流程测评见 [Jev 对比测评](jev-comparison.md)。默认运行 `uv run python -m scripts.compare_intents` 只检查数据；`--live` 需要真实调用授权，并要求使用新的输出目录。
+
+低置信度复判和独立服务范围判断的 32 题单轮实验见 [Jev 方案验证](jev-guards.md)。实验阶段保留旧默认；后续 `jev_scope` 正式接入与本机切换见 [接入记录](../../dev-notes/jev-scope.md)。

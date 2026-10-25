@@ -248,8 +248,11 @@ def test_invalid_jev_address_is_reported_before_requests(address):
         settings(**JEV_CONFIG, jev_base_url=address)
 
 
-def test_load_settings_reports_missing_jev_key_without_dumping_secrets(tmp_path):
+def test_load_settings_reports_missing_jev_key_without_dumping_secrets(tmp_path, monkeypatch):
     from app.config import load_settings
+    for key in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "EMBEDDING_API_KEY",
+                "DATABASE_URL", "INTENT_BACKEND", "JEV_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
     env = tmp_path / ".env"
     env.write_text("\n".join([
         "LLM_BASE_URL=https://chat.test/v1", "LLM_API_KEY=chat-should-not-leak",

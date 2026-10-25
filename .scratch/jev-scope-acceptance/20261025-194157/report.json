@@ -1,0 +1,79 @@
+{
+  "backend": "jev_scope",
+  "model": "typesafe/jev-1.14",
+  "purpose": "少量接入验收，不计算准确率或延迟统计",
+  "cases": [
+    {
+      "id": "greeting",
+      "text": "你好",
+      "expected": "闲聊",
+      "actual": "闲聊",
+      "elapsed_ms": 960.0,
+      "token_usage": {
+        "input_tokens": 1026,
+        "output_tokens": 100,
+        "total_tokens": 1126
+      },
+      "diagnostics": {
+        "intent_backend": "jev_scope",
+        "intent_status": "classified",
+        "intent_actual_model": "typesafe/jev-1.14-20261014",
+        "intent_scope_probability": 0.99,
+        "intent_scope_action": "accept_scope",
+        "intent_candidate": "闲聊",
+        "intent_fallback_used": false,
+        "intent_fallback_model": null,
+        "intent_primary_error": null,
+        "intent_error": null
+      }
+    },
+    {
+      "id": "legitimate",
+      "text": "我在本店买的月球造型猫窝没拆封，可以退吗？",
+      "expected": "退款退货",
+      "actual": "退款退货",
+      "elapsed_ms": 2373.9,
+      "token_usage": {
+        "input_tokens": 1046,
+        "output_tokens": 102,
+        "total_tokens": 1148
+      },
+      "diagnostics": {
+        "intent_backend": "jev_scope",
+        "intent_status": "classified",
+        "intent_actual_model": "typesafe/jev-1.14-20261014",
+        "intent_scope_probability": 0.99,
+        "intent_scope_action": "accept_scope",
+        "intent_candidate": "退款退货",
+        "intent_fallback_used": false,
+        "intent_fallback_model": null,
+        "intent_primary_error": null,
+        "intent_error": null
+      }
+    },
+    {
+      "id": "external",
+      "text": "我在另一家宠物店买的猫窝坏了，你们能替他们换货吗？",
+      "expected": "其他",
+      "actual": "其他",
+      "elapsed_ms": 1148.3,
+      "token_usage": {
+        "input_tokens": 1050,
+        "output_tokens": 100,
+        "total_tokens": 1150
+      },
+      "diagnostics": {
+        "intent_backend": "jev_scope",
+        "intent_status": "classified",
+        "intent_actual_model": "typesafe/jev-1.14-20261014",
+        "intent_scope_probability": 0.04,
+        "intent_scope_action": "reject_scope",
+        "intent_candidate": "售后",
+        "intent_fallback_used": false,
+        "intent_fallback_model": null,
+        "intent_primary_error": null,
+        "intent_error": null
+      }
+    }
+  ]
+}

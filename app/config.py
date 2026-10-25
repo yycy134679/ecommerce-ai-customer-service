@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
     llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     intent_model: str = ""
-    intent_backend: Literal["chat", "jev"] = "chat"
+    intent_backend: Literal["chat", "jev", "jev_scope"] = "chat"
     jev_api_key: SecretStr = SecretStr("")
     jev_base_url: str = "https://openrouter.ai/api"
     jev_model: str = "typesafe/jev-1.14"
@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_jev_settings(self):
         """默认分类不要求 Jev 配置；启用后只校验本地值，不请求服务。"""
-        if self.intent_backend == "jev":
+        if self.intent_backend in {"jev", "jev_scope"}:
             from urllib.parse import urlsplit
 
             if not self.jev_api_key.get_secret_value().strip():

@@ -1,0 +1,14 @@
+{
+  "session_id": "jev-scope-activation-1792928588",
+  "events": [
+    "session",
+    "token",
+    "done"
+  ],
+  "intent": "闲聊",
+  "backend": "jev_scope",
+  "scope_probability": 0.99,
+  "scope_action": "accept_scope",
+  "fallback_used": false,
+  "status": "classified"
+}
