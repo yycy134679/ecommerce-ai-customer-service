@@ -19,6 +19,9 @@ def make_app(tmp_path):
     counter = {"value": 0}
 
     def build(model: FakeChatModel, **overrides: Any):
+        summary_model = overrides.pop("summary_model", None)
+        if summary_model is None:
+            summary_model = FakeChatModel(fail=True)
         counter["value"] += 1
         # 依赖导入可能把 .env 写进环境变量，测试显式使用默认值隔离本机配置。
         values = {name: field.default for name, field in Settings.model_fields.items()
@@ -28,7 +31,7 @@ def make_app(tmp_path):
             "llm_api_key": "test-key",
             "llm_model": "test-model",
             "embedding_api_key": "test-embedding-key",
-            "history_max_tokens": 120,
+            "model_context_window": 128000,
             "shop_name": "测试店铺",
             "knowledge_dir": str(tmp_path / "knowledge"),
             "database_url": (
@@ -39,7 +42,11 @@ def make_app(tmp_path):
             ),
         })
         values.update(overrides)
-        app = create_app(Settings(_env_file=None, **values), chat_model=model)
+        app = create_app(
+            Settings(_env_file=None, **values),
+            chat_model=model,
+            summary_model=summary_model,
+        )
         Base.metadata.create_all(app.state.database.engine)
         store = InMemoryVectorStore()
         embeddings = FakeEmbeddings()

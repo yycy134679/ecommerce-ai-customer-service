@@ -24,12 +24,14 @@ class KnowledgeBase:
         understanding=None,
         guard=None,
         rerank_min_score: float = 0.05,
+        rerank_top_k: int = 10,
     ) -> None:
         self.strategy = strategy
         self.reranker = reranker
         self.understanding = understanding
         self.guard = guard
         self.rerank_min_score = rerank_min_score
+        self._rerank_top_k = rerank_top_k
         self._database = database
         self._store = store
         self._embeddings = embeddings
@@ -48,7 +50,7 @@ class KnowledgeBase:
 
     @property
     def top_k(self) -> int:
-        return 10 if self.strategy == "hybrid_rerank" else self._top_k
+        return self._rerank_top_k if self.strategy == "hybrid_rerank" else self._top_k
 
     def search(self, keyword: str, category: str | None = None) -> list[dict[str, object]]:
         results = [item for item in self.search_with_scores(keyword, category=category) if item["eligible"]]
@@ -169,5 +171,6 @@ class KnowledgeBase:
                             "rank": n} for n, (i, score) in enumerate(ranked, 1)]
             except Exception as exc:
                 raise KnowledgeUnavailable("重排服务暂时不可用") from exc
-        return {"results": results[:10] if strategy == "hybrid_rerank" else results[:self._top_k],
+        limit = self._rerank_top_k if strategy == "hybrid_rerank" else self._top_k
+        return {"results": results[:limit],
                 "diagnostics": diagnostics}

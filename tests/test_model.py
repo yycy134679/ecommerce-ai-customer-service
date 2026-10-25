@@ -1,5 +1,12 @@
 from app.config import Settings
-from app.model import build_chat_model
+import pytest
+
+from app.services.context import budget_for
+from app.model import (
+    build_chat_model,
+    build_summary_model,
+    resolve_model_context_window,
+)
 
 
 def _settings(**overrides):
@@ -27,6 +34,7 @@ def test_reasoning_effort_is_passed_to_chat_model():
 def test_chat_model_requests_streaming_usage():
     model = build_chat_model(_settings())
     assert model.stream_usage is True
+    assert model.max_tokens == 10000
 
 
 def test_intent_model_reuses_chat_or_selects_configured_name():
@@ -39,10 +47,46 @@ def test_intent_model_reuses_chat_or_selects_configured_name():
 
 
 def test_intent_cost_mode_is_rejected_and_seed_defaults_are_inert():
-    import pytest
     from pydantic import ValidationError
     settings = _settings()
     assert settings.intent_mode == 'accuracy' and settings.intent_conf_threshold == .8
     assert settings.intent_small_model == ''
     with pytest.raises(ValidationError):
         _settings(intent_mode='cost')
+
+
+def test_context_window_is_explicit_or_resolved_from_builtin_model_table():
+    assert resolve_model_context_window(
+        _settings(model_context_window=18000)
+    ) == 18000
+    assert resolve_model_context_window(
+        _settings(llm_model="gpt-4o-mini-2024-07-18")
+    ) == 128000
+    with pytest.raises(ValueError, match="MODEL_CONTEXT_WINDOW"):
+        resolve_model_context_window(_settings())
+    with pytest.raises(ValueError, match="MODEL_CONTEXT_WINDOW"):
+        budget_for(_settings())
+
+
+def test_summary_model_reuses_each_llm_setting_when_blank():
+    model = build_summary_model(_settings(llm_model="gpt-4o-mini"))
+
+    assert model.model_name == "gpt-4o-mini"
+    assert model.openai_api_base == "http://upstream.test/v1"
+    assert model.openai_api_key.get_secret_value() == "test-key"
+    assert model.max_tokens == 10000
+    assert model.stream_usage is True
+
+
+def test_summary_model_uses_its_own_configured_values():
+    model = build_summary_model(
+        _settings(
+            summary_model="summary-model",
+            summary_base_url="http://summary.test/v1",
+            summary_api_key="summary-key",
+        )
+    )
+
+    assert model.model_name == "summary-model"
+    assert model.openai_api_base == "http://summary.test/v1"
+    assert model.openai_api_key.get_secret_value() == "summary-key"

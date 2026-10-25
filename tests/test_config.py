@@ -51,3 +51,41 @@ def test_checkpoint_path_defaults_to_local_data_directory():
     )
     assert settings.checkpoint_path == Path("data/langgraph-checkpoints.sqlite")
     assert settings.agent_max_steps == 6
+
+
+def test_context_budget_defaults_and_agent_step_aliases(monkeypatch):
+    required = {
+        "LLM_BASE_URL": "http://upstream.test/v1",
+        "LLM_API_KEY": "test-key",
+        "LLM_MODEL": "gpt-4o-mini",
+        "DATABASE_URL": "sqlite+pysqlite:///:memory:",
+        "EMBEDDING_API_KEY": "test-embedding-key",
+    }
+    for name, value in required.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("MAX_AGENT_STEPS", "3")
+    monkeypatch.setenv("AGENT_MAX_STEPS", "5")
+    monkeypatch.setenv("HISTORY_MAX_TOKENS", "17")
+
+    settings = load_settings(env_file=None)
+
+    assert settings.agent_max_steps == 3
+    assert settings.max_agent_steps == 3
+    assert settings.context_budget_turns == 20
+    assert settings.max_user_input_tokens == 2000
+    assert settings.max_output_tokens == 10000
+    assert settings.system_prompt_tokens == 700
+    assert settings.evidence_tokens_per_chunk == 160
+    assert settings.rerank_top_k == 10
+    assert settings.layer1_ratio == 0.7
+    assert settings.layer2_reply_keep_chars == 60
+    assert settings.layer2_tool_keep_tokens == 200
+    assert settings.tool_result_max_tokens == 3000
+    assert settings.agent_step_ai_tokens == 500
+    assert settings.summary_inject_segments == 3
+    assert settings.summary_tokens_per_segment == 250
+    assert settings.budget_safety_margin == 1000
+    assert settings.zh_chars_per_token == 1.2
+    assert settings.context_window_max_tokens == 0
+    assert settings.model_context_window == 0
+    assert settings.history_max_tokens == 17

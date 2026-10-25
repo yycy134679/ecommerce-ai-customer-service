@@ -14,6 +14,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
+    Index,
 )
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
@@ -33,6 +35,13 @@ class Conversation(Base):
     id: Mapped[str] = mapped_column(String(128), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), nullable=False, default="guest")
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="进行中")
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True, deferred=True)
+    summary_upto_msg_id: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, deferred=True
+    )
+    layer1_from_msg_id: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, deferred=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utc_now
     )
@@ -51,6 +60,26 @@ class Message(Base):
         JSON, nullable=True
     )
     tool_call_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utc_now
+    )
+
+
+class ConversationSummary(Base):
+    __tablename__ = "conversation_summaries"
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "seq", name="uq_conversation_summaries_seq"),
+        Index("ix_conversation_summaries_conversation_upto", "conversation_id", "upto_msg_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("conversations.id"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    from_msg_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    upto_msg_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utc_now
     )
