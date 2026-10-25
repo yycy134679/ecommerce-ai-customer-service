@@ -21,6 +21,6 @@
 
 本次使用假模型验证探测行为，没有重新调用真实模型或改写第六章历史报告与截图。
 
-## 待确认
+## GitHub Actions
 
-GitHub 的 Ubuntu 24.04、Node.js 22 运行结果待推送后确认；通过后在 issue 回填并关闭 #19。
+2026-10-25 推送 `40705eb` 后，[check 运行 40167618686](https://github.com/yycy134679/MewHelp-ai-customer-service/actions/runs/40167618686) 在 Ubuntu 24.04、Node.js 22 上通过：pytest 417 passed，六项浏览器场景 6 passed，编译与语法检查通过。验收完成，关闭 #19。
