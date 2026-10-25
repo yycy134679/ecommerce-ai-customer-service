@@ -14,6 +14,34 @@ from app.routes import get_model_dep
 from tests.fakes import FakeChatModel, FakeEmbeddings
 
 
+@pytest.fixture(autouse=True)
+def isolate_offline_environment(monkeypatch):
+    """测试不继承本机模型配置，也不连接外部服务。"""
+    import os
+    import socket
+
+    names = {name.casefold() for name in Settings.model_fields}
+    for field in Settings.model_fields.values():
+        alias = field.validation_alias
+        if isinstance(alias, str):
+            names.add(alias.casefold())
+        for choice in getattr(alias, "choices", []):
+            if isinstance(choice, str):
+                names.add(choice.casefold())
+    for name in list(os.environ):
+        if name.casefold() in names:
+            monkeypatch.delenv(name, raising=False)
+
+    original_connect = socket.socket.connect
+
+    def local_connect(sock, address):
+        if isinstance(address, tuple) and address[0] not in {"127.0.0.1", "::1", "localhost", "0.0.0.0"}:
+            raise AssertionError("离线测试禁止连接外部服务，请注入假模型或 HTTP 模拟传输")
+        return original_connect(sock, address)
+
+    monkeypatch.setattr(socket.socket, "connect", local_connect)
+
+
 @pytest.fixture
 def make_app(tmp_path):
     counter = {"value": 0}

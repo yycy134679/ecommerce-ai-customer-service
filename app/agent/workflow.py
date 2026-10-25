@@ -412,7 +412,7 @@ class WorkflowNodes:
         recent = self._context_dialogue(state)
         window = history_window(self.settings, state) if self.settings else messages
         known = recent_order_ids(window, self.recent_message_limit)
-        self.logger.info("history_ctx conversation_id=%s history=%s", state["conversation_id"],
+        self.logger.info("history_ctx conversation_id=%s history=%s", state.get("conversation_id", "evaluation"),
                          json.dumps(recent, ensure_ascii=False))
         for text in [original, *(item["content"] for item in recent)]:
             known.update(mentioned_order_ids(text))
