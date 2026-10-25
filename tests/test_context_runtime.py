@@ -234,3 +234,26 @@ def test_layer_two_preserves_calls_small_results_and_stable_prefix(make_app):
     calls = [call for item in third for call in getattr(item, "tool_calls", [])]
     assert {call["id"] for call in calls} == {item.tool_call_id for item in tools}
     assert [item.model_dump() for item in third[1:-2]] == [item.model_dump() for item in fourth[1:len(third)-2]]
+
+
+def test_startup_logs_acceptance_budget_and_warns_when_no_turn_fits(make_app):
+    records = []
+
+    class Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    handler = Capture()
+    logging.getLogger("app").addHandler(handler)
+    try:
+        app = make_app(FakeChatModel(), model_context_window=18000, max_output_tokens=2000,
+                       agent_max_steps=3, tool_result_max_tokens=1200, rerank_top_k=5)
+        with TestClient(app):
+            pass
+        assert any("fixed=5250 peak=7100 sliding=5650 layer1=3954 layer2=1695" in line for line in records)
+        app = make_app(FakeChatModel(), model_context_window=1)
+        with TestClient(app):
+            pass
+        assert any("上下文预算不足" in line for line in records)
+    finally:
+        logging.getLogger("app").removeHandler(handler)
