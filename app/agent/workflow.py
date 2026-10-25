@@ -17,13 +17,14 @@ from langchain_core.messages import (
     AIMessage,
     BaseMessage,
     HumanMessage,
-    RemoveMessage,
     SystemMessage,
     ToolMessage,
 )
 from langgraph.config import get_stream_writer
 from langgraph.types import interrupt
 
+from ..config import Settings
+from ..services.context import history_window, recent_dialogue
 from ..db.database import Database
 from ..knowledge.answering import citation_sources, record_low_confidence
 from ..knowledge.retrieval import KnowledgeBase
@@ -119,6 +120,7 @@ class AuditResult:
     written: bool
     message_count: int
     reason: str | None = None
+    user_db_id: int | None = None
 
 
 def _merge_trace(state: Mapping[str, Any], **updates: Any) -> dict[str, Any]:
@@ -317,14 +319,6 @@ def build_audit_messages(state: Mapping[str, Any]) -> list[NewMessage]:
                         "assistant", content, tool_calls=calls or None
                     )
                 )
-        elif isinstance(message, ToolMessage):
-            rows.append(
-                NewMessage(
-                    "tool",
-                    _text_content(message),
-                    tool_call_id=message.tool_call_id,
-                )
-            )
     final_answer = str(state.get("final_answer") or "").strip()
     if final_answer:
         has_final = any(
@@ -353,8 +347,8 @@ def write_successful_turn_audit(
         return AuditResult(False, 0, "缺少本轮用户消息")
     conversation_id = str(state["conversation_id"])
     ensure_conversation(database, conversation_id)
-    append_messages(database, conversation_id, rows)
-    return AuditResult(True, len(rows))
+    ids = append_messages(database, conversation_id, rows)
+    return AuditResult(True, len(rows), user_db_id=ids[0])
 
 
 class WorkflowNodes:
@@ -374,8 +368,10 @@ class WorkflowNodes:
         intent_timeout_seconds: float = 5.0,
         retrieval_timeout_seconds: float = 60.0,
         recent_message_limit: int = 6,
+        settings: Settings | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
+        self.settings = settings
         self.model = model
         self.intent_model = intent_model or model
         self.intent_classifier = (
@@ -403,12 +399,21 @@ class WorkflowNodes:
             return
         writer(event)
 
+    def _context_dialogue(self, state: ConversationState) -> list[dict[str, str]]:
+        if self.settings is not None:
+            return recent_dialogue(self.settings, state)
+        return _recent_dialogue(list(state.get("messages") or []), state["user_message"],
+                                self.recent_message_limit)
+
     async def resolve_coreference(self, state: ConversationState) -> dict[str, Any]:
         """补全问题并核对订单号来源，原始消息始终保留。"""
         original = state["user_message"]
         messages = list(state.get("messages") or [])
-        recent = _recent_dialogue(messages, original, self.recent_message_limit)
-        known = recent_order_ids(messages, self.recent_message_limit)
+        recent = self._context_dialogue(state)
+        window = history_window(self.settings, state) if self.settings else messages
+        known = recent_order_ids(window, self.recent_message_limit)
+        self.logger.info("history_ctx conversation_id=%s history=%s", state.get("conversation_id", "evaluation"),
+                         json.dumps(recent, ensure_ascii=False))
         for text in [original, *(item["content"] for item in recent)]:
             known.update(mentioned_order_ids(text))
         usage = state.get("token_usage")
@@ -472,11 +477,7 @@ class WorkflowNodes:
             "intent_fallback_model": None,
             "intent_primary_error": None,
         }
-        recent = _recent_dialogue(
-            list(state.get("messages") or []),
-            state["user_message"],
-            self.recent_message_limit,
-        )
+        recent = self._context_dialogue(state)
         try:
             pending = self.intent_classifier.classify(
                 state.get("resolved_query") or state["user_message"], recent,
@@ -798,30 +799,6 @@ class WorkflowNodes:
         """弱证据或 Agent 失败时统一兜底，正文不带任何引用。"""
 
         stop_reason = state.get("stop_reason") or "fallback"
-        messages = list(state.get("messages") or [])
-        turn_start = next(
-            (
-                index
-                for index in range(len(messages) - 1, -1, -1)
-                if isinstance(messages[index], HumanMessage)
-            ),
-            0,
-        )
-        result_ids = {
-            message.tool_call_id
-            for message in messages[turn_start:]
-            if isinstance(message, ToolMessage) and message.tool_call_id
-        }
-        removals = [
-            RemoveMessage(id=message.id)
-            for message in messages[turn_start:]
-            if isinstance(message, AIMessage)
-            and message.id
-            and any(
-                str(call.get("id") or "") not in result_ids
-                for call in (message.tool_calls or [])
-            )
-        ]
         text = (
             SCOPE_FALLBACK
             if stop_reason == "knowledge_out_of_scope"
@@ -834,7 +811,6 @@ class WorkflowNodes:
             [],
             clear_evidence=True,
             evidence_strength="weak",
-            prefix_messages=removals,
         )
 
     def _fixed_response(
@@ -965,6 +941,11 @@ class WorkflowNodes:
         }
         if state.get("turn_status") == "succeeded" and not result.written:
             raise RuntimeError(f"本轮消息审计未写入：{result.reason or '未知原因'}")
-        return {
-            "trace": _merge_trace(state, audit=audit),
-        }
+        update: dict[str, Any] = {"trace": _merge_trace(state, audit=audit)}
+        if result.user_db_id is not None:
+            user = next(message for message in reversed(state["messages"])
+                        if isinstance(message, HumanMessage))
+            update["messages"] = [user.model_copy(update={
+                "additional_kwargs": {**user.additional_kwargs, "db_id": result.user_db_id},
+            })]
+        return update

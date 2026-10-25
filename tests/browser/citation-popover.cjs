@@ -56,6 +56,16 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     await page.waitForFunction(() => !document.querySelector('#send').disabled);
   };
   const closed = async () => { await panel.waitFor({ state: 'detached' }); };
+  const openSettledCitation = async (citation, touch = false) => {
+    await citation.scrollIntoViewIfNeeded();
+    // 等浏览器完成滚动和尺寸事件，避免它们在浮层打开后把浮层关掉。
+    await page.evaluate(() => new Promise(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
+    if (touch) await citation.tap();
+    else await citation.click();
+    await panel.waitFor({ state: 'visible' });
+  };
   const bounds = async () => {
     const box = await panel.boundingBox();
     const view = page.viewportSize();
@@ -109,10 +119,10 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     await citations.nth(2).click();
     assert.equal(await panel.locator('.source-path').textContent(), '第1轮 / 来源1');
     await page.setViewportSize({ width: 768, height: 900 }); await closed();
-    await citations.last().click(); await bounds(); await screenshot('tablet');
+    await openSettledCitation(citations.last()); await bounds(); await screenshot('tablet');
     await page.setViewportSize({ width: 390, height: 700 }); await closed();
-    await citations.last().tap(); await bounds(); await screenshot('mobile');
-    await citations.nth(4).click(); await bounds();
+    await openSettledCitation(citations.last(), true); await bounds(); await screenshot('mobile');
+    await openSettledCitation(citations.nth(4)); await bounds();
     anchorBox = await citations.nth(4).boundingBox(); panelBox = await panel.boundingBox();
     assert.ok(panelBox.y + panelBox.height <= anchorBox.y - 7);
     await screenshot('mobile-long');

@@ -480,13 +480,17 @@ def run_offline_acceptance() -> AcceptanceReport:
             llm_base_url="http://offline.test/v1",
             llm_api_key="offline-key",
             llm_model="offline-model",
+            model_context_window=128000,
+            intent_backend="chat",
+            intent_model="",
             embedding_api_key="offline-embedding-key",
             database_url=f"sqlite+pysqlite:///{root / 'business.sqlite'}",
             checkpoint_path=root / "checkpoints.sqlite",
             knowledge_dir=root / "knowledge",
             retrieval_strategy="hybrid_rerank",
         )
-        app = create_app(settings, chat_model=model)
+        app = create_app(settings, chat_model=model, intent_model=model,
+                         summary_model=FakeChatModel(fail=True))
         Base.metadata.create_all(app.state.database.engine)
         knowledge = _ScriptedKnowledge([_strong_report(), _weak_report()])
         app.state.knowledge = knowledge

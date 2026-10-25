@@ -202,10 +202,11 @@ def test_tool_turn_events_persistence_and_history(make_app):
     assert end["ok"] is True and end["attempts"] == 1
 
     rows = message_rows(app, session_id)
-    assert [row[0] for row in rows] == ["user", "assistant", "tool", "assistant"]
+    assert [row[0] for row in rows] == ["user", "assistant", "assistant"]
     assert rows[1][2][0]["id"] == "call_logistics"
-    assert rows[2][3] == "call_logistics"
-    assert json.loads(rows[2][1])["ok"] is True
+    tool_result = next(message for message in model.seen[1] if message.type == "tool")
+    assert tool_result.tool_call_id == "call_logistics"
+    assert json.loads(tool_result.content)["ok"] is True
 
     assert len(model.bind_calls) == 2
     assert "query_logistics" in model.bind_calls[0]["names"]

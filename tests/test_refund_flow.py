@@ -5,6 +5,7 @@ from contextlib import aclosing
 
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import ToolMessage
 from sqlalchemy import select
 
 from app.agent.runtime import NoPendingOrderSelection
@@ -94,7 +95,8 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         assert state.values["expanded_queries"] == ["退款办理条件", "退货退款流程", "售后申请政策"]
         rows = message_rows(app, "refund")
         assert rows[0][:2] == ("user", "我要退款")
-        assert sum(role == "tool" and '"order_id"' in content for role, content, _, _ in rows) == 1
+        assert not any(role == "tool" for role, _, _, _ in rows)
+        assert any(call["name"] == "query_order" for _, _, calls, _ in rows for call in calls)
         assert model.bind_calls[0]["names"] == ["query_logistics", "suggest_actions"]
         assert len(model.structured_seen) == 3  # 恢复不重跑指代消解、分类。
         ticket = client.post("/api/actions/create-refund", json={
@@ -108,6 +110,33 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
             assert row.ticket_type == "退货退款"
             assert "不想要了（七天无理由）" in row.description and "暂时不需要了" in row.description
         assert client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen["order_id"]}).status_code == 409
+
+
+def test_follow_up_after_checkpoint_delete_recovers_selected_order_from_audit(make_app):
+    model = refund_model()
+    app = make_app(model)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        resumed = client.post(
+            "/api/actions/resume",
+            json={"session_id": "refund", "order_id": chosen},
+        )
+        assert parse_sse(resumed.text)[-1][0] == "done"
+        client.portal.call(app.state.agent_runtime.checkpointer.adelete_thread, "refund")
+
+        model.coreference_queue.append(coref("那单后来怎么样", chosen, True))
+        model.structured_queue.append({"intent": "订单", "confidence": 0.95})
+        model.turns.append({"text": "那单仍在等待退款处理。"})
+        follow_up = post_chat(client, "那单后来怎么样")
+        assert follow_up[-1][0] == "done"
+        state = snapshot(client, app, "refund").values
+
+    assert state["order_id"] == chosen
+    assert state["trace"]["order_id_rejected"] is False
+    assert all(not getattr(item, "tool_calls", []) for item in model.seen[-1])
+    assert all(not isinstance(item, ToolMessage) for item in model.seen[-1])
 
 
 def test_explicit_order_is_fetched_and_generic_policy_skips_selection(make_app):

@@ -18,7 +18,8 @@ from tests.helpers import index_chunks
 root = Path(tempfile.mkdtemp(prefix='mewhelp-refund-browser-'))
 settings = Settings(
     _env_file=None, llm_base_url='http://upstream.invalid/v1', llm_api_key='test-key',
-    llm_model='test-model', embedding_api_key='test-key',
+    llm_model='test-model', model_context_window=128000, embedding_api_key='test-key',
+    intent_backend='chat', intent_model='',
     database_url=f'sqlite+pysqlite:///{root}/business.sqlite', checkpoint_path=root / 'checkpoints.sqlite',
     retrieval_strategy='dense', retrieval_min_score=-1,
 )
@@ -30,7 +31,7 @@ model = FakeChatModel(
         {'text': '这单尚未发货，可申请退款。[1]'},
     ],
 )
-app = create_app(settings, chat_model=model)
+app = create_app(settings, chat_model=model, intent_model=model, summary_model=FakeChatModel(fail=True))
 Base.metadata.create_all(app.state.database.engine)
 app.state.vector_store = InMemoryVectorStore()
 app.state.embeddings = FakeEmbeddings()

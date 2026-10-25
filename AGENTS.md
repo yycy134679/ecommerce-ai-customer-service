@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-MewHelp 是面向电商售后的智能客服。第六章用唯一的 LangGraph 图补全指代、分流八类意图；退款售后先查订单和政策，缺订单号时暂停并让顾客点选。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
+MewHelp 是面向电商售后的智能客服。第七章用唯一的 LangGraph 图补全指代、分流八类意图，并以三层上下文保留长会话；退款售后先查订单和政策，缺订单号时暂停并让顾客点选。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
 
 ## 运行
 
@@ -18,7 +18,7 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest -q
 ```
 
-只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`，另有 `/kb` 录入页和 `/rag-eval` 评估页。已有环境的升级步骤见 [README](README.md#从第五章升级)。
+只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`，另有 `/kb` 录入页和 `/rag-eval` 评估页。已有环境的升级步骤见 [README](README.md#从第六章升级)。
 
 ## 技术栈
 
@@ -32,11 +32,12 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、SQLite 检查�
 - `app/web/` 由 `app.frontend()` 同源托管，保持零构建，不额外引入 Node 或前端框架。离线测试使用假模型、临时 SQLite 和内存向量库。
 - 知识块原文以 MySQL 为准，Milvus 保存可重建的检索副本；SQLite 检查点只保存运行时会话状态。
 - `create_ticket` 不绑定给 Agent；只有顾客提交前端表单才建单。转人工仅在前端模拟。工具边界见 [ADR 0004](docs/adr/0004-workflow-react-agent.md)；修改分流、退款售后或暂停恢复前，读 [ADR 0005](docs/adr/0005-intent-routing-refund-flow.md)。
+- 修改历史预算、摘要、消息审计或历史恢复前，读 [ADR 0006](docs/adr/0006-three-layer-context-and-summary.md)。
 - 文档、代码注释和提交消息使用中文；不提交 `.env`，不把密钥写进日志和错误响应。
 
 ## 当前状态
 
-第六章已通过本机真实环境功能验收，评估结果和两条指代未命中见 [第六章开发记录](dev-notes/ch06.md)；任务完成情况以 GitHub issue 为准。
+第七章实现、自动化验收、真实摘要模型评估、真实模型端到端验收和本机服务检查见 [第七章开发记录](dev-notes/ch07.md)；外部 Jev 在验收中出现过一次偶发超时，按设计进入“其他”兜底。第六章历史评估见 [第六章开发记录](dev-notes/ch06.md)，任务状态以 GitHub issue 为准。
 
 维护知识库前，读 [六份知识文档与恢复](README.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
 

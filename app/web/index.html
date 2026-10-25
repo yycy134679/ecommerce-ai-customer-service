@@ -41,12 +41,18 @@
         </nav>
 
         <section class="rail-section session-card" aria-labelledby="session-title">
-          <h2 id="session-title">本次会话</h2>
-          <code id="session-label" title="尚未开始">尚未开始</code>
+          <div class="session-card-head">
+            <h2 id="session-title">历史会话</h2>
+            <code id="session-label" title="尚未开始">尚未开始</code>
+          </div>
           <button class="btn-secondary new-chat" id="new-chat" type="button">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
             开新对话
           </button>
+          <nav class="conversation-nav" id="conversation-nav" aria-label="历史会话">
+            <ol class="conversation-list" id="conversation-list"></ol>
+          </nav>
+          <p class="conversation-empty" id="conversation-empty" hidden>还没有历史会话</p>
         </section>
 
         <div class="rail-foot">

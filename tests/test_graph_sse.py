@@ -373,9 +373,7 @@ def test_business_order_uses_two_tool_rounds_in_dependency_order(make_app):
     assert [row[0] for row in message_rows(app, "order-session")] == [
         "user",
         "assistant",
-        "tool",
         "assistant",
-        "tool",
         "assistant",
     ]
 

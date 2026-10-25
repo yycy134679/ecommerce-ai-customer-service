@@ -18,7 +18,13 @@ from .knowledge.answering import EvidenceGuard
 from .knowledge.retrieval import KnowledgeBase
 from .knowledge.vectorization import VectorizationTasks
 from .knowledge.vector_store import MilvusVectorStore
-from .model import build_chat_model, build_embedding_model, build_intent_model, build_reranker_model
+from .model import (
+    build_chat_model,
+    build_embedding_model,
+    build_intent_model,
+    build_reranker_model,
+    build_summary_model,
+)
 from .routes import router
 from .tools.registry import build_registry
 
@@ -31,14 +37,27 @@ def create_app(
     *,
     chat_model: BaseChatModel | None = None,
     intent_model: BaseChatModel | IntentClassifier | None = None,
+    summary_model: BaseChatModel | None = None,
 ) -> FastAPI:
     settings = settings or load_settings()
     app_logger = logging.getLogger("app")
     app_logger.setLevel(logging.INFO)
-    if not app_logger.handlers:
+    if not any(type(handler) is logging.StreamHandler for handler in app_logger.handlers):
         handler = logging.StreamHandler()
         handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
         app_logger.addHandler(handler)
+    log_path = Path("log/app.log").resolve()
+    if not any(
+        isinstance(handler, logging.FileHandler)
+        and Path(handler.baseFilename) == log_path
+        for handler in app_logger.handlers
+    ):
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        file_handler = logging.FileHandler(log_path, encoding="utf-8")
+        file_handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s: %(message)s")
+        )
+        app_logger.addHandler(file_handler)
     app_logger.propagate = False
 
     @asynccontextmanager
@@ -46,6 +65,7 @@ def create_app(
         await application.state.agent_runtime.start(
             model=application.state.chat_model,
             intent_model=application.state.intent_model,
+            summary_model=application.state.summary_model,
             registry=application.state.tool_registry,
             knowledge=application.state.knowledge,
         )
@@ -58,6 +78,7 @@ def create_app(
     app.state.settings = settings
     app.state.chat_model = chat_model or build_chat_model(settings)
     app.state.intent_model = intent_model or build_intent_model(settings, app.state.chat_model)
+    app.state.summary_model = summary_model or build_summary_model(settings)
     app.state.database = Database(settings.database_url)
     app.state.material_store = MaterialStore(settings.knowledge_dir, app.state.database)
     app.state.vector_tasks = VectorizationTasks(batch_size=32)
@@ -76,6 +97,7 @@ def create_app(
         understanding=QueryUnderstanding(app.state.chat_model, settings.structured_output_method),
         guard=EvidenceGuard(app.state.chat_model, settings.structured_output_method),
         rerank_min_score=settings.rerank_min_score,
+        rerank_top_k=settings.rerank_top_k,
     )
     app.state.tool_registry = build_registry(app.state.database)
     app.state.agent_runtime = AgentRuntime(settings, app.state.database)

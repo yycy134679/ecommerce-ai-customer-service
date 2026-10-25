@@ -18,6 +18,9 @@
     send: document.querySelector("#send"),
     newChat: document.querySelector("#new-chat"),
     sessionLabel: document.querySelector("#session-label"),
+    conversationNav: document.querySelector("#conversation-nav"),
+    conversationList: document.querySelector("#conversation-list"),
+    conversationEmpty: document.querySelector("#conversation-empty"),
     announcer: document.querySelector("#announcer"),
     ticketDialog: document.querySelector("#ticket-dialog"),
     refundOrder: document.querySelector("#refund-order"),
@@ -49,9 +52,25 @@
   let refundOrderId = "";
   let ticketSessionId = "";
   let pendingSelection = null;
+  let conversationItems = [];
+  let conversationListRequestSequence = 0;
+  let conversationHistoryRequestSequence = 0;
+  let conversationListController = null;
+  let conversationHistoryController = null;
+  let historyLoading = false;
 
   updateSessionLabel();
   resizeInput();
+  void refreshConversations();
+  window.setInterval(() => {
+    if (!document.hidden) void refreshConversations();
+  }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void refreshConversations();
+  });
+  window.addEventListener("focus", () => {
+    if (!document.hidden) void refreshConversations();
+  });
 
   elements.messages.addEventListener("scroll", () => {
     closeSource();
@@ -64,7 +83,7 @@
 
   elements.composer.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || historyLoading) return;
     const text = elements.input.value.trim();
     if (!text) {
       elements.input.focus();
@@ -100,11 +119,17 @@
   });
 
   elements.newChat.addEventListener("click", () => {
+    if (busy) return;
+    conversationHistoryRequestSequence += 1;
+    conversationHistoryController?.abort();
+    conversationHistoryController = null;
+    setHistoryLoading(false);
     if (activeController) activeController.abort();
     activeController = null;
     setBusy(false);
     sessionId = "";
     updateSessionLabel();
+    updateConversationSelection();
     closeTicketDialog(false);
     pendingSelection?.disable();
     pendingSelection = null;
@@ -245,6 +270,7 @@
         if (receivedText || actions.length)
           assistant.complete(sources, actions);
         announce(assistant.plainText() || "客服回复完成。");
+        void refreshConversations();
       }
     } catch (error) {
       if (error.name === "AbortError") return;
@@ -264,9 +290,11 @@
     }
   }
 
-  function appendUserMessage(text) {
+  function appendUserMessage(text, { historical = false } = {}) {
     const article = document.createElement("article");
-    article.className = "message message--user";
+    article.className = historical
+      ? "message message--user message--history"
+      : "message message--user";
 
     const head = document.createElement("div");
     head.className = "message-head";
@@ -280,9 +308,33 @@
     body.className = "bubble-text";
     body.textContent = text;
     bubble.append(body);
-    article.append(head, bubble);
+    if (historical) article.append(bubble);
+    else article.append(head, bubble);
     elements.messages.append(article);
     return article;
+  }
+
+  function appendHistoricalAssistantMessage(text) {
+    const article = document.createElement("article");
+    article.className = "message message--assistant message--history";
+    const head = document.createElement("div");
+    head.className = "message-head";
+    const mark = document.createElement("span");
+    mark.className = "mini-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "M";
+    const author = document.createElement("span");
+    author.className = "author";
+    author.textContent = "MewHelp";
+    head.append(mark, author);
+    const bubble = document.createElement("div");
+    bubble.className = "bubble bubble--assistant";
+    const body = document.createElement("div");
+    body.className = "bubble-text markdown";
+    body.append(renderMarkdown(text, () => null));
+    bubble.append(body);
+    article.append(head, bubble);
+    elements.messages.append(article);
   }
 
   function appendAssistantMessage() {
@@ -1259,15 +1311,201 @@
     return { event, data };
   }
 
+  async function refreshConversations() {
+    const requestSequence = ++conversationListRequestSequence;
+    conversationListController?.abort();
+    const controller = new AbortController();
+    conversationListController = controller;
+    elements.conversationNav.setAttribute("aria-busy", "true");
+
+    try {
+      const response = await fetch("/api/conversations?user_id=guest", {
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("conversation list unavailable");
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error("invalid conversation list");
+      if (requestSequence !== conversationListRequestSequence) return;
+      conversationItems = normalizeConversations(data);
+      renderConversations();
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      // 侧栏是次要功能，失败时保留当前列表，不打断聊天。
+    } finally {
+      if (
+        requestSequence === conversationListRequestSequence &&
+        conversationListController === controller
+      ) {
+        conversationListController = null;
+        elements.conversationNav.setAttribute("aria-busy", "false");
+      }
+    }
+  }
+
+  function normalizeConversations(data) {
+    return data
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id === "string" &&
+          item.id.length > 0 &&
+          typeof item.preview === "string",
+      )
+      .sort((left, right) => {
+        const leftTime = Date.parse(left.created_at);
+        const rightTime = Date.parse(right.created_at);
+        if (Number.isNaN(leftTime) || Number.isNaN(rightTime)) return 0;
+        return rightTime - leftTime;
+      })
+      .slice(0, 50);
+  }
+
+  function renderConversations() {
+    const fragment = document.createDocumentFragment();
+    const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
+      month: "2-digit",
+      day: "2-digit",
+    });
+
+    for (const item of conversationItems) {
+      const listItem = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conversation-item";
+      button.dataset.conversationId = item.id;
+      button.disabled = busy;
+      if (item.id === sessionId) button.setAttribute("aria-current", "page");
+
+      const preview = document.createElement("span");
+      preview.className = "conversation-preview";
+      preview.textContent = item.preview.trim() || "新会话";
+
+      const meta = document.createElement("span");
+      meta.className = "conversation-meta";
+      const createdAt = new Date(item.created_at);
+      if (!Number.isNaN(createdAt.getTime())) {
+        const time = document.createElement("time");
+        time.dateTime = createdAt.toISOString();
+        time.textContent = dateFormatter.format(createdAt);
+        meta.append(time);
+      } else {
+        meta.append(document.createElement("span"));
+      }
+      if (item.has_summary) {
+        const badge = document.createElement("span");
+        badge.className = "conversation-summary";
+        badge.textContent = "已摘要";
+        meta.append(badge);
+      }
+
+      button.append(preview, meta);
+      button.addEventListener("click", () => {
+        void selectConversation(item.id);
+      });
+      listItem.append(button);
+      fragment.append(listItem);
+    }
+
+    elements.conversationList.replaceChildren(fragment);
+    elements.conversationEmpty.hidden = conversationItems.length > 0;
+  }
+
+  async function selectConversation(id) {
+    if (busy || !id || id === sessionId) return;
+    const requestSequence = ++conversationHistoryRequestSequence;
+    conversationHistoryController?.abort();
+    const controller = new AbortController();
+    conversationHistoryController = controller;
+    setHistoryLoading(true);
+    elements.conversationNav.setAttribute("aria-busy", "true");
+
+    try {
+      const response = await fetch(
+        `/api/conversations/${encodeURIComponent(id)}/messages`,
+        {
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        },
+      );
+      if (!response.ok) throw new Error("conversation history unavailable");
+      const messages = await response.json();
+      if (!Array.isArray(messages)) throw new Error("invalid conversation history");
+      const validMessages = messages.filter(
+        (message) =>
+          message &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.content === "string" &&
+          message.content.trim().length > 0,
+      );
+      if (
+        requestSequence !== conversationHistoryRequestSequence ||
+        busy ||
+        conversationHistoryController !== controller
+      )
+        return;
+
+      sessionId = id;
+      closeTicketDialog(false);
+      pendingSelection?.disable();
+      pendingSelection = null;
+      updateSessionLabel();
+      clearConversation();
+      if (validMessages.length) elements.emptyState.hidden = true;
+      for (const message of validMessages) {
+        if (message.role === "user")
+          appendUserMessage(message.content, { historical: true });
+        else appendHistoricalAssistantMessage(message.content);
+      }
+      updateConversationSelection();
+      elements.messages.scrollTop = elements.messages.scrollHeight;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      // 历史加载失败时保留原会话，静默等待用户重试。
+    } finally {
+      if (
+        requestSequence === conversationHistoryRequestSequence &&
+        conversationHistoryController === controller
+      ) {
+        conversationHistoryController = null;
+        setHistoryLoading(false);
+        elements.conversationNav.setAttribute("aria-busy", "false");
+      }
+    }
+  }
+
+  function updateConversationSelection() {
+    elements.conversationList
+      .querySelectorAll(".conversation-item")
+      .forEach((button) => {
+        if (button.dataset.conversationId === sessionId)
+          button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+  }
+
   function setBusy(value) {
     busy = value;
-    elements.send.disabled = value;
-    elements.composer.setAttribute("aria-busy", String(value));
+    elements.send.disabled = value || historyLoading;
+    elements.newChat.disabled = value;
+    elements.conversationList
+      .querySelectorAll(".conversation-item")
+      .forEach((button) => {
+        button.disabled = value;
+      });
+    elements.composer.setAttribute("aria-busy", String(value || historyLoading));
     const label = elements.send.querySelector("span");
     if (label) label.textContent = value ? "生成中" : "发送";
     document.querySelectorAll("[data-prompt]").forEach((button) => {
       button.disabled = value;
     });
+  }
+
+  function setHistoryLoading(value) {
+    historyLoading = value;
+    elements.send.disabled = busy || value;
+    elements.composer.setAttribute("aria-busy", String(busy || value));
+    if (!value) elements.conversationNav.setAttribute("aria-busy", "false");
   }
 
   function resizeInput() {

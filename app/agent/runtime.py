@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import time
 from contextlib import AsyncExitStack, aclosing
 from typing import Any, AsyncIterator, cast
 
@@ -10,14 +12,25 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, StateSnapshot
+from pydantic import ValidationError
 
 from ..config import Settings
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
-from ..repositories.conversations import ensure_conversation
-from ..repositories.messages import NewMessage, StoredMessage, append_messages, list_messages
+from ..repositories.conversations import (
+    ensure_conversation, read_context, update_layer1_anchor, append_summary,
+)
+from ..repositories.messages import NewMessage, StoredMessage, append_messages, list_messages, list_dialogue_range
 from ..services.events import ChatEvent
-from ..services.trimming import trimmed_history
+from ..services.context import (
+    UserInputTooLong,
+    budget_for,
+    layer_tokens,
+    log_budget,
+    next_layer1_anchor,
+    validate_user_input,
+)
+from ..services.summary import SummaryResult, summary_messages
 from ..tools.registry import ToolRegistry
 from .intent import IntentClassifier
 from .graph import build_conversation_graph
@@ -30,27 +43,54 @@ logger = logging.getLogger(__name__)
 STREAM_ERROR_MESSAGE = "模型服务暂时不可用，请稍后重试"
 
 
+def _summary_failure_reason(exc: Exception) -> str:
+    """只保留可诊断字段；不记录模型返回正文或请求信息。"""
+
+    if isinstance(exc, ValidationError):
+        details = []
+        for error in exc.errors(include_input=False, include_url=False):
+            location = ".".join(str(item) for item in error.get("loc", ()))
+            message = str(error.get("msg") or "格式无效")
+            details.append(f"{location}: {message}" if location else message)
+        return f"ValidationError: {'; '.join(details)}"
+    status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        response = getattr(exc, "response", None)
+        status = getattr(response, "status_code", None)
+    suffix = f": HTTP {status}" if isinstance(status, int) else ""
+    return f"{type(exc).__name__}{suffix}"
+
+
+def _stored_tool_call_marker(call: dict[str, Any]) -> str:
+    """把审计中的调用还原成文字，保留历史恢复需要的事实。"""
+
+    name = str(call.get("name") or "工具")
+    args = call.get("args")
+    details: list[str] = []
+    if name == "query_order" and isinstance(args, dict):
+        order_id = args.get("order_id")
+        if isinstance(order_id, (str, int)) and str(order_id).strip():
+            details.append(f"订单号 {order_id}")
+    if isinstance(args, dict) and args:
+        rendered = json.dumps(
+            args, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        details.append(f"参数 {rendered}")
+    return f"{name}（{'；'.join(details)}）" if details else name
+
+
 def _stored_messages_to_langchain(rows: list[StoredMessage]) -> list[BaseMessage]:
     messages: list[BaseMessage] = []
     for row in rows:
         if row.role == "user":
-            messages.append(HumanMessage(content=row.content))
+            messages.append(HumanMessage(content=row.content, id=f"db-{row.id}",
+                                         additional_kwargs={"db_id": row.id}))
         elif row.role == "assistant":
-            tool_calls = [
-                {
-                    "name": str(call.get("name") or ""),
-                    "args": call.get("args") or {},
-                    "id": str(call.get("id") or ""),
-                    "type": "tool_call",
-                }
-                for call in row.tool_calls
-                if call.get("name")
-            ]
-            messages.append(AIMessage(content=row.content, tool_calls=tool_calls))
-        elif row.role == "tool" and row.tool_call_id:
-            messages.append(
-                ToolMessage(content=row.content, tool_call_id=row.tool_call_id)
-            )
+            calls = "、".join(_stored_tool_call_marker(call) for call in row.tool_calls)
+            content = row.content + (f"（已调用 {calls}，结果从略）" if calls else "")
+            if content:
+                messages.append(AIMessage(content=content))
+        # 工具结果只存在检查点；旧 tool 行不再恢复。
     return messages
 
 
@@ -78,6 +118,8 @@ class AgentRuntime:
         self._checkpointer: AsyncSqliteSaver | None = None
         self._graph: CompiledStateGraph | None = None
         self._locks: dict[str, asyncio.Lock] = {}
+        self._summary_tasks: dict[str, asyncio.Task] = {}
+        self._summary_model: BaseChatModel | None = None
 
     @property
     def graph(self) -> CompiledStateGraph:
@@ -105,12 +147,15 @@ class AgentRuntime:
         *,
         model: BaseChatModel,
         intent_model: BaseChatModel | IntentClassifier | None = None,
+        summary_model: BaseChatModel | None = None,
         registry: ToolRegistry,
         knowledge: KnowledgeBase,
     ) -> None:
         if self._exit_stack is not None:
             return
 
+        log_budget(self.settings)
+        self._summary_model = summary_model or model
         checkpoint_path = self.settings.checkpoint_path
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         stack = AsyncExitStack()
@@ -121,6 +166,7 @@ class AgentRuntime:
             await checkpointer.setup()
             workflow = WorkflowNodes(
                 model=model,
+                settings=self.settings,
                 intent_model=intent_model,
                 registry=registry,
                 tool_timeout_seconds=self.settings.tool_timeout_seconds,
@@ -150,6 +196,13 @@ class AgentRuntime:
         self._graph = graph
 
     async def close(self) -> None:
+        tasks = list(self._summary_tasks.values())
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self._summary_tasks.clear()
+        self._summary_model = None
         stack, self._exit_stack = self._exit_stack, None
         self._checkpointer = None
         self._graph = None
@@ -203,11 +256,11 @@ class AgentRuntime:
             rows = await asyncio.to_thread(
                 list_messages, self.database, conversation_id
             )
-            history = trimmed_history(
-                self.settings, _stored_messages_to_langchain(rows)
-            )
+            history = _stored_messages_to_langchain(rows)
 
+        context = await asyncio.to_thread(read_context, self.database, conversation_id)
         state: dict[str, Any] = {
+            **context,
             "messages": [*history, HumanMessage(content=message)],
             "conversation_id": conversation_id,
             "customer_id": customer_id,
@@ -251,6 +304,73 @@ class AgentRuntime:
             raise RuntimeError("本轮消息审计没有成功写入")
         return state
 
+    async def wait_for_summaries(self) -> None:
+        """测试可等所有已触发任务落库；聊天流不调用。"""
+        while self._summary_tasks:
+            await asyncio.gather(*list(self._summary_tasks.values()), return_exceptions=True)
+
+    async def _settle_context(self, state: ConversationState) -> None:
+        """轮末已完成审计；结算失败只记日志，不撤回回复。"""
+        cid = state["conversation_id"]
+        try:
+            latest = await asyncio.to_thread(read_context, self.database, cid)
+            state = cast(ConversationState, {**state, **latest})
+            anchor = next_layer1_anchor(self.settings, state)
+            if anchor is not None and anchor > int(state.get("layer1_from_msg_id") or 0):
+                await asyncio.to_thread(update_layer1_anchor, self.database, cid, anchor)
+                logger.info("层1 降级 %s→%s conversation_id=%s",
+                            state.get("layer1_from_msg_id") or 0, anchor, cid)
+                state = cast(ConversationState, {**state, "layer1_from_msg_id": anchor})
+            _, layer2 = layer_tokens(self.settings, state)
+            budget = budget_for(self.settings)
+            if layer2 <= budget.layer2:
+                return
+            if cid in self._summary_tasks:
+                logger.info("summary skipped conversation_id=%s from_msg_id=%s upto_msg_id=%s 原因=已有任务",
+                            cid, int(state.get("summary_upto_msg_id") or 0) + 1,
+                            state.get("layer1_from_msg_id"))
+                return
+            upto = int(state.get("layer1_from_msg_id") or 0)
+            previous = int(state.get("summary_upto_msg_id") or 0)
+            if upto <= previous:
+                return
+            logger.info("summary trigger 层2 约 %s token > 预算 %s conversation_id=%s from_msg_id=%s upto_msg_id=%s",
+                        layer2, budget.layer2, cid, previous + 1, upto)
+            task = asyncio.create_task(self._summarize(cid, previous, upto, state.get("summary") or ""))
+            self._summary_tasks[cid] = task
+            task.add_done_callback(lambda completed: self._summary_tasks.pop(cid, None))
+        except Exception:
+            logger.exception("层末结算失败 conversation_id=%s", cid)
+
+    async def _summarize(self, cid: str, previous: int, upto: int, background: str) -> None:
+        started = time.monotonic()
+        logger.info("summary start conversation_id=%s from_msg_id=%s upto_msg_id=%s", cid, previous + 1, upto)
+        try:
+            rows = await asyncio.to_thread(list_dialogue_range, self.database, cid, previous, upto)
+            if not rows:
+                logger.info("summary skipped conversation_id=%s from_msg_id=%s upto_msg_id=%s 原因=无新增原文 elapsed_ms=%.1f",
+                            cid, previous + 1, upto, (time.monotonic() - started) * 1000)
+                return
+            assert self._summary_model is not None
+            response = await self._summary_model.ainvoke(summary_messages(background, rows))
+            parsed = SummaryResult.model_validate_json(response.content)
+            # 锚点和投影的提交与下一轮入口互斥，模型请求不占会话锁。
+            async with self.lock_for(cid):
+                seq = await asyncio.to_thread(append_summary, self.database, cid,
+                                               rows[0].id, upto, parsed.summary,
+                                               self.settings.summary_inject_segments)
+            logger.info("summary done 第%s段 conversation_id=%s from_msg_id=%s upto_msg_id=%s elapsed_ms=%.1f",
+                        seq, cid, rows[0].id, upto, (time.monotonic() - started) * 1000)
+        except asyncio.CancelledError:
+            logger.info("summary skipped conversation_id=%s from_msg_id=%s upto_msg_id=%s 原因=应用关闭 elapsed_ms=%.1f",
+                        cid, previous + 1, upto, (time.monotonic() - started) * 1000)
+            raise
+        except Exception as exc:
+            # 不把 SDK 请求信息或模型原始输出写进错误日志。
+            logger.warning("summary failed conversation_id=%s from_msg_id=%s upto_msg_id=%s reason=%s elapsed_ms=%.1f",
+                           cid, previous + 1, upto, _summary_failure_reason(exc),
+                           (time.monotonic() - started) * 1000)
+
     async def run_turn(
         self,
         conversation_id: str,
@@ -260,13 +380,17 @@ class AgentRuntime:
     ) -> ConversationState:
         """非流式运行同一张图；失败时清理检查点后抛出。"""
 
+        validate_user_input(self.settings, message)
         async with self.lock_for(conversation_id):
             try:
                 state, config = await self._prepare_input(
                     conversation_id, message, customer_id
                 )
                 await self.graph.ainvoke(state, config)
-                return await self._result_state(conversation_id)
+                result = await self._result_state(conversation_id)
+                if result.get("turn_status") == "succeeded":
+                    await self._settle_context(result)
+                return result
             except BaseException:
                 await self._discard_thread(conversation_id)
                 raise
@@ -275,6 +399,7 @@ class AgentRuntime:
         self, conversation_id: str, message: str, *, customer_id: str = "guest",
     ) -> AsyncIterator[ChatEvent]:
         """普通轮次与恢复轮次共用收流、完成判断和检查点清理。"""
+        validate_user_input(self.settings, message)
         async with self.lock_for(conversation_id):
             try:
                 state, config = await self._prepare_input(conversation_id, message, customer_id)
@@ -367,6 +492,7 @@ class AgentRuntime:
                 finished = True
                 yield ChatEvent("interrupt", final_state["interrupt"])
                 return
+            await self._settle_context(final_state)
             actions = project_actions(final_state.get("action_suggestions"))
             if actions:
                 yield ChatEvent("actions", {"items": actions})

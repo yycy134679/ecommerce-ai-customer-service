@@ -14,11 +14,42 @@ from app.routes import get_model_dep
 from tests.fakes import FakeChatModel, FakeEmbeddings
 
 
+@pytest.fixture(autouse=True)
+def isolate_offline_environment(monkeypatch):
+    """测试不继承本机模型配置，也不连接外部服务。"""
+    import os
+    import socket
+
+    names = {name.casefold() for name in Settings.model_fields}
+    for field in Settings.model_fields.values():
+        alias = field.validation_alias
+        if isinstance(alias, str):
+            names.add(alias.casefold())
+        for choice in getattr(alias, "choices", []):
+            if isinstance(choice, str):
+                names.add(choice.casefold())
+    for name in list(os.environ):
+        if name.casefold() in names:
+            monkeypatch.delenv(name, raising=False)
+
+    original_connect = socket.socket.connect
+
+    def local_connect(sock, address):
+        if isinstance(address, tuple) and address[0] not in {"127.0.0.1", "::1", "localhost", "0.0.0.0"}:
+            raise AssertionError("离线测试禁止连接外部服务，请注入假模型或 HTTP 模拟传输")
+        return original_connect(sock, address)
+
+    monkeypatch.setattr(socket.socket, "connect", local_connect)
+
+
 @pytest.fixture
 def make_app(tmp_path):
     counter = {"value": 0}
 
     def build(model: FakeChatModel, **overrides: Any):
+        summary_model = overrides.pop("summary_model", None)
+        if summary_model is None:
+            summary_model = FakeChatModel(fail=True)
         counter["value"] += 1
         # 依赖导入可能把 .env 写进环境变量，测试显式使用默认值隔离本机配置。
         values = {name: field.default for name, field in Settings.model_fields.items()
@@ -28,7 +59,7 @@ def make_app(tmp_path):
             "llm_api_key": "test-key",
             "llm_model": "test-model",
             "embedding_api_key": "test-embedding-key",
-            "history_max_tokens": 120,
+            "model_context_window": 128000,
             "shop_name": "测试店铺",
             "knowledge_dir": str(tmp_path / "knowledge"),
             "database_url": (
@@ -39,7 +70,11 @@ def make_app(tmp_path):
             ),
         })
         values.update(overrides)
-        app = create_app(Settings(_env_file=None, **values), chat_model=model)
+        app = create_app(
+            Settings(_env_file=None, **values),
+            chat_model=model,
+            summary_model=summary_model,
+        )
         Base.metadata.create_all(app.state.database.engine)
         store = InMemoryVectorStore()
         embeddings = FakeEmbeddings()

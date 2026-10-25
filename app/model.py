@@ -4,6 +4,34 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from .config import Settings
 
 
+MODEL_CONTEXT_WINDOWS: dict[str, int] = {
+    "gpt-4o-mini": 128_000,
+    "gpt-4o": 128_000,
+    "gpt-4.1": 1_047_576,
+    "o4-mini": 200_000,
+    "o3-mini": 200_000,
+    "o3": 200_000,
+    "o1-mini": 128_000,
+    "o1": 200_000,
+}
+
+
+def resolve_model_context_window(settings: Settings) -> int:
+    """显式配置优先；未配置时按模型名前缀查内置窗口表。"""
+
+    if settings.model_context_window:
+        return settings.model_context_window
+    model_name = settings.llm_model.strip().lower()
+    candidates = [model_name, model_name.rsplit("/", 1)[-1]]
+    for prefix in sorted(MODEL_CONTEXT_WINDOWS, key=len, reverse=True):
+        if any(name.startswith(prefix) for name in candidates):
+            return MODEL_CONTEXT_WINDOWS[prefix]
+    raise ValueError(
+        f"无法从 LLM_MODEL={settings.llm_model!r} 查到上下文窗口；"
+        "请填写 MODEL_CONTEXT_WINDOW。"
+    )
+
+
 def build_chat_model(settings: Settings, *, model_name: str | None = None) -> ChatOpenAI:
     """构造聊天协议模型；聊天与意图聊天模型共用上游配置。"""
 
@@ -13,6 +41,22 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
         base_url=settings.llm_base_url,
         temperature=settings.llm_temperature,
         reasoning_effort=settings.llm_reasoning_effort,
+        max_tokens=settings.max_output_tokens,
+        stream_usage=True,
+    )
+
+
+def build_summary_model(settings: Settings) -> ChatOpenAI:
+    """构造后台摘要模型；空项逐项复用聊天模型配置。"""
+
+    return ChatOpenAI(
+        model=settings.summary_model.strip() or settings.llm_model,
+        api_key=settings.summary_key,
+        base_url=settings.summary_base_url.strip() or settings.llm_base_url,
+        temperature=settings.llm_temperature,
+        reasoning_effort=settings.llm_reasoning_effort,
+        max_tokens=settings.max_output_tokens,
+        max_retries=0,
         stream_usage=True,
     )
 
