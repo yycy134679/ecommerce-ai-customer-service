@@ -748,7 +748,7 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 ## 文档
 
 - [第七章需求规范与任务图](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/24)
-- [第七章文档与摘要评估任务 #26](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/26)
+- [第七章上下文与后台摘要任务 #26](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/26)
 - [第七章开发记录](dev-notes/ch07.md)
 - [三层上下文与摘要决策](docs/adr/0006-three-layer-context-and-summary.md)
 - [会话摘要离线样例与评估](evaluations/summaries/README.md)
