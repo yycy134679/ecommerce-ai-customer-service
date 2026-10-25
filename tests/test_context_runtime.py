@@ -1,0 +1,122 @@
+"""通过聊天入口检查三层上下文，不读取模块内部实现。"""
+import json
+import logging
+
+from fastapi.testclient import TestClient
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from sqlalchemy import select
+
+from app.db.models import Conversation, Message
+from tests.fakes import FakeChatModel
+from tests.helpers import parse_sse
+
+
+def send(client, text, sid="context-session"):
+    response = client.post("/chat/stream", json={"message": text, "session_id": sid})
+    events = parse_sse(response.text)
+    assert events[-1][0] == "done", events
+    return events
+
+
+def test_static_system_and_turn_data_follow_current_user(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
+                          turns=[{"text": "回答一"}, {"text": "回答二"}])
+    app = make_app(model)
+    with TestClient(app) as client:
+        send(client, "订单1001")
+        send(client, "查一下订单1002")
+        snapshot = client.portal.call(app.state.agent_runtime.graph.aget_state,
+                                      {"configurable": {"thread_id": "context-session"}})
+    assert model.seen[0][0].content == model.seen[1][0].content
+    for messages, question in zip(model.seen, ["订单1001", "查一下订单1002"]):
+        assert sum(isinstance(item, SystemMessage) for item in messages) == 1
+        index = next(i for i, item in enumerate(messages) if item.content == question)
+        assert "数据" in messages[index + 1].content
+        assert question in messages[index + 1].content
+    users = [item for item in snapshot.values["messages"] if isinstance(item, HumanMessage)]
+    assert all(item.additional_kwargs.get("db_id") for item in users)
+    assert len(snapshot.values["messages"]) == 4
+
+
+def test_default_twenty_turns_retain_original_history(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
+                          turns=[{"text": f"第{i}次回答"} for i in range(20)])
+    app = make_app(model)
+    with TestClient(app) as client:
+        for i in range(20):
+            send(client, f"第{i}次问题，订单1001")
+        with app.state.database.session() as session:
+            row = session.get(Conversation, "context-session")
+            assert not row.summary_upto_msg_id
+            assert not row.layer1_from_msg_id
+    contents = [item.content for item in model.seen[-1]]
+    assert "第0次问题，订单1001" in contents
+    assert "第0次回答" in contents
+
+
+def summary_rows(app):
+    from app.db.models import ConversationSummary
+    with app.state.database.session() as session:
+        rows = session.scalars(select(ConversationSummary).order_by(ConversationSummary.seq)).all()
+        return [(row.seq, row.content, row.from_msg_id, row.upto_msg_id) for row in rows]
+
+
+def test_summary_cascade_keeps_raw_messages_and_injects_summary(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
+                          turns=[{"text": "已记录商品破损，等待处理。" * 30} for _ in range(6)])
+    app = make_app(model, context_window_max_tokens=650, layer1_ratio=.55)
+    summary = FakeChatModel(turns=[{"text": '{"summary":"订单1001的猫粮破损，顾客要求补发，尚未解决。"}'} for _ in range(6)])
+    app.state.summary_model = summary
+    with TestClient(app) as client:
+        send(client, "订单1001的猫粮破损，我要补发")
+        send(client, "还没补发，请确认订单1001")
+        client.portal.call(app.state.agent_runtime.wait_for_summaries)
+        stored = summary_rows(app)
+        assert stored and stored[0][0] == 1
+        first_summary = stored[0][1]
+        send(client, "最开始那个订单呢？")
+        assert first_summary in model.seen[-1][-1].content
+        assert any("早前对话摘要" in str(batch[-1].content) for batch in model.structured_seen)
+        with app.state.database.session() as session:
+            rows = session.scalars(select(Message).order_by(Message.id)).all()
+            assert "已记录商品破损，等待处理。" * 30 in [row.content for row in rows]
+            assert not any(row.role == "tool" for row in rows)
+        assert all(len([m for m in batch if isinstance(m, SystemMessage)]) == 1 for batch in model.seen)
+
+
+def test_bad_summary_json_does_not_advance_anchor(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
+                          turns=[{"text": "回答" * 200} for _ in range(2)])
+    app = make_app(model, context_window_max_tokens=500, layer1_ratio=.5)
+    app.state.summary_model = FakeChatModel(turns=[{"text": '非法JSON'}])
+    with TestClient(app) as client:
+        send(client, "订单1001查询")
+        send(client, "继续查询")
+        client.portal.call(app.state.agent_runtime.wait_for_summaries)
+        assert summary_rows(app) == []
+        with app.state.database.session() as session:
+            conversation = session.get(Conversation, "context-session")
+            assert not conversation.summary_upto_msg_id
+            assert conversation.layer1_from_msg_id
+
+
+def test_tools_remain_in_checkpoint_but_not_audit_and_rebuild_is_safe(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95}, turns=[
+        {"tool_calls": [{"name": "query_order", "args": {"order_id": "1001"}, "id": "order-call"}]},
+        {"text": "已查询订单1001"}, {"text": "继续查询订单"},
+    ])
+    app = make_app(model)
+    with TestClient(app) as client:
+        send(client, "查订单1001")
+        snapshot = client.portal.call(app.state.agent_runtime.graph.aget_state,
+                                      {"configurable": {"thread_id": "context-session"}})
+        assert any(isinstance(item, ToolMessage) for item in snapshot.values["messages"])
+        with app.state.database.session() as session:
+            rows = session.scalars(select(Message).order_by(Message.id)).all()
+            assert all(row.role != "tool" for row in rows)
+            assert any(row.tool_calls for row in rows)
+        client.portal.call(app.state.agent_runtime.checkpointer.adelete_thread, "context-session")
+        send(client, "继续看订单")
+    assert all(not getattr(item, "tool_calls", []) for item in model.seen[-1])
+    assert all(not isinstance(item, ToolMessage) for item in model.seen[-1])
+    assert any(item.additional_kwargs.get("db_id") for item in model.seen[-1] if isinstance(item, HumanMessage))
