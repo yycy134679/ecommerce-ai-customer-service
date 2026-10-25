@@ -18,7 +18,7 @@ from tests.helpers import index_chunks
 root = Path(tempfile.mkdtemp(prefix='mewhelp-refund-browser-'))
 settings = Settings(
     _env_file=None, llm_base_url='http://upstream.invalid/v1', llm_api_key='test-key',
-    llm_model='test-model', embedding_api_key='test-key',
+    llm_model='test-model', model_context_window=128000, embedding_api_key='test-key',
     database_url=f'sqlite+pysqlite:///{root}/business.sqlite', checkpoint_path=root / 'checkpoints.sqlite',
     retrieval_strategy='dense', retrieval_min_score=-1,
 )
