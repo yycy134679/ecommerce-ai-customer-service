@@ -11,7 +11,11 @@ uv run python -m scripts.evaluate_intents --dry-run
 uv run python -m scripts.evaluate_intents --live --output .scratch/ch06-acceptance/intents-live-new.json
 ```
 
-脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 使用现有聊天配置和 `INTENT_MODEL`；`--dataset` 可指定历史数据集。已有输出文件不会覆盖；全部分类调用失败时退出码为 1。
+脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 使用现有聊天配置和 `INTENT_MODEL`；`--dataset` 可指定历史数据集。
+
+`--live` 先发送一次“你好”的分类请求，复用生产模型工厂、结构化输出方式和分类超时。连接、协议、超时或解析失败时立即停止，不执行标注集，退出码为 1；终端提示失败原因。使用 `--json` 或 `--output` 时，失败报告包含 `status="preflight_failed"` 和 `error`，不生成准确率等评估指标。请检查模型服务、模型名和 `STRUCTURED_OUTPUT_METHOD` 后，用新的报告路径重试。
+
+探测成功后才评估标注集，探测本身不计入指标。默认数据检查和 `--dry-run` 不做真实探测。已有输出文件在探测前就会被拒绝覆盖；整批分类均失败时，仍以 `status="failed"` 和退出码 1 返回。
 
 ## 标注字段
 

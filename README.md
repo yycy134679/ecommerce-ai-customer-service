@@ -450,7 +450,7 @@ node --check app/web/app.js
 git diff --check
 ```
 
-推送 `main` 或提交 PR 时，GitHub Actions 会跑 pytest、`compileall` 和 `node --check`；`git diff --check` 仍在本地收尾时执行。
+推送 `main` 或提交 PR 时，GitHub Actions 会跑 pytest、`compileall`、`node --check` 和六项离线浏览器场景。浏览器步骤使用 Playwright 1.62.1 与 Chrome，不调用真实模型。`git diff --check` 仍在本地收尾时执行。自动化与前置探测记录见[开发记录](dev-notes/ci-preflight.md)。
 
 测试用假模型、临时 SQLite、临时知识目录、内存向量库和假嵌入，不需要 Docker、网络、密钥或 Milvus。当前覆盖八类分流、指代与订单号来源校验、多查询检索和证据闸、引用修复、暂停重启、非法与重复恢复、断开清理、退款工单和迁移；已有的业务工具、普通建单、录入页、评估和反馈测试继续保留。
 
@@ -458,7 +458,9 @@ git diff --check
 
 ```bash
 mkdir -p /tmp/mewhelp-playwright
-npm install --prefix /tmp/mewhelp-playwright playwright
+npm install --prefix /tmp/mewhelp-playwright playwright@1.62.1
+# 未安装 Chrome 时，先由 Playwright 安装；Linux 同时补齐系统依赖
+/tmp/mewhelp-playwright/node_modules/.bin/playwright install --with-deps chrome
 NODE_PATH=/tmp/mewhelp-playwright/node_modules \
   node --test tests/browser/*.cjs
 ```

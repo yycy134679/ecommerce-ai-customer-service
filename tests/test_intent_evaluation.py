@@ -213,3 +213,86 @@ def test_all_upstream_failures_return_nonzero_and_existing_report_blocks_calls(t
         main(['--dataset', str(dataset), '--live', '--output', str(output)])
     assert error.value.code == 2
     assert json.loads(output.read_text()) == report
+
+
+def live_models(monkeypatch, chat, intent):
+    from types import SimpleNamespace
+    monkeypatch.setattr('app.config.load_settings', lambda: SimpleNamespace(
+        structured_output_method='json_mode', retrieval_timeout_seconds=60,
+    ))
+    monkeypatch.setattr('app.model.build_chat_model', lambda settings: chat)
+    monkeypatch.setattr('app.model.build_intent_model', lambda settings, model: intent)
+
+
+@pytest.mark.parametrize('response, expected_error', [
+    (ConnectionError('模型连接失败'), '模型连接失败'),
+    (RuntimeError('HTTP 400: Thinking mode does not support this tool_choice'), 'tool_choice'),
+    ({'intent': '闲聊', 'confidence': 3}, 'confidence'),
+    ({'intent': '未知类别', 'confidence': .9}, 'intent'),
+])
+def test_live_preflight_failure_stops_before_dataset(tmp_path, monkeypatch, capsys, response, expected_error):
+    chat = FakeChatModel()
+    intent = FakeChatModel(structured_queue=[response])
+    live_models(monkeypatch, chat, intent)
+    output = tmp_path / 'failed.json'
+    assert main(['--live', '--json', '--output', str(output)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report == json.loads(output.read_text())
+    assert report['status'] == 'preflight_failed'
+    assert expected_error in report['error']
+    assert 'accuracy' not in report
+    assert intent.structured_calls == 1
+    assert not chat.structured_seen
+
+
+def test_live_preflight_success_is_not_counted_in_metrics(tmp_path, monkeypatch, capsys):
+    dataset = tmp_path / 'one.jsonl'
+    dataset.write_text(json.dumps({'id': 'one', 'text': '订单1001到哪了', 'label': '物流'}) + '\n')
+    chat = FakeChatModel()
+    intent = FakeChatModel(structured_queue=[
+        {'intent': '闲聊', 'confidence': .99},
+        {'intent': '物流', 'confidence': .95},
+    ])
+    live_models(monkeypatch, chat, intent)
+    assert main(['--dataset', str(dataset), '--live', '--json']) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report['total'] == report['correct'] == 1
+    assert len(report['details']) == 1
+    assert intent.structured_calls == 2
+    assert intent.structured_method == 'json_mode'
+    assert chat.structured_calls == 1
+
+
+def test_live_preflight_uses_production_timeout(monkeypatch, capsys):
+    import asyncio
+    from langchain_core.runnables import RunnableLambda
+    from scripts import evaluate_intents as module
+
+    cancelled = []
+    class HangingModel:
+        def with_structured_output(self, *args, **kwargs):
+            async def run(messages):
+                try:
+                    await asyncio.sleep(60)
+                finally:
+                    cancelled.append(True)
+            return RunnableLambda(run)
+
+    chat = FakeChatModel()
+    live_models(monkeypatch, chat, HangingModel())
+    monkeypatch.setattr(module, 'WorkflowNodes', lambda **kwargs: WorkflowNodes(
+        intent_timeout_seconds=.01, **kwargs,
+    ))
+    assert main(['--live']) == 1
+    output = capsys.readouterr().out
+    assert '前置探测失败' in output and '超时' in output
+    assert cancelled == [True]
+    assert not chat.structured_seen
+
+
+@pytest.mark.parametrize('flags', [[], ['--dry-run']])
+def test_offline_commands_do_not_build_real_models(monkeypatch, flags):
+    def unexpected(settings):
+        raise AssertionError('离线入口不能构造真实模型')
+    monkeypatch.setattr('app.model.build_chat_model', unexpected)
+    assert main(flags) == 0

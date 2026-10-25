@@ -381,6 +381,22 @@ def _workflow(model: Any) -> WorkflowNodes:
     )
 
 
+class IntentPreflightError(RuntimeError):
+    """真实分类请求不兼容或不可用，标注集尚未执行。"""
+
+
+async def run_live_evaluation(
+    samples: Sequence[IntentSample], workflow: WorkflowNodes,
+) -> list[IntentPrediction]:
+    """复用生产分类器做一次探测；成功后才执行标注集。"""
+    probe = state_for_sample(IntentSample(id='preflight', text='你好', label='闲聊'))
+    update = await workflow.classify_intent(probe)
+    trace = update.get('trace') or {}
+    if trace.get('intent_status') != 'classified':
+        raise IntentPreflightError(trace.get('intent_error') or '分类器未返回有效结构化结果')
+    return await run_workflow_evaluation(samples, workflow)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="用标注集评估八类意图、指代消解和退款售后扩写；真实模型默认不运行。"
@@ -394,7 +410,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--live",
         action="store_true",
-        help="调用 .env 配置的真实聊天模型；需要用户事先授权并产生费用",
+        help="先探测一次真实分类请求，再评估标注集；需要用户事先授权并产生费用",
     )
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     parser.add_argument("--output", type=Path, help="保存本次 JSON 报告；已有文件不覆盖")
@@ -440,13 +456,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             retrieval_timeout_seconds=settings.retrieval_timeout_seconds,
         )
         mode = "真实生产指代消解、分类和扩写"
-    predictions = asyncio.run(run_workflow_evaluation(samples, workflow))
-    report = evaluate_predictions(samples, predictions)
-    payload = {
+    payload: dict[str, Any] = {
         "mode": mode, "dataset": str(args.dataset), "offline_dry_run": bool(args.dry_run),
-        "status": "failed" if all(item.error for item in predictions) else "completed",
-        **report.as_dict(),
     }
+    report = None
+    try:
+        predictions = asyncio.run(
+            run_live_evaluation(samples, workflow) if args.live
+            else run_workflow_evaluation(samples, workflow)
+        )
+    except IntentPreflightError as exc:
+        payload.update(status='preflight_failed', error=str(exc))
+    else:
+        report = evaluate_predictions(samples, predictions)
+        payload.update(
+            status="failed" if all(item.error for item in predictions) else "completed",
+            **report.as_dict(),
+        )
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8") as output:
@@ -454,10 +480,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             output.write("\n")
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
-    else:
+    elif report is not None:
         print(f"数据集：{args.dataset}")
         print(render_report(report, mode=mode))
-    return 1 if payload["status"] == "failed" else 0
+    else:
+        print(f"真实模型前置探测失败：{payload['error']}")
+        print("未运行标注集。请检查模型服务、模型名和 STRUCTURED_OUTPUT_METHOD。")
+    return 0 if payload["status"] == "completed" else 1
 
 
 if __name__ == "__main__":

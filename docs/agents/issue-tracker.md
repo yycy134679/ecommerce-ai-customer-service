@@ -15,7 +15,13 @@
 - 分类使用 [分类词汇表](triage-labels.md) 中的 GitHub 标签。
 - `ready-for-agent` 表示描述充分；开始任务前还需确认所有阻塞项已完成。
 - 标签表示分类，完成情况由验收结果和 issue 的打开／关闭状态表示。验收通过后，记录结果并关闭 issue。
-- spec、计划和任务各保留一份正文，使用 issue 编号或链接互相引用。
+
+## 产物位置
+
+- spec：一个 issue，正文写完整 spec，带 `ready-for-agent` 标签。
+- plan：不单独写计划文件。`to-tickets` 把计划拆成子 issue，一张 ticket 一个 issue，阻塞关系用 GitHub 原生依赖。
+- 实现和验收记录：写入 `dev-notes/<chapter-or-feature-slug>.md`，在相关 issue 中链接。
+- 长期产品设计、ADR 和术语表仍在 `docs/`、`GLOSSARY.md`，不放进 issue。
 
 ## 约定
 
