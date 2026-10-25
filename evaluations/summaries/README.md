@@ -8,7 +8,7 @@
 uv run python -m evaluations.summaries.evaluate
 ```
 
-真实模型评估会调用 `app/model.py` 的 `build_summary_model`，使用 `app.services.summary.SUMMARY_PROMPT` 处理同一批输入。它会联网并产生费用，必须显式加开关，并使用新的报告路径：
+真实模型评估会调用 `app/model.py` 的 `build_summary_model`，用 `app.services.summary.summary_messages` 组装输入；该函数使用 `SUMMARY_PROMPT`。它会联网并产生费用，必须显式加开关，并使用新的报告路径：
 
 ```bash
 uv run python -m evaluations.summaries.evaluate \
@@ -16,7 +16,7 @@ uv run python -m evaluations.summaries.evaluate \
   --output data/summary-eval/ch07-real-20261025.json
 ```
 
-脚本检查以下五项：
+脚本用 `SummaryResult.model_validate_json` 校验字段和类型，再检查以下五项：
 
 - 输出必须是一个严格 JSON 对象，且只有字符串字段 `summary`。
 - 不得出现样例之外的订单号、手机号或明确列出的商品名。

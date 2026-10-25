@@ -431,7 +431,7 @@ uv run python -m evaluations.summaries.evaluate \
   --output data/summary-eval/ch07-real-20261025.json
 ```
 
-脚本用 `app.model.build_summary_model` 构造模型，用 `app.services.summary.SUMMARY_PROMPT` 处理订单、手机号、商品、诉求和未解决问题样例，检查严格 JSON、实体不编造、关键事实、长度和不寒暄。运行说明见[会话摘要评估](evaluations/summaries/README.md)。
+脚本用 `app.model.build_summary_model` 构造模型，用 `app.services.summary.summary_messages` 和生产 `SUMMARY_PROMPT` 组装订单、手机号、商品、诉求和未解决问题样例，再用 `SummaryResult.model_validate_json` 检查严格 JSON、实体不编造、关键事实、长度和不寒暄。运行说明见[会话摘要评估](evaluations/summaries/README.md)。
 
 结构化提取仍可使用：
 

@@ -6,6 +6,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Sequence
 
 DEFAULT_DATASET = Path(__file__).with_name("samples.jsonl")
@@ -177,7 +178,10 @@ def _strict_object(raw: str) -> dict[str, str]:
         raise ValueError("输出只能包含 summary 字段")
     if not isinstance(parsed["summary"], str) or not parsed["summary"].strip():
         raise ValueError("summary 必须是非空字符串")
-    return {"summary": parsed["summary"].strip()}
+    from app.services.summary import SummaryResult
+
+    result = SummaryResult.model_validate_json(raw)
+    return {"summary": result.summary}
 
 
 def _normalized(value: str) -> str:
@@ -290,20 +294,13 @@ def summarize_results(results: Sequence[dict[str, Any]]) -> dict[str, Any]:
 def build_summary_messages(sample: SummarySample) -> list[Any]:
     """构造摘要模型输入；生产提示词在真实模式内延迟导入。"""
 
-    from langchain_core.messages import HumanMessage
+    from app.services.summary import summary_messages
 
-    from app.services.summary import SUMMARY_PROMPT
-
-    payload = {
-        "earlier_summary": sample.previous_summary,
-        "dialogue": list(sample.dialogue),
-    }
-    content = (
-        SUMMARY_PROMPT.rstrip()
-        + "\n\n待压缩输入（JSON 数据）：\n"
-        + json.dumps(payload, ensure_ascii=False, indent=2)
-    )
-    return [HumanMessage(content=content)]
+    rows = [
+        SimpleNamespace(role=item["role"], content=item["content"], tool_calls=[])
+        for item in sample.dialogue
+    ]
+    return summary_messages(sample.previous_summary or "", rows)
 
 
 async def run_real_model(samples: Sequence[SummarySample]) -> list[dict[str, Any]]:
