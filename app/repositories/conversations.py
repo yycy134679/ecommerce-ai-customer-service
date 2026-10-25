@@ -87,6 +87,9 @@ def append_summary(
         )
         if conversation is None:
             raise ValueError("会话不存在")
+        covered = conversation.summary_upto_msg_id or 0
+        if from_msg_id <= covered:
+            raise ValueError("摘要范围与已提交区间重叠")
         seq = int(
             session.scalar(
                 select(func.coalesce(func.max(ConversationSummary.seq), 0)).where(

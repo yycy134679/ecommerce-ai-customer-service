@@ -51,6 +51,7 @@ async function createFixture() {
     histories: {
       'conversation-old': [
         { role: 'user', content: '退款订单 1001 到哪一步了？' },
+        { role: 'assistant', content: '   ' },
         { role: 'assistant', content: '订单 1001 正在退款。' },
       ],
       'conversation-logistics': [
@@ -255,6 +256,56 @@ test('会话侧栏：请求竞态、失败静默和新对话保留下历史', as
     assert.equal(await items.count(), 2);
     assert.equal(await page.locator('#session-label').getAttribute('title'), '尚未开始');
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('会话侧栏：可见时定时刷新摘要徽标并响应页面恢复', async (t) => {
+  const fixture = await createFixture();
+  t.after(fixture.close);
+  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: 'reduce',
+  });
+
+  try {
+    await page.clock.install();
+    await page.goto(fixture.url);
+    await page.locator('.conversation-item').first().waitFor();
+    assert.equal(fixture.state.listRequests, 1);
+    assert.equal(fixture.state.chatPayloads.length, 0);
+
+    fixture.state.conversations[0].has_summary = true;
+    await page.clock.fastForward(15000);
+    await page.getByRole('button', { name: /退款订单 1001.*已摘要/ }).waitFor();
+    assert.equal(fixture.state.listRequests, 2);
+    assert.equal(fixture.state.chatPayloads.length, 0);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        get: () => true,
+      });
+    });
+    fixture.state.conversations[1].has_summary = false;
+    await page.clock.fastForward(15000);
+    assert.equal(fixture.state.listRequests, 2);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        get: () => false,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(50);
+    assert.equal(fixture.state.listRequests, 3);
+
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(50);
+    assert.equal(fixture.state.listRequests, 4);
   } finally {
     await browser.close();
   }

@@ -20,6 +20,28 @@ from .trimming import count_tokens, trimmed_history, truncate_tool_result
 logger = logging.getLogger("app.context")
 
 
+class UserInputTooLong(ValueError):
+    """单轮用户输入超过模型上下文预算。"""
+
+
+def validate_user_input(settings: Settings, message: str) -> int:
+    """用历史预算相同的估算器检查原文，不截断顾客输入。"""
+
+    tokens = count_tokens(settings, [HumanMessage(content=message)])
+    if tokens > settings.max_user_input_tokens:
+        raise UserInputTooLong(
+            f"消息约 {tokens} token，超过单轮输入上限 "
+            f"{settings.max_user_input_tokens} token，请缩短后重试"
+        )
+    return tokens
+
+
+@dataclass(frozen=True)
+class LayerSplit:
+    layer1: list[BaseMessage]
+    layer2: list[BaseMessage]
+
+
 @dataclass(frozen=True)
 class ContextBudget:
     window: int
@@ -140,7 +162,7 @@ def _drop_summarized(
 
 def _split_layers(
     messages: list[BaseMessage], state: Mapping[str, Any]
-) -> tuple[list[BaseMessage], list[BaseMessage]] | None:
+) -> LayerSplit | None:
     anchor = int(state.get("layer1_from_msg_id") or 0)
     if anchor <= 0:
         return None
@@ -157,7 +179,10 @@ def _split_layers(
     )
     if first_layer1 is None:
         return None
-    return messages[:first_layer1], messages[first_layer1:]
+    return LayerSplit(
+        layer1=messages[first_layer1:],
+        layer2=messages[:first_layer1],
+    )
 
 
 def _text_content(message: BaseMessage) -> str:
@@ -294,14 +319,13 @@ def history_window(
             for message in retained
         ]
     else:
-        layer2, layer1 = layers
         combined = [
-            *_render_layer2(settings, layer2),
+            *_render_layer2(settings, layers.layer2),
             *[
                 truncate_tool_result(settings, message)
                 if isinstance(message, ToolMessage)
                 else message
-                for message in layer1
+                for message in layers.layer1
             ],
         ]
     window = trimmed_history(settings, combined, max_tokens=budget.sliding)
@@ -310,15 +334,17 @@ def history_window(
 
 def _completed_layers(
     settings: Settings, state: Mapping[str, Any]
-) -> tuple[list[BaseMessage], list[BaseMessage]] | None:
+) -> LayerSplit | None:
     if not _completed_turn(state):
         return None
     retained = _drop_summarized(list(state.get("messages") or []), state)
     layers = _split_layers(retained, state)
     if layers is None:
-        return retained, []
-    layer2, layer1 = layers
-    return layer1, _render_layer2(settings, layer2)
+        return LayerSplit(layer1=retained, layer2=[])
+    return LayerSplit(
+        layer1=layers.layer1,
+        layer2=_render_layer2(settings, layers.layer2),
+    )
 
 
 def layer_tokens(settings: Settings, state: Mapping[str, Any]) -> tuple[int, int]:
@@ -327,8 +353,10 @@ def layer_tokens(settings: Settings, state: Mapping[str, Any]) -> tuple[int, int
     layers = _completed_layers(settings, state)
     if layers is None:
         return 0, 0
-    layer1, layer2 = layers
-    return count_tokens(settings, layer1), count_tokens(settings, layer2)
+    return (
+        count_tokens(settings, layers.layer1),
+        count_tokens(settings, layers.layer2),
+    )
 
 
 def next_layer1_anchor(settings: Settings, state: Mapping[str, Any]) -> int | None:
@@ -337,7 +365,7 @@ def next_layer1_anchor(settings: Settings, state: Mapping[str, Any]) -> int | No
     layers = _completed_layers(settings, state)
     if layers is None:
         return None
-    layer1, _ = layers
+    layer1 = layers.layer1
     if count_tokens(settings, layer1) <= budget_for(settings).layer1:
         return None
     starts = [

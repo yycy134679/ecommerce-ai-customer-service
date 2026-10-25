@@ -88,16 +88,31 @@ def test_bad_summary_json_does_not_advance_anchor(make_app):
     model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
                           turns=[{"text": "回答" * 200} for _ in range(2)])
     app = make_app(model, context_window_max_tokens=500, layer1_ratio=.9)
-    app.state.summary_model = FakeChatModel(turns=[{"text": '非法JSON'}])
-    with TestClient(app) as client:
-        send(client, "订单1001查询")
-        send(client, "继续查询")
-        client.portal.call(app.state.agent_runtime.wait_for_summaries)
-        assert summary_rows(app) == []
-        with app.state.database.session() as session:
-            conversation = session.get(Conversation, "context-session")
-            assert not conversation.summary_upto_msg_id
-            assert conversation.layer1_from_msg_id
+    secret = "MODEL_OUTPUT_MUST_NOT_ENTER_LOG"
+    app.state.summary_model = FakeChatModel(turns=[
+        {"text": json.dumps({"summary": 123, "contract": secret}, ensure_ascii=False)}
+    ])
+    records = []
+    handler = logging.Handler()
+    handler.emit = lambda record: records.append(record.getMessage())
+    logging.getLogger("app").addHandler(handler)
+    try:
+        with TestClient(app) as client:
+            send(client, "订单1001查询")
+            send(client, "继续查询")
+            client.portal.call(app.state.agent_runtime.wait_for_summaries)
+            assert summary_rows(app) == []
+            with app.state.database.session() as session:
+                conversation = session.get(Conversation, "context-session")
+                assert not conversation.summary_upto_msg_id
+                assert conversation.layer1_from_msg_id
+    finally:
+        logging.getLogger("app").removeHandler(handler)
+    failures = [line for line in records if "summary failed" in line]
+    assert failures
+    assert "ValidationError" in failures[-1]
+    assert "valid string" in failures[-1]
+    assert secret not in "\n".join(records)
 
 
 def test_tools_remain_in_checkpoint_but_not_audit_and_rebuild_is_safe(make_app):
@@ -202,6 +217,86 @@ def test_resume_finishes_with_layer_settlement_and_summary(make_app):
         assert summary_rows(app)
 
 
+def test_resume_settlement_uses_latest_database_anchor_during_summary(make_app):
+    import asyncio
+
+    from tests.test_refund_flow import PolicyKnowledge, coref
+
+    summary_started = asyncio.Event()
+    summary_release = asyncio.Event()
+
+    class BlockingSummary(FakeChatModel):
+        async def _agenerate(self, messages, **kwargs):
+            summary_started.set()
+            await summary_release.wait()
+            return self._generate(messages)
+
+    model = FakeChatModel(
+        coreference_queue=[
+            coref("查询订单1001", specific=False),
+            coref("继续查询订单1001", specific=False),
+            coref("我要退款", specific=True),
+        ],
+        structured_queue=[
+            {"intent": "订单", "confidence": 0.95},
+            {"intent": "订单", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+        ],
+        turns=[
+            {"text": "第一轮订单处理结果。" * 80},
+            {"text": "第二轮订单处理结果。" * 80},
+            {"tool_calls": [{
+                "name": "suggest_actions",
+                "args": {"actions": ["refund_form"]},
+                "id": "refund-action",
+            }]},
+            {"text": "这单可以申请退款。[1]"},
+        ],
+    )
+    app = make_app(
+        model,
+        context_window_max_tokens=300,
+        layer1_ratio=0.8,
+        layer2_reply_keep_chars=100,
+    )
+    app.state.knowledge = PolicyKnowledge()
+    app.state.summary_model = BlockingSummary(
+        turns=[
+            {"text": '{"summary":"订单1001等待处理。"}'},
+            {"text": '{"summary":"顾客要求退款，尚未完成申请。"}'},
+        ]
+    )
+
+    with TestClient(app) as client:
+        send(client, "查询订单1001")
+        send(client, "继续查询订单1001")
+        client.portal.call(summary_started.wait)
+
+        paused = client.post(
+            "/chat/stream",
+            json={"message": "我要退款", "session_id": "context-session"},
+        )
+        paused_events = parse_sse(paused.text)
+        assert paused_events[-1][0] == "interrupt"
+        client.portal.call(summary_release.set)
+        client.portal.call(app.state.agent_runtime.wait_for_summaries)
+        first = summary_rows(app)
+        assert len(first) == 1
+
+        chosen = paused_events[-1][1]["orders"][0]["order_id"]
+        resumed = client.post(
+            "/api/actions/resume",
+            json={"session_id": "context-session", "order_id": chosen},
+        )
+        assert parse_sse(resumed.text)[-1][0] == "done"
+        client.portal.call(app.state.agent_runtime.wait_for_summaries)
+
+    stored = summary_rows(app)
+    assert len(stored) == 2
+    assert stored[0][2] == 1 and stored[0][3] == 2
+    assert stored[1][2] > stored[0][3]
+
+
 def test_layer_two_preserves_calls_small_results_and_stable_prefix(make_app):
     first_answer = "原始长回答。" * 220
     model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95}, turns=[
@@ -257,3 +352,44 @@ def test_startup_logs_acceptance_budget_and_warns_when_no_turn_fits(make_app):
         assert any("上下文预算不足" in line for line in records)
     finally:
         logging.getLogger("app").removeHandler(handler)
+
+
+def test_model_context_log_keeps_multiline_summary_on_one_physical_line(make_app):
+    summary = "第一段：订单1001等待补发。\n\n第二段：顾客要求确认进度。"
+    app = make_app(FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
+        turns=[{"text": "正在查询。"}],
+    ))
+    with app.state.database.session() as session:
+        session.add(Conversation(
+            id="summary-log",
+            user_id="guest",
+            status="进行中",
+            summary=summary,
+        ))
+        session.commit()
+
+    records = []
+
+    class Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    handler = Capture()
+    logging.getLogger("app").addHandler(handler)
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/chat/stream",
+                json={"message": "订单1001到哪了", "session_id": "summary-log"},
+            )
+            assert parse_sse(response.text)[-1][0] == "done"
+    finally:
+        logging.getLogger("app").removeHandler(handler)
+
+    model_context = [line for line in records if line.startswith("model_ctx ")]
+    assert model_context
+    assert json.dumps(summary, ensure_ascii=False) in model_context[-1]
+    assert "第一段：订单1001等待补发。" in model_context[-1]
+    assert "第二段：顾客要求确认进度。" in model_context[-1]
+    assert "\n" not in model_context[-1]

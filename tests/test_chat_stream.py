@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.fakes import FakeChatModel
@@ -42,6 +43,81 @@ def test_empty_message_returns_422(make_app):
     with TestClient(app) as client:
         response = client.post("/chat/stream", json={"message": "   "})
     assert response.status_code == 422
+
+
+def test_http_rejects_too_many_input_tokens_without_clearing_pause(make_app):
+    from tests.test_refund_flow import refund_model
+
+    model = refund_model()
+    app = make_app(model, max_user_input_tokens=2000)
+    with TestClient(app) as client:
+        paused = client.post(
+            "/chat/stream", json={"message": "我要退款", "session_id": "long-input"}
+        )
+        paused_events = parse_sse(paused.text)
+        assert paused_events[-1][0] == "interrupt"
+        calls_before = model.structured_calls
+        snapshot_before = client.portal.call(
+            app.state.agent_runtime.graph.aget_state,
+            {"configurable": {"thread_id": "long-input"}},
+        )
+
+        response = client.post(
+            "/chat/stream",
+            json={"message": "长" * 3000, "session_id": "long-input"},
+        )
+
+        assert response.status_code == 422
+        assert "上限" in response.json()["detail"]
+        assert "缩短" in response.json()["detail"]
+        snapshot_after = client.portal.call(
+            app.state.agent_runtime.graph.aget_state,
+            {"configurable": {"thread_id": "long-input"}},
+        )
+        assert snapshot_after.next == snapshot_before.next == ("fetch_order",)
+        assert snapshot_after.values["user_message"] == "我要退款"
+        assert model.structured_calls == calls_before
+
+        chosen = paused_events[-1][1]["orders"][0]["order_id"]
+        resumed = client.post(
+            "/api/actions/resume",
+            json={"session_id": "long-input", "order_id": chosen},
+        )
+        assert parse_sse(resumed.text)[-1][0] == "done"
+
+
+def test_run_turn_rejects_too_many_input_tokens_before_model_or_audit(make_app):
+    from app.agent.runtime import UserInputTooLong
+
+    model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
+        turns=[{"text": "不应调用。"}],
+    )
+    app = make_app(model, max_user_input_tokens=2000)
+    with TestClient(app) as client:
+        with pytest.raises(UserInputTooLong, match="上限.*缩短"):
+            client.portal.call(
+                app.state.agent_runtime.run_turn,
+                "too-long-direct",
+                "长" * 3000,
+            )
+
+        async def rejected_stream():
+            with pytest.raises(UserInputTooLong, match="上限.*缩短"):
+                await anext(
+                    app.state.agent_runtime.stream_turn(
+                        "too-long-stream", "长" * 3000
+                    )
+                )
+
+        client.portal.call(rejected_stream)
+        assert client.portal.call(
+            app.state.agent_runtime.graph.aget_state,
+            {"configurable": {"thread_id": "too-long-direct"}},
+        ).metadata is None
+    assert model.seen == []
+    assert message_rows(app, "too-long-direct") == []
+    assert message_rows(app, "too-long-stream") == []
 
 
 def test_agent_upstream_failure_ends_with_error_without_audit(make_app):

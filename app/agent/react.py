@@ -308,7 +308,8 @@ class ReActNodes:
     def _log_context(self, state: ConversationState, messages: list[BaseMessage]) -> None:
         logging.getLogger(__name__).info(
             "model_ctx conversation_id=%s summary=%s window_count=%s tokens=%s messages=%s",
-            state["conversation_id"], state.get("summary") or "",
+            state["conversation_id"],
+            json.dumps(state.get("summary") or "", ensure_ascii=False),
             len(history_window(self.settings, state)) if self.settings else 0,
             count_tokens(self.settings, messages) if self.settings else "unknown",
             json.dumps([{"role": item.type, "content": str(item.content)[:40]}

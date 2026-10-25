@@ -18,6 +18,7 @@ from ..schemas import (
     AftersalesOrder, AftersalesRequest, ChatRequest, CreateTicketRequest,
     CreateRefundRequest, RequestType, ResumeRequest,
 )
+from ..services.context import UserInputTooLong, validate_user_input
 from ..services.extraction import (
     ExtractionFormatError,
     ExtractionUpstreamError,
@@ -32,6 +33,18 @@ from .deps import (
 
 
 router = APIRouter()
+
+
+def validate_chat_input(
+    body: ChatRequest, settings: Settings = Depends(get_settings_dep)
+) -> ChatRequest:
+    """在 SSE 响应头发出前拒绝超长输入。"""
+
+    try:
+        validate_user_input(settings, body.message)
+    except UserInputTooLong as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return body
 
 
 def sse(event: str, data: dict) -> ServerSentEvent:
@@ -63,12 +76,13 @@ def conversation_messages(
         {"role": message.role, "content": message.content}
         for message in list_messages(database, conversation_id)
         if message.role in {"user", "assistant"}
+        and message.content.strip()
     ]
 
 
 @router.post("/chat/stream", response_class=EventSourceResponse)
 async def chat_stream(
-    body: ChatRequest,
+    body: ChatRequest = Depends(validate_chat_input),
     runtime: AgentRuntime = Depends(get_agent_runtime_dep),
 ) -> AsyncIterable[ServerSentEvent]:
     session_id = body.session_id or uuid4().hex

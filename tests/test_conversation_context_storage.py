@@ -3,6 +3,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect, text
 
@@ -120,6 +121,33 @@ def test_append_summary_is_append_only_and_updates_projection_and_anchor(make_ap
     assert [item["seq"] for item in list_recent_summaries(database, conversation_id, 2)] == [2, 3]
 
 
+def test_append_summary_rejects_an_already_covered_range(make_app):
+    app = make_app(FakeChatModel())
+    database = app.state.database
+    conversation_id = "storage-summary-overlap"
+    ensure_conversation(database, conversation_id)
+    message_ids = append_messages(
+        database,
+        conversation_id,
+        [
+            NewMessage("user", "第一问"),
+            NewMessage("assistant", "第一答"),
+            NewMessage("user", "第二问"),
+        ],
+    )
+    append_summary(
+        database, conversation_id, message_ids[0], message_ids[1], "第一段", 2
+    )
+
+    with pytest.raises(ValueError, match="重叠"):
+        append_summary(
+            database, conversation_id, message_ids[0], message_ids[2], "重复段", 2
+        )
+
+    assert len(list_recent_summaries(database, conversation_id, 2)) == 1
+    assert read_context(database, conversation_id)["summary_upto_msg_id"] == message_ids[1]
+
+
 def test_list_dialogue_range_returns_dialogue_in_id_order(make_app):
     app = make_app(FakeChatModel())
     database = app.state.database
@@ -208,6 +236,7 @@ def test_conversation_messages_return_plain_dialogue_and_missing_conversation_40
                 "",
                 tool_calls=[{"id": "call-1", "name": "query_logistics", "args": {}}],
             ),
+            NewMessage("assistant", "   "),
             NewMessage("assistant", "包裹正在运输。"),
         ],
     )
@@ -229,7 +258,6 @@ def test_conversation_messages_return_plain_dialogue_and_missing_conversation_40
     assert response.status_code == 200
     assert response.json() == [
         {"role": "user", "content": "订单 1001 到哪了"},
-        {"role": "assistant", "content": ""},
         {"role": "assistant", "content": "包裹正在运输。"},
     ]
     assert missing.status_code == 404

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from contextlib import AsyncExitStack, aclosing
@@ -11,6 +12,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, StateSnapshot
+from pydantic import ValidationError
 
 from ..config import Settings
 from ..db.database import Database
@@ -20,7 +22,14 @@ from ..repositories.conversations import (
 )
 from ..repositories.messages import NewMessage, StoredMessage, append_messages, list_messages, list_dialogue_range
 from ..services.events import ChatEvent
-from ..services.context import layer_tokens, next_layer1_anchor, budget_for, log_budget
+from ..services.context import (
+    UserInputTooLong,
+    budget_for,
+    layer_tokens,
+    log_budget,
+    next_layer1_anchor,
+    validate_user_input,
+)
 from ..services.summary import SummaryResult, summary_messages
 from ..tools.registry import ToolRegistry
 from .intent import IntentClassifier
@@ -34,6 +43,42 @@ logger = logging.getLogger(__name__)
 STREAM_ERROR_MESSAGE = "模型服务暂时不可用，请稍后重试"
 
 
+def _summary_failure_reason(exc: Exception) -> str:
+    """只保留可诊断字段；不记录模型返回正文或请求信息。"""
+
+    if isinstance(exc, ValidationError):
+        details = []
+        for error in exc.errors(include_input=False, include_url=False):
+            location = ".".join(str(item) for item in error.get("loc", ()))
+            message = str(error.get("msg") or "格式无效")
+            details.append(f"{location}: {message}" if location else message)
+        return f"ValidationError: {'; '.join(details)}"
+    status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        response = getattr(exc, "response", None)
+        status = getattr(response, "status_code", None)
+    suffix = f": HTTP {status}" if isinstance(status, int) else ""
+    return f"{type(exc).__name__}{suffix}"
+
+
+def _stored_tool_call_marker(call: dict[str, Any]) -> str:
+    """把审计中的调用还原成文字，保留历史恢复需要的事实。"""
+
+    name = str(call.get("name") or "工具")
+    args = call.get("args")
+    details: list[str] = []
+    if name == "query_order" and isinstance(args, dict):
+        order_id = args.get("order_id")
+        if isinstance(order_id, (str, int)) and str(order_id).strip():
+            details.append(f"订单号 {order_id}")
+    if isinstance(args, dict) and args:
+        rendered = json.dumps(
+            args, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        details.append(f"参数 {rendered}")
+    return f"{name}（{'；'.join(details)}）" if details else name
+
+
 def _stored_messages_to_langchain(rows: list[StoredMessage]) -> list[BaseMessage]:
     messages: list[BaseMessage] = []
     for row in rows:
@@ -41,7 +86,7 @@ def _stored_messages_to_langchain(rows: list[StoredMessage]) -> list[BaseMessage
             messages.append(HumanMessage(content=row.content, id=f"db-{row.id}",
                                          additional_kwargs={"db_id": row.id}))
         elif row.role == "assistant":
-            calls = "、".join(str(call.get("name") or "") for call in row.tool_calls)
+            calls = "、".join(_stored_tool_call_marker(call) for call in row.tool_calls)
             content = row.content + (f"（已调用 {calls}，结果从略）" if calls else "")
             if content:
                 messages.append(AIMessage(content=content))
@@ -268,6 +313,8 @@ class AgentRuntime:
         """轮末已完成审计；结算失败只记日志，不撤回回复。"""
         cid = state["conversation_id"]
         try:
+            latest = await asyncio.to_thread(read_context, self.database, cid)
+            state = cast(ConversationState, {**state, **latest})
             anchor = next_layer1_anchor(self.settings, state)
             if anchor is not None and anchor > int(state.get("layer1_from_msg_id") or 0):
                 await asyncio.to_thread(update_layer1_anchor, self.database, cid, anchor)
@@ -321,7 +368,7 @@ class AgentRuntime:
         except Exception as exc:
             # 不把 SDK 请求信息或模型原始输出写进错误日志。
             logger.warning("summary failed conversation_id=%s from_msg_id=%s upto_msg_id=%s reason=%s elapsed_ms=%.1f",
-                           cid, previous + 1, upto, type(exc).__name__,
+                           cid, previous + 1, upto, _summary_failure_reason(exc),
                            (time.monotonic() - started) * 1000)
 
     async def run_turn(
@@ -333,6 +380,7 @@ class AgentRuntime:
     ) -> ConversationState:
         """非流式运行同一张图；失败时清理检查点后抛出。"""
 
+        validate_user_input(self.settings, message)
         async with self.lock_for(conversation_id):
             try:
                 state, config = await self._prepare_input(
@@ -351,6 +399,7 @@ class AgentRuntime:
         self, conversation_id: str, message: str, *, customer_id: str = "guest",
     ) -> AsyncIterator[ChatEvent]:
         """普通轮次与恢复轮次共用收流、完成判断和检查点清理。"""
+        validate_user_input(self.settings, message)
         async with self.lock_for(conversation_id):
             try:
                 state, config = await self._prepare_input(conversation_id, message, customer_id)
