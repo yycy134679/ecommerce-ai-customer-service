@@ -64,7 +64,7 @@ def summary_rows(app):
 def test_summary_cascade_keeps_raw_messages_and_injects_summary(make_app):
     model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
                           turns=[{"text": "已记录商品破损，等待处理。" * 30} for _ in range(6)])
-    app = make_app(model, context_window_max_tokens=650, layer1_ratio=.55)
+    app = make_app(model, context_window_max_tokens=650, layer1_ratio=.9)
     summary = FakeChatModel(turns=[{"text": '{"summary":"订单1001的猫粮破损，顾客要求补发，尚未解决。"}'} for _ in range(6)])
     app.state.summary_model = summary
     with TestClient(app) as client:
@@ -87,7 +87,7 @@ def test_summary_cascade_keeps_raw_messages_and_injects_summary(make_app):
 def test_bad_summary_json_does_not_advance_anchor(make_app):
     model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
                           turns=[{"text": "回答" * 200} for _ in range(2)])
-    app = make_app(model, context_window_max_tokens=500, layer1_ratio=.5)
+    app = make_app(model, context_window_max_tokens=500, layer1_ratio=.9)
     app.state.summary_model = FakeChatModel(turns=[{"text": '非法JSON'}])
     with TestClient(app) as client:
         send(client, "订单1001查询")
@@ -120,3 +120,37 @@ def test_tools_remain_in_checkpoint_but_not_audit_and_rebuild_is_safe(make_app):
     assert all(not getattr(item, "tool_calls", []) for item in model.seen[-1])
     assert all(not isinstance(item, ToolMessage) for item in model.seen[-1])
     assert any(item.additional_kwargs.get("db_id") for item in model.seen[-1] if isinstance(item, HumanMessage))
+
+
+def test_summary_runs_in_background_and_repeated_trigger_is_skipped(make_app):
+    import asyncio
+
+    class SlowSummary(FakeChatModel):
+        async def _agenerate(self, messages, **kwargs):
+            await asyncio.sleep(1)
+            return self._generate(messages)
+
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
+                          turns=[{"text": "订单处理中" * 60} for _ in range(4)])
+    app = make_app(model, context_window_max_tokens=500, layer1_ratio=.9)
+    slow = SlowSummary(turns=[{"text": '{"summary":"订单1001等待处理。"}'}])
+    app.state.summary_model = slow
+    records = []
+
+    class Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    handler = Capture()
+    logging.getLogger("app").addHandler(handler)
+    try:
+        with TestClient(app) as client:
+            for i in range(3):
+                send(client, f"订单1001第{i}次查询")
+            assert not slow.seen  # done 已收到，摘要模型仍在等待。
+            assert any("summary skipped" in line for line in records)
+            client.portal.call(app.state.agent_runtime.wait_for_summaries)
+            assert len(slow.seen) == 1
+            assert any("summary done 第1段" in line for line in records)
+    finally:
+        logging.getLogger("app").removeHandler(handler)

@@ -624,11 +624,10 @@ def test_successful_turn_writes_user_tool_and_final_message_audit(make_app):
             [{"id": "call-order", "name": "query_order", "args": {"order_no": "1001"}}],
             None,
         ),
-        ("tool", '{"ok":true,"data":{"order_no":"1001"}}', [], "call-order"),
         ("assistant", "订单已发货。", [], None),
     ]
     assert update["trace"]["audit"]["written"] is True
-    assert update["trace"]["audit"]["message_count"] == 4
+    assert update["trace"]["audit"]["message_count"] == 3
 
 
 def test_failed_turn_does_not_write_any_message_audit(make_app):
