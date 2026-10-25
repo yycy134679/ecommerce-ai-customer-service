@@ -200,3 +200,37 @@ def test_resume_finishes_with_layer_settlement_and_summary(make_app):
             assert parse_sse(resumed.text)[-1][0] == "done"
         client.portal.call(app.state.agent_runtime.wait_for_summaries)
         assert summary_rows(app)
+
+
+def test_layer_two_preserves_calls_small_results_and_stable_prefix(make_app):
+    first_answer = "原始长回答。" * 220
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95}, turns=[
+        {"tool_calls": [
+            {"name": "query_order", "args": {"order_id": "1001"}, "id": "large-order"},
+            {"name": "suggest_actions", "args": {"actions": ["transfer_human"]}, "id": "small-action"},
+        ]},
+        {"text": first_answer}, {"text": "继续等待"}, {"text": "第三次回答"}, {"text": "第四次回答"},
+    ])
+    app = make_app(model, context_window_max_tokens=2000, layer1_ratio=.5, layer2_tool_keep_tokens=100)
+    with TestClient(app) as client:
+        send(client, "查订单1001")
+        send(client, "继续等待订单1001")
+        with app.state.database.session() as session:
+            anchor = session.get(Conversation, "context-session").layer1_from_msg_id
+            assert anchor
+        send(client, "再看看订单1001")
+        third = model.seen[-1]
+        send(client, "继续看订单1001")
+        fourth = model.seen[-1]
+        with app.state.database.session() as session:
+            assert session.get(Conversation, "context-session").layer1_from_msg_id == anchor
+    contents = [item.content for item in third]
+    assert first_answer not in contents
+    assert first_answer[:60] + "…（略）" in contents
+    tools = [item for item in third if isinstance(item, ToolMessage)]
+    assert any("已调用 query_order，结果从略" in item.content for item in tools)
+    small_original = next(item for item in model.seen[1] if isinstance(item, ToolMessage) and item.tool_call_id == "small-action")
+    assert any(item.tool_call_id == "small-action" and item.content == small_original.content for item in tools)
+    calls = [call for item in third for call in getattr(item, "tool_calls", [])]
+    assert {call["id"] for call in calls} == {item.tool_call_id for item in tools}
+    assert [item.model_dump() for item in third[1:-2]] == [item.model_dump() for item in fourth[1:len(third)-2]]
