@@ -11,6 +11,8 @@ from langchain_core.language_models import BaseChatModel
 from ..agent.runtime import AgentRuntime, NoPendingOrderSelection
 from ..config import Settings
 from ..db.database import Database
+from ..repositories.conversations import list_user_conversations, read_context
+from ..repositories.messages import list_messages
 from ..repositories.tickets import create_ticket
 from ..schemas import (
     AftersalesOrder, AftersalesRequest, ChatRequest, CreateTicketRequest,
@@ -36,6 +38,32 @@ def sse(event: str, data: dict) -> ServerSentEvent:
     """保留中文原文，避免 curl 输出被转义成 Unicode 序列。"""
 
     return ServerSentEvent(event=event, raw_data=json.dumps(data, ensure_ascii=False))
+
+
+@router.get("/api/conversations")
+def conversations(
+    user_id: str = "guest", database: Database = Depends(get_database_dep)
+) -> list[dict[str, object]]:
+    """返回用户最近 50 个会话，供聊天侧栏读取。"""
+
+    return list_user_conversations(database, user_id)
+
+
+@router.get("/api/conversations/{conversation_id}/messages")
+def conversation_messages(
+    conversation_id: str, database: Database = Depends(get_database_dep)
+) -> list[dict[str, str]]:
+    """返回会话的 user/assistant 正文，不暴露工具调用。"""
+
+    try:
+        read_context(database, conversation_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="会话不存在") from None
+    return [
+        {"role": message.role, "content": message.content}
+        for message in list_messages(database, conversation_id)
+        if message.role in {"user", "assistant"}
+    ]
 
 
 @router.post("/chat/stream", response_class=EventSourceResponse)

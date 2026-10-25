@@ -480,6 +480,7 @@ def run_offline_acceptance() -> AcceptanceReport:
             llm_base_url="http://offline.test/v1",
             llm_api_key="offline-key",
             llm_model="offline-model",
+            model_context_window=128000,
             embedding_api_key="offline-embedding-key",
             database_url=f"sqlite+pysqlite:///{root / 'business.sqlite'}",
             checkpoint_path=root / "checkpoints.sqlite",

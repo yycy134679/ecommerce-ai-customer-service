@@ -17,6 +17,9 @@ class ConversationState(TypedDict):
 
     messages: Annotated[list[AnyMessage], add_messages]
     conversation_id: str
+    summary: str | None
+    summary_upto_msg_id: int | None
+    layer1_from_msg_id: int | None
     customer_id: str
     user_message: str
     resolved_query: str

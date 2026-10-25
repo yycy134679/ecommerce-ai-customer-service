@@ -94,7 +94,8 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         assert state.values["expanded_queries"] == ["退款办理条件", "退货退款流程", "售后申请政策"]
         rows = message_rows(app, "refund")
         assert rows[0][:2] == ("user", "我要退款")
-        assert sum(role == "tool" and '"order_id"' in content for role, content, _, _ in rows) == 1
+        assert not any(role == "tool" for role, _, _, _ in rows)
+        assert any(call["name"] == "query_order" for _, _, calls, _ in rows for call in calls)
         assert model.bind_calls[0]["names"] == ["query_logistics", "suggest_actions"]
         assert len(model.structured_seen) == 3  # 恢复不重跑指代消解、分类。
         ticket = client.post("/api/actions/create-refund", json={
