@@ -1,7 +1,9 @@
 (() => {
   "use strict";
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
   const timeFormatter = new Intl.DateTimeFormat("zh-CN", {
     hour: "2-digit",
     minute: "2-digit",
@@ -28,7 +30,11 @@
     ticketSubmit: document.querySelector(".ticket-submit"),
   };
 
-  const actionLabels = { refund_form: "申请退款", transfer_human: "转人工", create_ticket: "建工单" };
+  const actionLabels = {
+    refund_form: "申请退款",
+    transfer_human: "转人工",
+    create_ticket: "建工单",
+  };
   const actionOrder = ["refund_form", "transfer_human", "create_ticket"];
 
   let sessionId = "";
@@ -49,7 +55,10 @@
 
   elements.messages.addEventListener("scroll", () => {
     closeSource();
-    const distance = elements.messages.scrollHeight - elements.messages.scrollTop - elements.messages.clientHeight;
+    const distance =
+      elements.messages.scrollHeight -
+      elements.messages.scrollTop -
+      elements.messages.clientHeight;
     followOutput = distance < 96;
   });
 
@@ -68,7 +77,13 @@
 
   elements.input.addEventListener("input", resizeInput);
   elements.input.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.keyCode === 229
+    )
+      return;
     event.preventDefault();
     elements.composer.requestSubmit();
   });
@@ -107,7 +122,10 @@
     elements.emptyState.hidden = true;
     appendUserMessage(text);
     const assistant = appendAssistantMessage();
-    await streamReply(assistant, "/chat/stream", { message: text, session_id: sessionId || null });
+    await streamReply(assistant, "/chat/stream", {
+      message: text,
+      session_id: sessionId || null,
+    });
   }
 
   async function streamReply(assistant, url, payload) {
@@ -133,11 +151,14 @@
       });
 
       if (!response.ok) {
-        if (response.status === 409) throw new Error("这次选单已结束，请重新发送你的问题。");
+        if (response.status === 409)
+          throw new Error("这次选单已结束，请重新发送你的问题。");
         if (response.status === 422) {
           throw new Error("消息为空或格式不正确，请修改后再试。");
         }
-        throw new Error(`服务暂时没有响应（HTTP ${response.status}），请稍后重试。`);
+        throw new Error(
+          `服务暂时没有响应（HTTP ${response.status}），请稍后重试。`,
+        );
       }
       if (!response.body) {
         throw new Error("浏览器没有收到可读取的回复流，请换一个浏览器再试。");
@@ -150,7 +171,11 @@
           return;
         }
 
-        if (event === "token" && typeof data.content === "string" && data.content) {
+        if (
+          event === "token" &&
+          typeof data.content === "string" &&
+          data.content
+        ) {
           if (!receivedText) {
             receivedText = true;
             assistant.typing.hidden = true;
@@ -179,7 +204,11 @@
           return;
         }
 
-        if (event === "interrupt" && data.kind === "select_order" && Array.isArray(data.orders)) {
+        if (
+          event === "interrupt" &&
+          data.kind === "select_order" &&
+          Array.isArray(data.orders)
+        ) {
           paused = true;
           assistant.typing.hidden = true;
           assistant.text.textContent = "请选择要办理的订单";
@@ -213,14 +242,16 @@
         if (!receivedText) {
           assistant.text.textContent = "这轮没有收到文字回复，请再试一次。";
         }
-        if (receivedText || actions.length) assistant.complete(sources, actions);
-        announce(assistant.text.textContent || "客服回复完成。");
+        if (receivedText || actions.length)
+          assistant.complete(sources, actions);
+        announce(assistant.plainText() || "客服回复完成。");
       }
     } catch (error) {
       if (error.name === "AbortError") return;
       assistant.typing.hidden = true;
       await typewriter.drain();
-      const message = error instanceof Error ? error.message : "连接中断，请稍后再试。";
+      const message =
+        error instanceof Error ? error.message : "连接中断，请稍后再试。";
       assistant.showError(message);
       announce(message);
     } finally {
@@ -277,26 +308,64 @@
     badges.className = "tool-badges";
     badges.hidden = true;
     badges.setAttribute("aria-label", "本轮调用的工具");
-    const textBox = document.createElement("p");
-    textBox.className = "bubble-text";
+    // 打字机只往这个不挂载的文本节点追加原文；每次变化后按 Markdown 重绘到 textBox。
+    const textBox = document.createElement("div");
+    textBox.className = "bubble-text markdown";
     const text = document.createTextNode("");
-    textBox.append(text);
     const typing = document.createElement("span");
     typing.className = "typing";
     typing.setAttribute("aria-label", "客服正在输入");
-    typing.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+    typing.append(
+      document.createElement("span"),
+      document.createElement("span"),
+      document.createElement("span"),
+    );
     const cursor = document.createElement("span");
     cursor.className = "cursor";
     cursor.setAttribute("aria-hidden", "true");
-    bubble.append(badges, textBox, typing, cursor);
+    bubble.append(badges, textBox, typing);
     article.append(head, bubble);
     elements.messages.append(article);
     const toolNodes = new Map();
+    let sourceMap = new Map();
+
+    const citationButton = (number) => {
+      const source = sourceMap.get(number);
+      if (!source) return null;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "citation";
+      button.textContent = `[${number}]`;
+      button.setAttribute("aria-label", `查看来源 ${number}`);
+      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-haspopup", "dialog");
+      button.dataset.sourceId = `source-${++citationSequence}`;
+      button.addEventListener("click", () => showSource(source, button));
+      return button;
+    };
+    const render = () => {
+      textBox.replaceChildren(renderMarkdown(text.data, citationButton));
+      // 光标跟在最后一段文字末尾，而不是另起一行。
+      let host = textBox;
+      while (
+        host.lastElementChild &&
+        /^(UL|OL|LI|BLOCKQUOTE|DIV|P|H3|H4|PRE|TABLE|TBODY|TR|TD)$/.test(
+          host.lastElementChild.tagName,
+        )
+      )
+        host = host.lastElementChild;
+      host.append(cursor);
+    };
+    new MutationObserver(render).observe(text, { characterData: true });
+    render();
 
     return {
       text,
       cursor,
       typing,
+      plainText() {
+        return textBox.textContent.trim();
+      },
       showOrders(orders) {
         article.classList.add("message--with-orders");
         pendingSelection = createOrderSelector(orders, this);
@@ -305,7 +374,7 @@
       prepareResume() {
         text.textContent = "";
         typing.hidden = false;
-        bubble.append(textBox, typing, cursor);
+        bubble.append(textBox, typing);
       },
       addToolStart(data) {
         const label = data.label || data.name || "工具";
@@ -336,28 +405,10 @@
         announce(`${item.label}失败`);
       },
       complete(sources, actions = []) {
-        const content = text.textContent;
-        const sourceMap = new Map(sources.map((item) => [String(item.citation), item]));
-        textBox.replaceChildren();
-        let offset = 0;
-        for (const match of content.matchAll(/\[(\d+)\]/g)) {
-          textBox.append(document.createTextNode(content.slice(offset, match.index)));
-          const source = sourceMap.get(match[1]);
-          if (source) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "citation";
-            button.textContent = match[0];
-            button.setAttribute("aria-label", `查看来源 ${match[1]}`);
-            button.setAttribute("aria-expanded", "false");
-            button.setAttribute("aria-haspopup", "dialog");
-            button.dataset.sourceId = `source-${++citationSequence}`;
-            button.addEventListener("click", () => showSource(source, button));
-            textBox.append(button);
-          } else textBox.append(document.createTextNode(match[0]));
-          offset = match.index + match[0].length;
-        }
-        textBox.append(document.createTextNode(content.slice(offset)));
+        sourceMap = new Map(
+          sources.map((item) => [String(item.citation), item]),
+        );
+        render();
         if (actions.length) {
           article.classList.add("message--with-actions");
           bubble.append(createActionPanel(actions));
@@ -367,28 +418,48 @@
         feedback.setAttribute("aria-label", "回答满意度");
         const status = document.createElement("span");
         status.setAttribute("aria-live", "polite");
-        const answerId = typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const answerId =
+          typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
         let locked = false;
-        for (const [value, icon, label] of [["up", "👍", "满意"], ["down", "👎", "不满意"]]) {
+        for (const [value, label] of [
+          ["up", "满意"],
+          ["down", "不满意"],
+        ]) {
           const button = document.createElement("button");
           button.type = "button";
-          button.textContent = icon;
+          button.append(feedbackIcon(value));
           button.setAttribute("aria-label", label);
           button.setAttribute("aria-pressed", "false");
           button.addEventListener("click", () => {
             if (locked) return;
             locked = true;
             button.setAttribute("aria-pressed", "true");
-            feedback.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+            feedback.querySelectorAll("button").forEach((item) => {
+              item.disabled = true;
+            });
             status.textContent = "已反馈";
-            const signal = { answer_id: answerId, session_id: sessionId, value, created_at: new Date().toISOString() };
+            const signal = {
+              answer_id: answerId,
+              session_id: sessionId,
+              value,
+              created_at: new Date().toISOString(),
+            };
             try {
-              const saved = JSON.parse(localStorage.getItem("mewhelp-feedback") || "[]");
-              localStorage.setItem("mewhelp-feedback", JSON.stringify([...saved, signal].slice(-200)));
-            } catch { /* 浏览器禁用存储时仍保留本次选中状态。 */ }
-            window.dispatchEvent(new CustomEvent("mewhelp:feedback", { detail: signal }));
+              const saved = JSON.parse(
+                localStorage.getItem("mewhelp-feedback") || "[]",
+              );
+              localStorage.setItem(
+                "mewhelp-feedback",
+                JSON.stringify([...saved, signal].slice(-200)),
+              );
+            } catch {
+              /* 浏览器禁用存储时仍保留本次选中状态。 */
+            }
+            window.dispatchEvent(
+              new CustomEvent("mewhelp:feedback", { detail: signal }),
+            );
           });
           feedback.append(button);
         }
@@ -419,7 +490,11 @@
     const buttons = [];
     const selection = {
       panel,
-      disable() { buttons.forEach((button) => { button.disabled = true; }); },
+      disable() {
+        buttons.forEach((button) => {
+          button.disabled = true;
+        });
+      },
     };
     for (const order of orders) {
       const button = document.createElement("button");
@@ -437,7 +512,14 @@
       add("span", "order-card__status", order.status);
       add("strong", "order-card__name", order.product_name);
       add("span", "order-card__sku", order.sku);
-      add("span", "order-card__amount", new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY" }).format(order.amount));
+      add(
+        "span",
+        "order-card__amount",
+        new Intl.NumberFormat("zh-CN", {
+          style: "currency",
+          currency: "CNY",
+        }).format(order.amount),
+      );
       button.addEventListener("click", () => {
         if (busy || button.disabled) return;
         selection.disable();
@@ -446,7 +528,10 @@
         pendingSelection = null;
         assistant.prepareResume();
         announce(`已选择订单 ${order.order_id}，正在查询。`);
-        void streamReply(assistant, "/api/actions/resume", { session_id: sessionId, order_id: order.order_id });
+        void streamReply(assistant, "/api/actions/resume", {
+          session_id: sessionId,
+          order_id: order.order_id,
+        });
       });
       buttons.push(button);
       panel.append(button);
@@ -455,10 +540,24 @@
   }
 
   function normalizeActions(items) {
-    const available = new Map(items.filter((item) => item && Object.hasOwn(actionLabels, item.type)).map((item) => [item.type, item]));
+    const available = new Map(
+      items
+        .filter((item) => item && Object.hasOwn(actionLabels, item.type))
+        .map((item) => [item.type, item]),
+    );
     return actionOrder
-      .filter((type) => available.has(type) && (type !== "refund_form" || typeof available.get(type).order_id === "string"))
-      .map((type) => ({ type, ...(type === "refund_form" ? { order_id: available.get(type).order_id } : {}) }));
+      .filter(
+        (type) =>
+          available.has(type) &&
+          (type !== "refund_form" ||
+            typeof available.get(type).order_id === "string"),
+      )
+      .map((type) => ({
+        type,
+        ...(type === "refund_form"
+          ? { order_id: available.get(type).order_id }
+          : {}),
+      }));
   }
 
   function createActionPanel(actions) {
@@ -476,11 +575,13 @@
     notices.className = "message-action-notices";
     notices.hidden = true;
     const transferStatus = document.createElement("p");
-    transferStatus.className = "message-action-status message-action-status--transfer";
+    transferStatus.className =
+      "message-action-status message-action-status--transfer";
     transferStatus.setAttribute("role", "status");
     transferStatus.hidden = true;
     const ticketStatus = document.createElement("p");
-    ticketStatus.className = "message-action-status message-action-status--ticket";
+    ticketStatus.className =
+      "message-action-status message-action-status--ticket";
     ticketStatus.setAttribute("role", "status");
     ticketStatus.hidden = true;
     notices.append(transferStatus, ticketStatus);
@@ -506,13 +607,17 @@
       } else {
         button.addEventListener("click", () => {
           closeSource();
-          openTicketDialog(button, (ticketNo) => {
-            ticketStatus.textContent = `工单已创建 ${ticketNo}`;
-            ticketStatus.hidden = false;
-            notices.hidden = false;
-            button.disabled = true;
-            announce(`工单已创建，工单号 ${ticketNo}`);
-          }, action.type === "refund_form" ? action.order_id : "");
+          openTicketDialog(
+            button,
+            (ticketNo) => {
+              ticketStatus.textContent = `工单已创建 ${ticketNo}`;
+              ticketStatus.hidden = false;
+              notices.hidden = false;
+              button.disabled = true;
+              announce(`工单已创建，工单号 ${ticketNo}`);
+            },
+            action.type === "refund_form" ? action.order_id : "",
+          );
         });
       }
       row.append(button);
@@ -543,7 +648,7 @@
     bubble.className = "bubble bubble--assistant bubble--human";
     const text = document.createElement("p");
     text.className = "bubble-text";
-    text.textContent = "我在。先别着急，把情况留在这里，需要补充信息时我会再问你。";
+    text.textContent = "您好，我是客服小猫，请问有什么可以帮您的！";
     bubble.append(text);
     article.append(head, bubble);
     elements.messages.append(article);
@@ -561,7 +666,11 @@
     elements.ticketForm.setAttribute("aria-busy", String(value));
     elements.ticketSubmit.disabled = value;
     elements.ticketCancel.disabled = value;
-    elements.ticketSubmit.textContent = value ? "正在提交…" : (refundOrderId ? "提交退款申请" : "提交工单");
+    elements.ticketSubmit.textContent = value
+      ? "正在提交…"
+      : refundOrderId
+        ? "提交退款申请"
+        : "提交工单";
   }
 
   function openTicketDialog(trigger, onSuccess, orderId = "") {
@@ -581,17 +690,28 @@
     elements.ticketType.disabled = refund;
     elements.ticketType.required = !refund;
     elements.ticketDescription.required = !refund;
-    elements.ticketDescription.placeholder = refund ? "可补充商品情况或具体诉求（选填）。" : "说说发生了什么、期望怎么处理。订单号或商品型号知道的话也可以写上。";
+    elements.ticketDescription.placeholder = refund
+      ? "可补充商品情况或具体诉求（选填）。"
+      : "说说发生了什么、期望怎么处理。订单号或商品型号知道的话也可以写上。";
     document.querySelector(".ticket-form-head > span").hidden = refund;
-    document.querySelector("#ticket-dialog-title").textContent = refund ? "申请退款" : "创建售后工单";
-    document.querySelector("#ticket-description-label").textContent = refund ? "补充说明" : "反馈描述";
+    document.querySelector("#ticket-dialog-title").textContent = refund
+      ? "申请退款"
+      : "创建售后工单";
+    document.querySelector("#ticket-description-label").textContent = refund
+      ? "补充说明"
+      : "反馈描述";
     document.querySelector("#ticket-description-required").hidden = refund;
     document.querySelector("#ticket-form-hint").textContent = refund
-      ? "提交后生成退款工单，由客服审核处理。" : "类别和描述都必填。提交后会生成一张待处理工单，不会自动转接人工客服。";
+      ? "提交后生成退款工单，由客服审核处理。"
+      : "类别和描述都必填。提交后会生成一张待处理工单，不会自动转接人工客服。";
     setTicketError();
     setTicketSubmitting(false);
     if (!elements.ticketDialog.open) elements.ticketDialog.showModal();
-    window.requestAnimationFrame(() => (refund ? elements.refundReason : elements.ticketType).focus({ preventScroll: true }));
+    window.requestAnimationFrame(() =>
+      (refund ? elements.refundReason : elements.ticketType).focus({
+        preventScroll: true,
+      }),
+    );
   }
 
   function closeTicketDialog(restoreFocus = true) {
@@ -599,7 +719,8 @@
     ticketTrigger = null;
     ticketSuccess = null;
     if (elements.ticketDialog.open) elements.ticketDialog.close();
-    if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
+    if (restoreFocus && trigger?.isConnected)
+      trigger.focus({ preventScroll: true });
   }
 
   elements.ticketCancel.addEventListener("click", () => closeTicketDialog());
@@ -608,7 +729,8 @@
     if (!ticketSubmitting) closeTicketDialog();
   });
   elements.ticketDialog.addEventListener("click", (event) => {
-    if (event.target === elements.ticketDialog && !ticketSubmitting) closeTicketDialog();
+    if (event.target === elements.ticketDialog && !ticketSubmitting)
+      closeTicketDialog();
   });
   elements.ticketForm.addEventListener("input", () => {
     if (!ticketSubmitting) setTicketError();
@@ -642,22 +764,35 @@
     const onSuccess = ticketSuccess;
     setTicketSubmitting(true);
     try {
-      const response = await fetch(refundOrderId ? "/api/actions/create-refund" : "/api/actions/create-ticket", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: ticketSessionId,
-          ...(refundOrderId ? { order_id: refundOrderId, reason: elements.refundReason.value } : { ticket_type: elements.ticketType.value }),
-          description: elements.ticketDescription.value.trim(),
-        }),
-      });
+      const response = await fetch(
+        refundOrderId
+          ? "/api/actions/create-refund"
+          : "/api/actions/create-ticket",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: ticketSessionId,
+            ...(refundOrderId
+              ? { order_id: refundOrderId, reason: elements.refundReason.value }
+              : { ticket_type: elements.ticketType.value }),
+            description: elements.ticketDescription.value.trim(),
+          }),
+        },
+      );
       if (!response.ok) {
         let detail = "";
         try {
           const failure = await response.json();
           if (typeof failure.detail === "string") detail = failure.detail;
-        } catch { /* 非 JSON 错误仍使用统一提示。 */ }
-        throw new Error(detail ? `工单没有创建成功：${detail}` : "工单没有创建成功，请稍后重试。");
+        } catch {
+          /* 非 JSON 错误仍使用统一提示。 */
+        }
+        throw new Error(
+          detail
+            ? `工单没有创建成功：${detail}`
+            : "工单没有创建成功，请稍后重试。",
+        );
       }
       const result = await response.json();
       if (typeof result.ticket_no !== "string" || !result.ticket_no) {
@@ -669,12 +804,17 @@
       if (trigger?.isConnected) {
         onSuccess?.(result.ticket_no);
         const panel = trigger.closest(".message-actions");
-        const nextAction = panel?.querySelector('[data-action="transfer_human"]:not(:disabled)');
+        const nextAction = panel?.querySelector(
+          '[data-action="transfer_human"]:not(:disabled)',
+        );
         (nextAction || elements.input).focus({ preventScroll: true });
       }
     } catch (error) {
       setTicketSubmitting(false);
-      const message = error instanceof Error ? error.message : "工单没有创建成功，请稍后重试。";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "工单没有创建成功，请稍后重试。";
       setTicketError(message);
       elements.ticketSubmit.focus();
     }
@@ -687,12 +827,17 @@
     panel.remove();
     anchor.setAttribute("aria-expanded", "false");
     anchor.removeAttribute("aria-controls");
-    if (restoreFocus && anchor.isConnected) anchor.focus({ preventScroll: true });
+    if (restoreFocus && anchor.isConnected)
+      anchor.focus({ preventScroll: true });
   }
 
   document.addEventListener("click", (event) => {
     if (!activeSource) return;
-    if (activeSource.panel.contains(event.target) || activeSource.anchor.contains(event.target)) return;
+    if (
+      activeSource.panel.contains(event.target) ||
+      activeSource.anchor.contains(event.target)
+    )
+      return;
     closeSource();
   });
   document.addEventListener("keydown", (event) => {
@@ -701,14 +846,23 @@
     closeSource(true);
   });
   document.addEventListener("focusin", (event) => {
-    if (activeSource && !activeSource.panel.contains(event.target) && event.target !== activeSource.anchor) {
+    if (
+      activeSource &&
+      !activeSource.panel.contains(event.target) &&
+      event.target !== activeSource.anchor
+    ) {
       closeSource();
     }
   });
   window.addEventListener("resize", () => closeSource());
-  window.addEventListener("scroll", (event) => {
-    if (activeSource && !activeSource.panel.contains(event.target)) closeSource();
-  }, true);
+  window.addEventListener(
+    "scroll",
+    (event) => {
+      if (activeSource && !activeSource.panel.contains(event.target))
+        closeSource();
+    },
+    true,
+  );
 
   function showSource(source, anchor) {
     const isCurrent = activeSource?.anchor === anchor;
@@ -763,6 +917,205 @@
     anchor.setAttribute("aria-expanded", "true");
     anchor.setAttribute("aria-controls", panel.id);
     close.focus({ preventScroll: true });
+  }
+
+  // 轻量 Markdown 渲染：只认客服回答常用的语法，全部用 DOM 节点生成，
+  // 不使用 innerHTML，模型输出里的 HTML 标签会原样显示为文字。
+  // citation(number) 返回引用按钮，或在没有对应来源时返回 null。
+  function renderMarkdown(source, citation) {
+    const fragment = document.createDocumentFragment();
+    const lines = source.replace(/\r\n?/g, "\n").split("\n");
+    let paragraph = [];
+    let list = null;
+    let quote = null;
+
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      const p = document.createElement("p");
+      paragraph.forEach((line, index) => {
+        if (index) p.append(document.createElement("br"));
+        appendInline(p, line, citation);
+      });
+      (quote || fragment).append(p);
+      paragraph = [];
+    };
+    const closeList = () => {
+      list = null;
+    };
+    const closeBlocks = () => {
+      flushParagraph();
+      closeList();
+    };
+
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index];
+      const fence = line.match(/^\s*```/);
+      if (fence) {
+        closeBlocks();
+        quote = null;
+        const pre = document.createElement("pre");
+        const code = document.createElement("code");
+        const body = [];
+        while (++index < lines.length && !/^\s*```/.test(lines[index]))
+          body.push(lines[index]);
+        code.textContent = body.join("\n");
+        pre.append(code);
+        fragment.append(pre);
+        continue;
+      }
+      if (!line.trim()) {
+        closeBlocks();
+        quote = null;
+        continue;
+      }
+      const quoted = line.match(/^\s*>\s?(.*)$/);
+      if (quoted) {
+        if (!quote) {
+          closeBlocks();
+          quote = document.createElement("blockquote");
+          fragment.append(quote);
+        }
+        paragraph.push(quoted[1]);
+        continue;
+      }
+      if (quote) {
+        flushParagraph();
+        quote = null;
+      }
+      const heading = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
+      if (heading) {
+        closeBlocks();
+        // 回答里的标题统一降成小标题，避免和页面标题抢层级。
+        const h = document.createElement(heading[1].length <= 2 ? "h3" : "h4");
+        appendInline(h, heading[2], citation);
+        fragment.append(h);
+        continue;
+      }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+        closeBlocks();
+        fragment.append(document.createElement("hr"));
+        continue;
+      }
+      if (isTableRow(line) && isTableDivider(lines[index + 1] || "")) {
+        closeBlocks();
+        const table = document.createElement("table");
+        const head = table.createTHead().insertRow();
+        splitRow(line).forEach((cell) => {
+          const th = document.createElement("th");
+          appendInline(th, cell, citation);
+          head.append(th);
+        });
+        const body = table.createTBody();
+        index += 1;
+        while (index + 1 < lines.length && isTableRow(lines[index + 1])) {
+          const row = body.insertRow();
+          splitRow(lines[++index]).forEach((cell) =>
+            appendInline(row.insertCell(), cell, citation),
+          );
+        }
+        const wrap = document.createElement("div");
+        wrap.className = "md-table";
+        wrap.append(table);
+        fragment.append(wrap);
+        continue;
+      }
+      const item = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+      if (item) {
+        flushParagraph();
+        const ordered = /\d/.test(item[2]);
+        const tag = ordered ? "OL" : "UL";
+        if (!list || list.tagName !== tag) {
+          list = document.createElement(tag);
+          if (ordered && parseInt(item[2], 10) !== 1)
+            list.start = parseInt(item[2], 10);
+          fragment.append(list);
+        }
+        const li = document.createElement("li");
+        appendInline(li, item[3], citation);
+        list.append(li);
+        continue;
+      }
+      // 紧跟列表项的缩进行算作上一项的续行。
+      if (list && /^\s{2,}\S/.test(line) && list.lastElementChild) {
+        list.lastElementChild.append(document.createElement("br"));
+        appendInline(list.lastElementChild, line.trim(), citation);
+        continue;
+      }
+      closeList();
+      paragraph.push(line);
+    }
+    flushParagraph();
+    return fragment;
+  }
+
+  function isTableRow(line) {
+    return /^\s*\|.*\|\s*$/.test(line);
+  }
+
+  function isTableDivider(line) {
+    return /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/.test(line);
+  }
+
+  function splitRow(line) {
+    return line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+  }
+
+  // 行内语法：`代码`、**粗体**、*斜体*、[文字](链接)、引用角标 [1]。
+  const inlinePattern =
+    /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|__[^_\n]+?__)|(\*[^*\s][^*\n]*?\*)|(\[[^\]\n]+\]\((?:https?:\/\/|\/)[^)\s]+\))|(\[\d+\])/g;
+
+  function appendInline(target, text, citation) {
+    let offset = 0;
+    for (const match of text.matchAll(inlinePattern)) {
+      if (match.index > offset)
+        target.append(document.createTextNode(text.slice(offset, match.index)));
+      const token = match[0];
+      if (match[1]) {
+        const code = document.createElement("code");
+        code.textContent = token.slice(1, -1);
+        target.append(code);
+      } else if (match[2]) {
+        const strong = document.createElement("strong");
+        appendInline(strong, token.slice(2, -2), citation);
+        target.append(strong);
+      } else if (match[3]) {
+        const em = document.createElement("em");
+        appendInline(em, token.slice(1, -1), citation);
+        target.append(em);
+      } else if (match[4]) {
+        const [, label, href] = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = label;
+        if (/^https?:/.test(href)) {
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+        }
+        target.append(link);
+      } else {
+        const button = citation(token.slice(1, -1));
+        target.append(button || document.createTextNode(token));
+      }
+      offset = match.index + token.length;
+    }
+    if (offset < text.length)
+      target.append(document.createTextNode(text.slice(offset)));
+  }
+
+  // 满意度按钮用线框拇指图标；“不满意”是同一图形上下翻转。
+  function feedbackIcon(value) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    if (value === "down") svg.setAttribute("transform", "scale(1 -1)");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute(
+      "d",
+      "M5 7v6.5H2.5V7zM5 7l2.6-4.6c.9 0 1.6.8 1.4 1.7L8.6 6.5h3.9c.9 0 1.5.8 1.3 1.6l-1 4.2c-.2.7-.8 1.2-1.5 1.2H5",
+    );
+    svg.append(path);
+    return svg;
   }
 
   function toolSummary(name, args) {
@@ -822,7 +1175,8 @@
     takeCharacter() {
       const first = this.queue[0];
       const code = first.charCodeAt(0);
-      const length = code >= 0xd800 && code <= 0xdbff && this.queue.length > 1 ? 2 : 1;
+      const length =
+        code >= 0xd800 && code <= 0xdbff && this.queue.length > 1 ? 2 : 1;
       const character = this.queue.slice(0, length);
       this.queue = this.queue.slice(length);
       return character;
@@ -935,7 +1289,9 @@
 
   function clearConversation() {
     closeSource();
-    elements.messages.querySelectorAll(".message").forEach((node) => node.remove());
+    elements.messages
+      .querySelectorAll(".message")
+      .forEach((node) => node.remove());
     elements.emptyState.hidden = false;
     elements.messages.scrollTop = 0;
     followOutput = true;
@@ -954,9 +1310,11 @@
       elements.sessionLabel.title = "尚未开始";
       return;
     }
-    const compact = sessionId.length > 13 ? `${sessionId.slice(0, 8)}…${sessionId.slice(-4)}` : sessionId;
+    const compact =
+      sessionId.length > 13
+        ? `${sessionId.slice(0, 8)}…${sessionId.slice(-4)}`
+        : sessionId;
     elements.sessionLabel.textContent = compact;
     elements.sessionLabel.title = sessionId;
   }
-
 })();

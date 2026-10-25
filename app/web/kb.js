@@ -225,10 +225,16 @@
     elements.statMaterials.textContent = numberText(stats.materials);
     elements.statTotal.textContent = numberText(stats.total);
     elements.statPending.textContent = numberText(stats.pending);
+    markPending(stats.pending);
     elements.statDone.textContent = numberText(stats.done);
     elements.materialMessage.textContent = materials.length
       ? `共 ${materials.length} 份材料${stats.errors ? `，${stats.errors} 份需要修复` : ""}`
       : "knowledge/ 里还没有知识文档。";
+  }
+
+  // 还有待向量化的知识块时，统计数字用警示色提醒。
+  function markPending(value) {
+    elements.statPending.closest(".stat--pending")?.classList.toggle("has-pending", Number(value) > 0);
   }
 
   function numberText(value) {
@@ -245,7 +251,7 @@
     if (!filtered.length) {
       const empty = document.createElement("p");
       empty.className = "rail-empty";
-      empty.textContent = keyword ? "没有匹配的材料。" : "还没有材料。点右上角加号新建。";
+      empty.textContent = keyword ? "没有匹配的材料。" : "还没有材料。点上方“新增材料”新建。";
       elements.materials.append(empty);
       return;
     }
@@ -265,7 +271,7 @@
       title.textContent = item.title || item.name;
       const count = document.createElement("span");
       count.className = "material-count";
-      count.textContent = item.state === "error" ? "ERR" : `${item.chunk_count} 块`;
+      count.textContent = item.state === "error" ? "出错" : `${item.chunk_count} 块`;
       head.append(title, count);
 
       const meta = document.createElement("div");
@@ -318,9 +324,6 @@
     const head = document.createElement("header");
     head.className = "material-detail-head";
     const copy = document.createElement("div");
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "eyebrow";
-    eyebrow.textContent = "Material detail";
     const title = document.createElement("h2");
     title.textContent = material.title || material.name;
     const subline = document.createElement("div");
@@ -333,7 +336,7 @@
     const modified = document.createElement("span");
     modified.textContent = formatDate(material.modified_at);
     subline.append(type, fileName, modified);
-    copy.append(eyebrow, title, subline);
+    copy.append(title, subline);
 
     const actions = document.createElement("div");
     actions.className = "detail-actions";
@@ -344,7 +347,7 @@
     if (material.new_count > 0) {
       const retry = document.createElement("button");
       retry.type = "button";
-      retry.className = "secondary-button";
+      retry.className = "btn-secondary secondary-button";
       retry.textContent = "重试入库";
       retry.addEventListener("click", () => retryMaterial(material.name, retry));
       actions.append(retry);
@@ -630,6 +633,7 @@
     const chunks = payload.chunks || {};
     elements.statTotal.textContent = numberText(chunks.total);
     elements.statPending.textContent = numberText(chunks.pending);
+    markPending(chunks.pending);
     elements.statDone.textContent = numberText(chunks.done);
     const search = payload.search || {};
     elements.threshold.textContent = searchThreshold(search);
@@ -642,7 +646,7 @@
     elements.vectorButton.disabled = running;
     elements.vectorButton.querySelector("span").textContent = running ? "正在补齐…" : "补齐待向量化";
     elements.vectorMessage.textContent = snapshot.error || snapshot.message || "等待任务";
-    elements.vectorMessage.style.color = snapshot.error ? "#ffd7ca" : "";
+    elements.vectorMessage.classList.toggle("is-error", Boolean(snapshot.error));
     const total = Number(snapshot.total) || 0;
     const processed = Number(snapshot.processed) || 0;
     const ratio = total > 0 ? Math.min(Math.max(processed / total, 0), 1) : 0;

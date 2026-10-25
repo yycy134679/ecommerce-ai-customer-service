@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence, cast
 
@@ -56,6 +56,7 @@ class IntentPrediction:
     coreference_correct: bool | None = None
     expansion_queries: tuple[str, ...] | None = None
     expansion_error: str | None = None
+    classification_diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -303,6 +304,10 @@ async def run_workflow_evaluation(
             confidence=update.get("intent_confidence"), resolved_query=query,
             order_id=state.get("order_id"), about_specific_order=state.get("about_specific_order"),
             coreference_correct=coreference_ok, expansion_queries=expanded, expansion_error=expansion_error,
+            classification_diagnostics={key: trace.get(key) for key in (
+                "intent_backend", "intent_request_model", "intent_actual_model",
+                "intent_probabilities", "intent_elapsed_ms", "intent_cost",
+            )},
         ))
     return predictions
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
     llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     intent_model: str = ""
+    intent_backend: Literal["chat", "jev"] = "chat"
+    jev_api_key: SecretStr = SecretStr("")
+    jev_base_url: str = "https://openrouter.ai/api"
+    jev_model: str = "typesafe/jev-1.14"
     intent_small_model: str = ""
     intent_mode: Literal["accuracy"] = "accuracy"
     intent_conf_threshold: float = Field(default=0.8, ge=0, le=1)
@@ -56,6 +60,29 @@ class Settings(BaseSettings):
     ] = "function_calling"
     shop_name: str = "MewHelp"
 
+    @model_validator(mode="after")
+    def validate_jev_settings(self):
+        """默认分类不要求 Jev 配置；启用后只校验本地值，不请求服务。"""
+        if self.intent_backend == "jev":
+            from urllib.parse import urlsplit
+
+            if not self.jev_api_key.get_secret_value().strip():
+                raise ValueError("启用 Jev 时必须填写 JEV_API_KEY")
+            base_url = self.jev_base_url.strip()
+            try:
+                address = urlsplit(base_url)
+                address.port
+            except ValueError:
+                raise ValueError("JEV_BASE_URL 必须是有效的 HTTP(S) 地址") from None
+            if (address.scheme not in {"http", "https"} or not address.hostname
+                    or address.username or address.password or address.query or address.fragment
+                    or any(char.isspace() for char in base_url)):
+                raise ValueError("JEV_BASE_URL 必须是无凭证、查询参数和片段的 HTTP(S) 地址")
+            self.jev_base_url = base_url
+            if not self.jev_model.strip():
+                raise ValueError("启用 Jev 时 JEV_MODEL 不能为空")
+        return self
+
     @field_validator("llm_api_key", "embedding_api_key")
     @classmethod
     def api_key_must_not_be_blank(cls, value: SecretStr) -> SecretStr:
@@ -78,6 +105,10 @@ def load_settings(env_file: str | None = ".env") -> Settings:
     try:
         return Settings(_env_file=env_file)
     except ValidationError as exc:
+        # 模型级校验没有字段位置；只展示自定义说明，避免输出整份配置。
+        root_errors = [item["msg"] for item in exc.errors() if not item["loc"]]
+        if root_errors:
+            raise RuntimeError("；".join(root_errors)) from None
         key_fields = {"llm_api_key", "embedding_api_key"}
         invalid = [
             str(item["loc"][0]).upper()

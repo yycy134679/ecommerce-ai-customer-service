@@ -36,7 +36,11 @@ prepare_turn → coreference → classify_intent
 
 分类提示词由四部分组成：八类选择题和每类边界、强制 JSON `{intent, confidence}`、边界样例，以及「其他」兜底。解析失败、超时或越界输出一律归「其他」，不再落业务数据出口。`confidence` 写入状态和 trace，本章不用它改判。
 
-意图模型由 `INTENT_MODEL` 配置，默认使用聊天模型。`INTENT_SMALL_MODEL`、`INTENT_MODE`、`INTENT_CONF_THRESHOLD` 只作为成本降级的配置种子：`INTENT_MODE` 只接受 `accuracy`，填 `cost` 时启动报错，因为“小模型判、低置信度再用大模型重判一次”还没有实现。
+意图分类由 `INTENT_BACKEND` 选择，默认 `chat`。聊天后端由 `INTENT_MODEL` 配置模型名，默认复用聊天模型。`INTENT_SMALL_MODEL`、`INTENT_MODE`、`INTENT_CONF_THRESHOLD` 只作为成本降级的配置种子：`INTENT_MODE` 只接受 `accuracy`，填 `cost` 时启动报错，因为“小模型判、低置信度再用大模型重判一次”还没有实现。
+
+2026-10-25 的 [Jev 接入决策（#20）](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/20) 扩展分类模型接入方式：`jev` 后端通过 OpenRouter Decisions 接口接收完整问题和受限近期对话，用一个 `Choice` 问题在八类中单选。两种后端复用相同分类边界、统一分类结果和 Workflow 节点；原有聊天模型注入继续可用，模型仍只在集中工厂构造。
+
+Jev 使用独立的 `JEV_API_KEY`、`JEV_BASE_URL` 和固定版本 `JEV_MODEL`，不接管指代消解、扩写或主力 Agent。程序校验类别、置信度和概率分布，再按原映射确定出口。五秒超时、调用或解析失败沿用“其他”兜底，不增加重试或模型复判。Jev 置信度来自概率计算，与聊天模型自报分数分开解读；首版仍只记录，不按阈值改判。trace 保存分类后端、模型、概率、耗时和可获得的费用，返回的 token 用量累加一次。离线验收覆盖协议与聊天行为，中文效果需另行授权真实模型评估。
 
 ### 退款售后子流程
 

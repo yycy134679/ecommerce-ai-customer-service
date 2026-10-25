@@ -3,15 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f2f5f0" />
+    <meta name="theme-color" content="#f4f7f5" />
     <title>MewHelp 知识库</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/theme.css" />
     <link rel="stylesheet" href="/kb.css" />
+    <script src="/theme.js" defer></script>
     <script src="/kb.js" defer></script>
   </head>
   <body class="kb-body">
-    <div class="kb-shell">
-      <header class="kb-head">
+    <div class="frame kb-frame">
+      <aside class="nav-rail" id="nav-rail" aria-label="导航">
         <a class="brand" href="/" aria-label="返回 MewHelp 售后对话">
           <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
             <path d="M9 19 7.5 7.5 17 13h14l9.5-5.5L39 19a16 16 0 1 1-30 0Z" />
@@ -19,24 +22,39 @@
             <circle cx="18.5" cy="24" r="1.6" />
             <circle cx="29.5" cy="24" r="1.6" />
           </svg>
-          <span class="brand-copy">
-            <strong>MewHelp</strong>
-            <small>知识值班台</small>
-          </span>
+          <span>MewHelp</span>
         </a>
-        <nav class="top-nav" aria-label="页面导航">
-          <a class="is-current" href="/kb" aria-current="page">知识库</a>
-          <a href="/">返回对话</a>
+        <nav class="main-nav" aria-label="页面导航">
+          <a href="/">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" /></svg>
+            售后对话
+          </a>
+          <a href="/kb" aria-current="page">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5L13 5v8.5H3zM10.5 2.5V5H13M5.5 8h5M5.5 10.5h5" /></svg>
+            知识库
+          </a>
+          <a href="/rag-eval">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11M4.5 11V7.5M8 11V4M11.5 11V6" /></svg>
+            评估报告
+          </a>
         </nav>
+        <div class="rail-foot">
+          <p class="rail-note">材料保存在本机 knowledge/ 目录。新知识块向量化之后，客服才能检索到。</p>
+        </div>
+      </aside>
+      <div class="nav-scrim" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <button class="menu-toggle" type="button" aria-controls="nav-rail" aria-expanded="false" aria-label="打开菜单">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13" /></svg>
+        </button>
+        <h1 id="page-title">知识库</h1>
+        <p class="topbar-note">先看切块，再写库。新内容向量化之前，客服还检索不到它。</p>
       </header>
 
+      <div class="sheet kb-sheet">
       <section class="overview" aria-labelledby="page-title">
-        <div class="intro">
-          <p class="eyebrow">Knowledge desk · 本机维护</p>
-          <h1 id="page-title">知识库</h1>
-          <p>先看切块，再写库。新内容向量化之前，客服还检索不到它。</p>
-        </div>
-        <dl class="stat-strip" aria-label="知识块统计">
+        <dl class="stat-strip rise" style="--i: 0" aria-label="知识块统计">
           <div>
             <dt>材料</dt>
             <dd id="stat-materials">—</dd>
@@ -54,9 +72,8 @@
             <dd id="stat-done">—</dd>
           </div>
         </dl>
-        <section class="vector-card" aria-labelledby="vector-title">
+        <section class="vector-card rise" style="--i: 1" aria-label="全库补齐">
           <div class="vector-copy">
-            <p class="eyebrow" id="vector-title">全库补齐</p>
             <p id="vector-message" class="vector-message" aria-live="polite">正在读取状态…</p>
             <div
               class="progress-track"
@@ -71,11 +88,8 @@
             </div>
             <p class="progress-meta" id="progress-meta">等待任务</p>
           </div>
-          <button class="primary-button" id="vectorize" type="button">
+          <button class="btn-primary primary-button" id="vectorize" type="button">
             <span>补齐待向量化</span>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M4 10h11M11 6l4 4-4 4" />
-            </svg>
           </button>
         </section>
       </section>
@@ -83,12 +97,10 @@
       <main class="kb-layout">
         <aside class="material-rail" id="material-rail" aria-labelledby="material-list-title">
           <div class="rail-head">
-            <div>
-              <p class="eyebrow">Materials</p>
-              <h2 id="material-list-title">材料清单</h2>
-            </div>
-            <button class="icon-button" id="new-material" type="button" aria-label="新增材料" title="新增材料">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+            <h2 id="material-list-title">材料清单</h2>
+            <button class="btn-secondary new-material" id="new-material" type="button">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
+              新增材料
             </button>
           </div>
           <label class="filter-field" for="material-filter">
@@ -114,9 +126,7 @@
 
           <section class="panel" id="panel-material" role="tabpanel" aria-labelledby="tab-material">
             <div class="detail-empty" id="detail-empty">
-              <span class="empty-orbit" aria-hidden="true"></span>
-              <p class="eyebrow">Select a material</p>
-              <h2>从左侧挑一份材料。</h2>
+              <h2>从左侧选一份材料</h2>
               <p>看它会被切成哪些知识块，哪些已经能检索，哪些还待向量化。</p>
             </div>
             <div id="material-detail" hidden></div>
@@ -125,7 +135,6 @@
           <section class="panel" id="panel-add" role="tabpanel" aria-labelledby="tab-add" hidden>
             <div class="panel-heading">
               <div>
-                <p class="eyebrow">New material</p>
                 <h2>新增知识材料</h2>
                 <p>文件保存到 knowledge/；新知识块先进入待向量化，不会直接对客服生效。</p>
               </div>
@@ -171,15 +180,14 @@
             </form>
 
             <div class="form-actions">
-              <button class="secondary-button" id="preview-material" type="button">预览切块</button>
-              <button class="primary-button" id="save-material" type="button" disabled>保存到知识库</button>
+              <button class="btn-secondary secondary-button" id="preview-material" type="button">预览切块</button>
+              <button class="btn-primary primary-button" id="save-material" type="button" disabled>保存到知识库</button>
             </div>
             <p class="form-status" id="form-status" role="status"></p>
 
             <section class="preview-result" id="preview-result" aria-labelledby="preview-title" hidden>
               <header class="preview-head">
                 <div>
-                  <p class="eyebrow">Chunk preview</p>
                   <h3 id="preview-title">切块预览</h3>
                 </div>
                 <p id="preview-summary"></p>
@@ -191,7 +199,6 @@
           <section class="panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
             <div class="panel-heading">
               <div>
-                <p class="eyebrow">Retrieval test</p>
                 <h2>检索自测</h2>
                 <p>输入顾客可能说的话，查看检索排名、章节和原文。低分项只用于排查，不供客服使用。</p>
               </div>
@@ -200,7 +207,7 @@
             <form class="search-form" id="search-form">
               <label class="sr-only" for="search-query">检索问题</label>
               <input id="search-query" type="text" maxlength="2000" placeholder="例如：钱什么时候退回来？" autocomplete="off" />
-              <button class="primary-button" type="submit">开始检索</button>
+              <button class="btn-primary primary-button" type="submit">开始检索</button>
             </form>
             <p class="form-status" id="search-status" role="status"></p>
             <section class="search-diagnostics" id="search-diagnostics" aria-label="本次检索依据" hidden>
@@ -212,6 +219,7 @@
           </section>
         </section>
       </main>
+      </div>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <p class="sr-only" id="announcer" aria-live="polite"></p>

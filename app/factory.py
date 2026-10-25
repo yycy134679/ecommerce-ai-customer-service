@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from langchain_core.language_models import BaseChatModel
 
+from .agent.intent import IntentClassifier
 from .agent.runtime import AgentRuntime
 from .api.kb_routes import router as kb_router
 from .api.rag_eval_routes import router as rag_eval_router
@@ -29,7 +30,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     chat_model: BaseChatModel | None = None,
-    intent_model: BaseChatModel | None = None,
+    intent_model: BaseChatModel | IntentClassifier | None = None,
 ) -> FastAPI:
     settings = settings or load_settings()
     app_logger = logging.getLogger("app")

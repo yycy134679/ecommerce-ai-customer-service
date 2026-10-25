@@ -80,6 +80,25 @@ INTENT_CONF_THRESHOLD=0.8
 
 运行 `uv run alembic upgrade head` 后重启单进程应用。迁移 `0006` 只给 `tickets` 增加可空的 `order_id`，旧工单保持原样。无需重建知识库。暂停中的会话使用相同检查点文件与 `session_id`，重启后仍可通过恢复接口继续。
 
+### 切换 Jev 意图分类
+
+默认 `INTENT_BACKEND=chat`，已有环境无需增加配置。要使用 Jev，在已有 `.env` 中补充以下项目，再重启单进程应用：
+
+```dotenv
+INTENT_BACKEND=jev
+JEV_API_KEY=填写你的OpenRouter密钥
+JEV_BASE_URL=https://openrouter.ai/api
+JEV_MODEL=typesafe/jev-1.14
+```
+
+Jev 只从现有八类中选择意图。指代消解、退款售后查询扩写和主力 Agent 仍使用 `LLM_*` 模型。`INTENT_MODEL` 只作用于 `chat` 后端；Jev 使用独立密钥与地址。恢复原分类方式时，将 `INTENT_BACKEND` 改回 `chat` 并重启，原有 `INTENT_MODEL` 配置会继续生效。
+
+分类请求使用 [OpenRouter Decisions 接口](https://openrouter.ai/docs/api/api-reference/alphadecisions/submit-a-decisions-request)，地址会拼接 `/alpha/decisions`，不要把聊天接口的 `/v1` 地址填入 `JEV_BASE_URL`。该接口目前属于 alpha。启动时只检查本地配置，不连接 Jev；启用后缺少密钥、模型名为空或地址无效会直接报错。分类超过五秒、HTTP 错误或结构无效时，系统归入“其他”并使用固定话术，不重试或自动调用原模型复判。
+
+trace 记录后端、请求模型、服务实际返回的模型、类别概率、分类耗时和可取得的费用；Jev 返回的 token 用量计入本轮总量。置信度只用于记录，现有阈值不参与改判。Jev 的置信度来自类别概率计算，需要单独评估后再设阈值。
+
+离线检查可运行 `uv run pytest -q tests/test_jev_intent.py tests/test_jev_integration.py`。这些测试通过模拟 HTTP 验证接入和聊天流程，无需真实密钥。中文准确率、真实服务耗时和费用需另行授权真实模型评估，见[意图评估说明](evaluations/intents/README.md)。实现和离线验收见 [Jev 开发记录](dev-notes/jev-intent.md)。
+
 ### 从第四章升级
 
 保留已有 `.env`，先运行 `uv sync` 安装新依赖，再补上两项（省略时使用默认值）：
@@ -137,6 +156,10 @@ curl -s http://127.0.0.1:8000/health
 | `CHECKPOINT_PATH` | `data/langgraph-checkpoints.sqlite` | LangGraph 对话检查点文件；目录不存在时自动创建 |
 | `AGENT_MAX_STEPS` | 6 | 主力 Agent 每轮最多做几次模型决策；达到上限进入固定兜底 |
 | `INTENT_MODEL` | 空 | 分类模型名；为空时复用聊天模型 |
+| `INTENT_BACKEND` | `chat` | `chat` 使用原聊天分类模型，`jev` 使用独立 Jev 决策接口 |
+| `JEV_API_KEY` | 空 | 仅 `jev` 后端必填，使用 OpenRouter 密钥 |
+| `JEV_BASE_URL` | `https://openrouter.ai/api` | Jev 接口前缀，自动拼接 `/alpha/decisions` |
+| `JEV_MODEL` | `typesafe/jev-1.14` | Jev 模型版本；默认固定版本，不随 latest 自动变化 |
 | `INTENT_SMALL_MODEL` | 空 | 成本降级预留，目前不调用 |
 | `INTENT_MODE` | `accuracy` | 当前唯一可用模式，`cost` 启动报错 |
 | `INTENT_CONF_THRESHOLD` | 0.8 | 成本降级预留，目前不改判意图 |

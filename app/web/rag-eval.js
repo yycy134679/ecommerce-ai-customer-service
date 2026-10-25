@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const strategies = ['dense', 'bm25', 'hybrid', 'hybrid_rerank'];
   const labels = {dense: '纯向量', bm25: '纯 BM25', hybrid: '混合 RRF', hybrid_rerank: '混合 + 重排'};
-  const colors = {dense: '#5aa9e6', bm25: '#3bb273', hybrid: '#e7698d', hybrid_rerank: '#e58b12'};
+  const colors = {dense: '#8a9590', bm25: '#a86f0c', hybrid: '#2f70bb', hybrid_rerank: '#1f5a48'};
   const states = {queued: '等待中', running: '运行中', paused: '已停止', interrupted: '已中断', completed: '全部完成', completed_with_errors: '结束，含失败'};
   const metrics = {
     mrr: {key: 'mrr', label: 'MRR', full: 'MRR', digits: 2},
@@ -176,10 +176,36 @@
     const faith = q?.metrics?.faithfulness, refusal = q?.metrics?.correct_refusal;
     qualityMetric(pipeline, '忠实度', percent(faith?.value), enabled ? `有效样本 ${faith?.n || 0} 题` : empty);
     qualityMetric(pipeline, '库外问题拒答通过率', percent(refusal?.value), enabled ? `通过 ${q.refusal_passed} / ${refusal?.n || 0} 题` : empty);
+    renderPipelineChart(enabled, [['忠实度', faith], ['库外拒答通过率', refusal]]);
     $('generation-chart').hidden = !enabled;
     $('generation-scroll-hint').hidden = !enabled;
     if (enabled) renderChart($('generation-chart'), {hybrid_rerank: q.coverage}, 'answer_coverage', ['hybrid_rerank']);
     $('generation-note').textContent = enabled ? `已保存 ${q.generated} 份答案；裁判完成 ${q.completed} 题。柱高是每题要点覆盖率的平均值。` : '选择“检索 + 生成评估”新建运行，历史检索报告保持原结果。';
+  }
+  // 两项比率各画一条横条；低于 80% 参考线时改用警示色。
+  function renderPipelineChart(enabled, rows) {
+    const target = $('pipeline-chart'); target.replaceChildren();
+    target.hidden = !enabled;
+    if (!enabled) return;
+    const described = [];
+    for (const [label, cell] of rows) {
+      const value = cell?.value;
+      const row = el('div', '', 'hbar');
+      if (value == null) row.classList.add('is-empty');
+      else if (value < 0.8) row.classList.add('is-low');
+      const track = el('div', '', 'hbar-track'); const fill = el('div', '', 'hbar-fill');
+      fill.style.width = value == null ? '0' : `${Math.max(value * 100, 0.8)}%`;
+      track.append(fill);
+      row.title = `${label}：${value == null ? '暂无有效样本' : percent(value)}，有效样本 ${cell?.n || 0} 题`;
+      row.append(el('span', label, 'hbar-label'), track, el('span', percent(value), 'hbar-value'));
+      target.append(row);
+      described.push(`${label} ${percent(value)}`);
+    }
+    const scale = el('div', '', 'hbar-scale'); const ticks = el('span');
+    ticks.append(el('span', '0%'), el('span', '50%'), el('span', '100%'));
+    scale.append(el('span'), ticks, el('span'));
+    target.append(scale, el('p', '虚线是 80% 参考线，低于它的横条显示为棕色。', 'hbar-caption'));
+    target.setAttribute('aria-label', `上线管线横条图：${described.join('，')}，虚线为 80% 参考线`);
   }
   let datasetVersion = '';
 

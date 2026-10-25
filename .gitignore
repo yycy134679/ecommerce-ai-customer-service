@@ -28,3 +28,6 @@ models/
 
 # 隔离评估库
 .scratch/ch04/**/corpus.sqlite
+
+# 本地验收会话检查点可能包含模型凭证
+/.scratch/ch06-acceptance/checkpoints-live-20261025.sqlite*

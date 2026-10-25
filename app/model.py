@@ -5,7 +5,7 @@ from .config import Settings
 
 
 def build_chat_model(settings: Settings, *, model_name: str | None = None) -> ChatOpenAI:
-    """集中构造聊天与意图模型，使用同一上游连接配置。"""
+    """构造聊天协议模型；聊天与意图聊天模型共用上游配置。"""
 
     return ChatOpenAI(
         model=model_name or settings.llm_model,
@@ -18,7 +18,15 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
 
 
 def build_intent_model(settings: Settings, chat_model):
-    """未指定意图模型时复用聊天模型，也保留假模型注入。"""
+    """默认保留聊天模型；显式选择 Jev 时构造独立决策分类器。"""
+    if settings.intent_backend == "jev":
+        from .agent.intent import JevIntentClassifier
+
+        return JevIntentClassifier(
+            base_url=settings.jev_base_url,
+            api_key=settings.jev_api_key.get_secret_value(),
+            model=settings.jev_model.strip(),
+        )
     if not settings.intent_model.strip():
         return chat_model
     return build_chat_model(settings, model_name=settings.intent_model.strip())

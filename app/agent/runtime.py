@@ -19,6 +19,7 @@ from ..repositories.messages import NewMessage, StoredMessage, append_messages, 
 from ..services.events import ChatEvent
 from ..services.trimming import trimmed_history
 from ..tools.registry import ToolRegistry
+from .intent import IntentClassifier
 from .graph import build_conversation_graph
 from .react import ACTION_ORDER, ReActNodes
 from .state import ConversationState
@@ -103,7 +104,7 @@ class AgentRuntime:
         self,
         *,
         model: BaseChatModel,
-        intent_model: BaseChatModel | None = None,
+        intent_model: BaseChatModel | IntentClassifier | None = None,
         registry: ToolRegistry,
         knowledge: KnowledgeBase,
     ) -> None:
