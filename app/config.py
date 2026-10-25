@@ -3,7 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +22,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        populate_by_name=True,
     )
 
     llm_base_url: str = Field(min_length=1)
@@ -30,10 +38,35 @@ class Settings(BaseSettings):
     intent_small_model: str = ""
     intent_mode: Literal["accuracy"] = "accuracy"
     intent_conf_threshold: float = Field(default=0.8, ge=0, le=1)
-    history_max_tokens: int = Field(default=2000, gt=0)
+    # 旧配置只保留读取能力；三层上下文预算不再使用该值。
+    history_max_tokens: int = Field(default=2000, ge=0)
+    model_context_window: int = Field(default=0, ge=0)
+    context_budget_turns: int = Field(default=20, ge=1)
+    max_user_input_tokens: int = Field(default=2000, ge=1)
+    max_output_tokens: int = Field(default=10000, ge=1)
+    system_prompt_tokens: int = Field(default=700, ge=1)
+    evidence_tokens_per_chunk: int = Field(default=160, ge=1)
+    rerank_top_k: int = Field(default=10, ge=1, le=50)
+    layer1_ratio: float = Field(default=0.7, ge=0, le=1)
+    layer2_reply_keep_chars: int = Field(default=60, ge=1)
+    layer2_tool_keep_tokens: int = Field(default=200, ge=1)
+    tool_result_max_tokens: int = Field(default=3000, ge=1)
+    agent_step_ai_tokens: int = Field(default=500, ge=1)
+    summary_inject_segments: int = Field(default=3, ge=0)
+    summary_tokens_per_segment: int = Field(default=250, ge=1)
+    budget_safety_margin: int = Field(default=1000, ge=0)
+    zh_chars_per_token: float = Field(default=1.2, gt=0)
+    context_window_max_tokens: int = Field(default=0, ge=0)
+    summary_model: str = ""
+    summary_base_url: str = ""
+    summary_api_key: SecretStr = SecretStr("")
     database_url: str = Field(min_length=1)
     checkpoint_path: Path = Path("data/langgraph-checkpoints.sqlite")
-    agent_max_steps: int = Field(default=6, ge=1)
+    agent_max_steps: int = Field(
+        default=6,
+        ge=1,
+        validation_alias=AliasChoices("MAX_AGENT_STEPS", "AGENT_MAX_STEPS"),
+    )
     knowledge_dir: Path = Path("knowledge")
     rag_eval_dir: Path = Path("data/rag-eval")
     rag_eval_concurrency: int = Field(default=10, gt=0, le=32)
@@ -93,6 +126,18 @@ class Settings(BaseSettings):
     @property
     def api_key(self) -> str:
         return self.llm_api_key.get_secret_value()
+
+    @property
+    def max_agent_steps(self) -> int:
+        """预算公式与既有调用共用同一个最大步数。"""
+
+        return self.agent_max_steps
+
+    @property
+    def summary_key(self) -> str:
+        """摘要密钥未填写时逐项复用聊天模型配置。"""
+
+        return self.summary_api_key.get_secret_value() or self.api_key
 
     @property
     def embedding_key(self) -> str:
