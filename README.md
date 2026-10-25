@@ -235,7 +235,7 @@ curl -s http://127.0.0.1:8000/health
 | `INTENT_CONF_THRESHOLD` | 0.8 | 成本降级预留，目前不改判意图 |
 | `MODEL_CONTEXT_WINDOW` | 0 | 模型上下文窗口；0 表示按 `LLM_MODEL` 前缀查内置表 |
 | `CONTEXT_BUDGET_TURNS` | 20 | 目标保留多少轮对话来推导滑窗预算 |
-| `MAX_USER_INPUT_TOKENS` | 2000 | 单轮用户输入峰值估算 |
+| `MAX_USER_INPUT_TOKENS` | 2000 | 单轮用户输入上限；超限返回 422，请缩短原文 |
 | `MAX_OUTPUT_TOKENS` | 10000 | 单轮输出上限，同时传给聊天模型 |
 | `SYSTEM_PROMPT_TOKENS` | 700 | system 与工具定义固定开销 |
 | `EVIDENCE_TOKENS_PER_CHUNK` | 160 | 每条检索证据的体积估算 |
@@ -260,7 +260,7 @@ curl -s http://127.0.0.1:8000/health
 | `EMBEDDING_MODEL` | `BAAI/bge-m3` | 输出 1024 维、已归一化的向量 |
 | `MILVUS_URI` | `http://127.0.0.1:19530` | Milvus gRPC 地址 |
 | `MILVUS_COLLECTION` | `knowledge_hybrid_v1` | 混合检索集合名 |
-| `RETRIEVAL_TOP_K` | 10 | 不带重排的策略返回数量；重排固定 Top-10 |
+| `RETRIEVAL_TOP_K` | 10 | 不带重排的策略返回数量；重排数量由 `RERANK_TOP_K` 决定 |
 | `RETRIEVAL_MIN_SCORE` | 0.55 | 仅纯向量策略的余弦相似度下限 |
 | `RETRIEVAL_STRATEGY` | `hybrid_rerank` | `dense`、`bm25`、`hybrid`、`hybrid_rerank` |
 | `RERANK_BASE_URL` | `https://api.siliconflow.cn/v1` | 重排接口地址 |
@@ -449,7 +449,7 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 4. 点“开新对话”，输入“我要投诉”。回答下按顺序出现“转人工”“建工单”两个独立按钮。点“转人工”只在本地显示“已转接人工客服”和“客服小猫”问候；点“建工单”打开空表单，类别和描述都必填，取消、遮罩和 Esc 都不建单；只有提交表单才请求建单接口。
 5. 点“开新对话”，输入“你好”。只出现固定客服话术，没有工具徽章和动作按钮。
 6. 弱证据问题应显示固定兜底，只建议补充商品型号或具体情况；不带引用，也不出现动作按钮。
-7. 开两个不同问题的会话，确认侧栏按新到旧排列且显示首问预览；切回旧会话能看到完整历史并继续追问。「已摘要」徽标只在后台摘要成功后出现。
+7. 开两个不同问题的会话，确认侧栏按新到旧排列且显示首问预览；切回旧会话能看到完整历史并继续追问。「已摘要」徽标只在后台摘要成功后出现；页面可见时每 15 秒刷新，切回页面时也会刷新。
 8. 使用“三层上下文与预算”的整组演示配置，连续聊到触发压缩；确认回复不被摘要任务阻塞，再用“最开始那个订单后来怎么说”检查跨滑窗指代。`model_ctx`、`history_ctx` 和摘要日志应写入 `log/app.log`。
 
 ## 接口说明
