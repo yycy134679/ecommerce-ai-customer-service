@@ -154,3 +154,26 @@ def test_summary_runs_in_background_and_repeated_trigger_is_skipped(make_app):
             assert any("summary done 第1段" in line for line in records)
     finally:
         logging.getLogger("app").removeHandler(handler)
+
+
+def test_summary_segments_append_and_only_latest_three_are_injected(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
+                          turns=[{"text": "订单等待处理，问题仍未解决。" * 45} for _ in range(10)])
+    app = make_app(model, context_window_max_tokens=500, layer1_ratio=.9)
+    summaries = [f"第{i}段梗概：订单100{i}等待补发，问题尚未解决。" for i in range(1, 10)]
+    summary = FakeChatModel(turns=[{"text": json.dumps({"summary": item}, ensure_ascii=False)} for item in summaries])
+    app.state.summary_model = summary
+    with TestClient(app) as client:
+        for i in range(5):
+            send(client, f"订单100{i + 1}要求补发")
+            client.portal.call(app.state.agent_runtime.wait_for_summaries)
+        stored = summary_rows(app)
+        assert len(stored) >= 4
+        assert stored[0][1] == summaries[0]
+        assert summaries[0] in summary.seen[1][-1].content  # 旧梗概作背景。
+        send(client, "继续查询订单")
+        context = model.seen[-1][-1].content
+        assert summaries[0] not in context
+        for _, content, _, _ in stored[-3:]:
+            assert content in context
+        assert all(stored[i][3] < stored[i + 1][2] for i in range(len(stored) - 1))
