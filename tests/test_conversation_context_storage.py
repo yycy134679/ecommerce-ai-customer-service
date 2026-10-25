@@ -318,3 +318,42 @@ def test_context_columns_and_summary_table_migration_preserves_old_dialogue(tmp_
     assert "conversation_summaries" not in inspector.get_table_names()
     conversation_columns = {column["name"] for column in inspector.get_columns("conversations")}
     assert not {"summary", "summary_upto_msg_id", "layer1_from_msg_id"} & conversation_columns
+
+
+@pytest.mark.parametrize("completed_columns", [1, 3])
+def test_context_migration_resumes_after_partial_ddl(tmp_path, monkeypatch, completed_columns):
+    url = f"sqlite+pysqlite:///{tmp_path}/partial-context.sqlite"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    command.upgrade(config, "0003")
+    command.stamp(config, "0006")
+    database = Database(url)
+    statements = [
+        "ALTER TABLE conversations ADD COLUMN summary TEXT",
+        "ALTER TABLE conversations ADD COLUMN summary_upto_msg_id INTEGER",
+        "ALTER TABLE conversations ADD COLUMN layer1_from_msg_id INTEGER",
+    ]
+    with database.engine.begin() as connection:
+        for statement in statements[:completed_columns]:
+            connection.execute(text(statement))
+        connection.execute(text("INSERT INTO conversations (id,user_id,status,created_at) VALUES ('old','guest','进行中',CURRENT_TIMESTAMP)"))
+        connection.execute(text("INSERT INTO messages (conversation_id,role,content,created_at) VALUES ('old','user','需要保留的原文',CURRENT_TIMESTAMP)"))
+
+    command.upgrade(config, "head")
+
+    with database.engine.connect() as connection:
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0007"
+        assert connection.execute(text("SELECT content FROM messages WHERE conversation_id='old'")).scalar_one() == "需要保留的原文"
+    assert "conversation_summaries" in inspect(database.engine).get_table_names()
+
+
+def test_context_migration_mysql_sql_matches_project_collation(monkeypatch):
+    from io import StringIO
+
+    monkeypatch.setenv("DATABASE_URL", "mysql+pymysql://offline:offline@127.0.0.1/offline")
+    output = StringIO()
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"), output_buffer=output)
+    command.upgrade(config, "0006:0007", sql=True)
+    sql = output.getvalue()
+    assert "conversation_id VARCHAR(128) COLLATE utf8mb4_unicode_ci" in sql
+    assert "COLLATE utf8mb4_unicode_ci;" in sql

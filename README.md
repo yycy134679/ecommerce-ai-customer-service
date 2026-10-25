@@ -132,7 +132,9 @@ INTENT_CONF_THRESHOLD=0.8
 
 ### 从第六章升级
 
-保留已有 `.env`、知识库和检查点，运行 `uv sync` 与 `uv run alembic upgrade head`。迁移 `0007` 给 `conversations` 增加会话摘要投影和两个历史锚点，并新增 `conversation_summaries` 表；消息原文不改，旧会话可以直接打开。重启应用后会从模型窗口倒推历史预算，启动日志若出现「上下文预算不足」，按该日志的差额调整窗口或固定开销。
+保留已有 `.env`、知识库和检查点，运行 `uv sync` 与 `uv run alembic upgrade head`。迁移 `0007` 给 `conversations` 增加会话摘要投影和两个历史锚点，并新增 `conversation_summaries` 表；消息原文不改，旧会话可以直接打开。迁移继承现有会话 ID 的字符排序规则；若执行中断，重跑同一命令会保留已添加字段并补齐剩余结构。重启应用后会从模型窗口倒推历史预算，启动日志若出现「上下文预算不足」，按该日志的差额调整窗口或固定开销。
+
+自定义模型名无法查表时，先查看模型服务的 `/models` 目录是否提供 `context_window` 或 `context_length`，据此填写 `MODEL_CONTEXT_WINDOW`；未提供时向服务方核实。
 
 摘要默认复用聊天模型。需要单独用更便宜的模型时再填写：
 
@@ -215,7 +217,7 @@ EMBEDDING_API_KEY=填写你的硅基流动APIKey
 检查服务：
 
 ```bash
-curl -s http://127.0.0.1:8000/health
+curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 # {"status":"ok"}
 ```
 
@@ -388,11 +390,11 @@ uv run python -m evaluations.summaries.evaluate
 按“快速开始”启动后执行：
 
 ```bash
-curl -s http://127.0.0.1:8000/health
+curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 # {"status":"ok"}
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/kb
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/rag-eval
+curl --fail -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/
+curl --fail -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/kb
+curl --fail -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/rag-eval
 ```
 
 以上四个请求检查应用响应和静态资源。第五章的已有冒烟结果见 [开发记录](dev-notes/ch05.md#本机服务冒烟)。
