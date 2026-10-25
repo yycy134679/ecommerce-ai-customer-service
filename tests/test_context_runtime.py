@@ -177,3 +177,26 @@ def test_summary_segments_append_and_only_latest_three_are_injected(make_app):
         for _, content, _, _ in stored[-3:]:
             assert content in context
         assert all(stored[i][3] < stored[i + 1][2] for i in range(len(stored) - 1))
+
+
+def test_resume_finishes_with_layer_settlement_and_summary(make_app):
+    from tests.test_refund_flow import PolicyKnowledge, refund_model
+
+    model = refund_model(turns=[{"text": "尚未发货可申请退款。[1]" + "请保留商品。" * 100} for _ in range(2)])
+    model.coreference_queue = [
+        {"resolved_query": "我要退款", "order_id": None, "about_specific_order": True},
+        {"resolved_query": "继续退款", "order_id": None, "about_specific_order": True},
+    ]
+    app = make_app(model, context_window_max_tokens=500, layer1_ratio=.9)
+    app.state.knowledge = PolicyKnowledge()
+    app.state.summary_model = FakeChatModel(turns=[{"text": '{"summary":"顾客要求退款，尚未完成申请。"}'}])
+    with TestClient(app) as client:
+        for question in ("我要退款", "继续退款"):
+            response = client.post("/chat/stream", json={"message": question, "session_id": "context-session"})
+            events = parse_sse(response.text)
+            assert events[-1][0] == "interrupt"
+            order = events[-1][1]["orders"][0]["order_id"]
+            resumed = client.post("/api/actions/resume", json={"session_id": "context-session", "order_id": order})
+            assert parse_sse(resumed.text)[-1][0] == "done"
+        client.portal.call(app.state.agent_runtime.wait_for_summaries)
+        assert summary_rows(app)
