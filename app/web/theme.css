@@ -465,7 +465,7 @@ a {
 }
 
 /* 手机：外框消失，工作区占满屏幕，导航从菜单按钮展开。 */
-@media (max-width: 760px) {
+@media (max-width: 779px) {
   .frame {
     display: flex;
     flex-direction: column;
