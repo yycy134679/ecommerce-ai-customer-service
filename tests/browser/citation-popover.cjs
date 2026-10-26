@@ -11,8 +11,17 @@ const root = path.resolve(__dirname, '../../app/web');
 test('引用浮层：来源映射、关闭方式、键盘、边界与手机', async (t) => {
   let round = 0;
   let requests = [];
+  const feedbackRequests = [];
   const server = http.createServer(async (req, res) => {
     requests.push(req.url);
+    if (req.url === '/api/feedback' && req.method === 'POST') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      feedbackRequests.push(JSON.parse(body));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{}');
+      return;
+    }
     if (req.url === '/chat/stream') {
       round++;
       const sources = [1, 2].map(citation => ({
@@ -25,7 +34,7 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
         ['session', { session_id: 'fixture-session' }],
         ['sources', { sources }],
         ['token', { content: '参考条款[1]，另见[2]，重复引用[1]，未知编号[9]。' }],
-        ['done', {}],
+        ['done', { turn_id: `fixture-turn-${round}` }],
       ]) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       res.end();
       return;
@@ -145,8 +154,12 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     assert.equal(await citations.count(), 0);
     await send();
     await page.getByRole('button', { name: '满意', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.answer-feedback span')?.textContent === '已反馈');
     assert.equal(await page.getByRole('button', { name: '满意', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('.answer-feedback span').textContent(), '已反馈');
+    assert.deepEqual(feedbackRequests, [{
+      conversation_id: 'fixture-session', turn_id: `fixture-turn-${round}`, rating: 'up',
+    }]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

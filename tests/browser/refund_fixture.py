@@ -22,10 +22,14 @@ settings = Settings(
     intent_backend='chat', intent_model='',
     database_url=f'sqlite+pysqlite:///{root}/business.sqlite', checkpoint_path=root / 'checkpoints.sqlite',
     retrieval_strategy='dense', retrieval_min_score=-1,
+    evidence_selfcheck=True,
 )
 model = FakeChatModel(
     coreference_queue=[{'resolved_query': '我要退款', 'order_id': None, 'about_specific_order': True}],
-    structured_args={'intent': '退款退货', 'confidence': .99},
+    structured_queue=[
+        {'intent': '退款退货', 'confidence': .99},
+        {'sufficient': True, 'reason': '政策明确说明未发货订单可以申请退款'},
+    ],
     turns=[
         {'tool_calls': [{'name': 'suggest_actions', 'args': {'actions': ['refund_form']}, 'id': 'apply'}]},
         {'text': '这单尚未发货，可申请退款。[1]'},
