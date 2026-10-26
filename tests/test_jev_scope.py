@@ -165,7 +165,10 @@ def test_scope_config_requires_key_and_uses_original_custom_fallback_model(monke
     classifier = build_intent_model(settings(**CONFIG, intent_model='custom-intent'), FakeChatModel())
     assert classifier.fallback.model is fallback and calls == ['custom-intent']
     from scripts.evaluate_jev_guards import SCOPE_QUESTION as tested_question
-    assert SCOPE_QUESTION == tested_question  # 正式接入沿用已测问题定义。
+    assert SCOPE_QUESTION['instructions'] == tested_question['instructions']
+    assert SCOPE_QUESTION['criteria']['false'] == tested_question['criteria']['false']
+    assert SCOPE_QUESTION['criteria']['true'].endswith(tested_question['criteria']['true'])
+    assert '建工单' in SCOPE_QUESTION['criteria']['true']  # 第八章新增明确人工诉求。
 
 
 def test_outside_chat_finishes_without_retrieval_or_agent(make_app, jev_http):

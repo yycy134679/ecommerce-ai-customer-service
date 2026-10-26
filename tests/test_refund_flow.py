@@ -97,7 +97,7 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         assert rows[0][:2] == ("user", "我要退款")
         assert not any(role == "tool" for role, _, _, _ in rows)
         assert any(call["name"] == "query_order" for _, _, calls, _ in rows for call in calls)
-        assert model.bind_calls[0]["names"] == ["query_logistics", "suggest_actions"]
+        assert set(model.bind_calls[0]["names"]) == {"query_logistics", "suggest_actions", "query_promotions"}
         assert len(model.structured_seen) == 3  # 恢复不重跑指代消解、分类。
         ticket = client.post("/api/actions/create-refund", json={
             "session_id": "refund", "order_id": chosen["order_id"], "reason": "不想要了（七天无理由）",

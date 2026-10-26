@@ -28,12 +28,12 @@ def settings(**overrides):
 
 
 def decision(label="物流", *, confidence=.8):
-    probability = (1 + 7 * confidence) / 8
+    probability = (1 + (len(INTENT_CRITERIA) - 1) * confidence) / len(INTENT_CRITERIA)
     return {
         "model": "typesafe/jev-1.14-test", "provider": "TypeSafe",
         "answers": {"intent": {
             "type": "choice", "choice": label, "confidence": confidence,
-            "probabilities": {key: probability if key == label else (1 - probability) / 7
+            "probabilities": {key: probability if key == label else (1 - probability) / (len(INTENT_CRITERIA) - 1)
                               for key in INTENT_CRITERIA},
         }},
         "usage": {"input_tokens": 100, "output_tokens": 20, "cost": .0000042},

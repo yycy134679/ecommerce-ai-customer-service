@@ -86,7 +86,11 @@ class Settings(BaseSettings):
     retrieval_timeout_seconds: float = Field(default=60, gt=0)
     mining_batch_size: int = Field(default=20, gt=0)
     dedupe_threshold: float = Field(default=0.92, ge=-1, le=1)
-    tool_timeout_seconds: float = Field(default=3.0, gt=0)
+    tool_timeout_seconds: float = Field(default=5.0, gt=0)
+    mcp_tool_timeout_seconds: float = Field(default=10.0, gt=0)
+    mcp_logistics_url: str = "http://127.0.0.1:8101/mcp"
+    mcp_aftersales_url: str = "http://127.0.0.1:8102/mcp"
+    demo_ticket_delay_seconds: float = Field(default=0, ge=0)
     tool_max_retries: int = Field(default=2, ge=0, le=5)
     structured_output_method: Literal[
         "function_calling", "json_schema", "json_mode"

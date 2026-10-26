@@ -1,24 +1,62 @@
 # MewHelp AI 智能客服
 
-面向电商售后场景的智能客服。第七章使用唯一的 LangGraph 图分流八类意图，并把单会话历史分成最近原文、中间截短和早前梗概三层。退款售后先查订单和政策；缺订单号时，顾客可在聊天里点选订单，继续办理。退款申请只在顾客提交表单后创建工单。
+面向电商售后场景的智能客服。第八章使用唯一的 LangGraph 图分流九类意图，并把单会话历史分成最近原文、中间截短和早前梗概三层。退款售后先查订单和政策；缺订单号时，顾客可在聊天里点选订单，继续办理。退款申请只在顾客提交表单后创建工单。
 
 完整的长期产品设计见 [产品设计](docs/产品设计.md)。
 
 ## 当前实现与验收
 
+第八章工具系统、MCP 接入与工单确认流已完成本机验收：自动化测试 579 项通过，真实模型的物流、追问、确认、取消和只读查询通过。实现见 [第八章开发记录](dev-notes/ch08.md)，真实结果见 [验收记录](dev-notes/ch08-live-20261026.md)，需求见 [Issue #29](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/29)。
+
 第七章实现、自动化测试、真实摘要模型评估和真实模型端到端验收见 [第七章开发记录](dev-notes/ch07.md)。第六章实现、离线测试、浏览器验收和真实模型评估见 [第六章开发记录](dev-notes/ch06.md)。第五章的历史验收保留在 [第五章开发记录](dev-notes/ch05.md)。
 
 ## 一轮对话怎样走
 
-系统先结合会话摘要和近期对话补全“它”“这单”等指代，再返回八类意图和置信度。模型只能分类，五个出口由代码固定：
+系统先结合会话摘要和近期对话补全“它”“这单”等指代，再返回九类意图和置信度。五个出口由代码固定；程序会保留待补齐的明确建单请求，服务范围明确拒绝时仍优先拦截：
 
 - **知识类**：商品咨询强制检索，先检查问题范围，再按当前策略的分数规则过证据闸。
-- **业务数据类**：物流和订单交给多步 Agent，按需查订单、商品、物流或常见问题。查物流必须先取得 `query_order` 返回的 `tracking_no`。
+- **业务数据类**：物流、订单和人工诉求交给多步 Agent，按需查订单、商品、物流或常见问题。查物流必须先取得 `query_order` 返回的 `tracking_no`。
 - **退款售后**：退款退货和售后先取订单，再扩写三条政策查询，与完整问题一起召回、去重并重排。证据充分后，Agent 依据订单和政策回答；一般政策问题跳过取单。这个出口不重复做超范围判断。
 - **投诉**：固定安抚话术加“转人工”“建工单”按钮。
 - **固定话术**：闲聊引回售后服务；“其他”请顾客说具体些。分类失败、超时或无效输出也归“其他”，不执行业务查询。
 
 置信度只记录，不按阈值改判。Agent 默认最多做 6 次模型决策，由 `AGENT_MAX_STEPS` 调整。每轮成功审计后，运行时会检查历史预算：层 1 超限时把较早消息降为层 2；层 2 超限时在后台逐段生成梗概。Trace 记录原话、`resolved_query`、意图、置信度、出口、扩写查询、取单方式和失败原因。审计与低置信度问题池保存顾客原话。
+
+## 第八章工具与建单
+
+内置工具在启动时自动扫描登记。新增工具模块只需定义工具并提供 `register(registry)`，不用修改核心名单；新增文件后重启客服服务。运行时调用注册中心的 `register` 后，下次模型决策即可使用新工具。示例为优惠查询工具。
+
+两个 MCP Server 使用官方 Python SDK，通过 Streamable HTTP 独立提供物流、在保与退货进度查询。启动和升级步骤见[快速开始](#快速开始)及[从第七章升级](#从第七章升级)。客服用 `MultiServerMCPClient` 在模型绑定和工具执行前重新发现工具，不缓存清单。新工具只需重启对应 MCP Server，客服服务无需重启。内置物流工具已退出生产注册。
+
+```bash
+uv run python -m scripts.mcp_services status
+# 只重启物流 Server；客服服务继续运行
+uv run python -m scripts.mcp_services down logistics
+uv run python -m scripts.mcp_services up logistics
+# 停止两个 MCP Server
+uv run python -m scripts.mcp_services down
+```
+
+物流与售后默认地址分别为 `http://127.0.0.1:8101/mcp`、`http://127.0.0.1:8102/mcp`。用 `MCP_LOGISTICS_URL`、`MCP_AFTERSALES_URL` 覆盖，留空可关闭来源。Server 日志与进程标识保存在 `log/`。单个 Server 不可用时告警并跳过，其余工具继续服务。
+
+工具统一按 JSON Schema 校验。错误参数、权限拒绝、查询落空和系统故障如实回灌模型。两个自建 MCP 来源由本地规则允许 query_ 前缀查询；外部声明不能授予写权限。新增其他来源先配置本地权限。结果 JSON 保留中文，物流内部状态码在客服侧翻译。
+
+“人工”意图包含明确建工单、转人工或人工跟进的请求，分类本身不转接或建单。
+
+在聊天输入“帮我建个工单”，客服应先追问具体问题。补充后出现工单预览；点“确认提交”才写入 `tickets`，回复包含工单号；点“取消”不建单。预览期间改发消息会取消旧确认。刷新页面后不恢复预览卡。投诉按钮建单和退款表单保持原用法。
+
+`tool_audit_logs` 独立记录调用参数、来源、结果摘要、状态、重试次数与耗时。校验拦截与权限拒绝同样记录；审计写失败不阻断业务。会话字段沿用当前字符串主键，无外键。耗时只计实际校验与执行，不包含顾客等待确认的时间。完整边界见 [ADR 0007](docs/adr/0007-dynamic-tools-and-ticket-confirmation.md)。
+
+只读暂时性故障默认最多重试两次，写操作不自动重试。内置默认超时五秒、MCP 十秒；原知识检索超时配置继续生效。写超时需要核实实际结果，不能直接再次提交。
+
+演示物流超时：先停止物流 Server，在独立终端执行以下命令；验收后停止该终端进程，再用管理命令恢复。
+
+```bash
+uv run python -m scripts.mcp_services down logistics
+MOCK_DELAY_SECONDS=12 uv run python -m mcp_servers.logistics
+```
+
+演示写超时：用 `DEMO_TICKET_DELAY_SECONDS=6 TOOL_TIMEOUT_SECONDS=1` 启动客服服务，并在前端确认建单。审计应为“超时”，重试次数为零。演示延迟发生在写库前，可以取消；真实写入超时的结果仍须核实。正常运行保持 `DEMO_TICKET_DELAY_SECONDS=0`。
 
 ## 三层上下文与预算
 
@@ -105,6 +143,7 @@ docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m app.db.seed
 uv run python -m app.knowledge.build
+uv run python -m scripts.mcp_services up
 # 当前六份文档验收不运行历史挖掘，避免旧演示问答重新入库
 uv run uvicorn app.main:app --reload --port 8000
 ```
@@ -114,6 +153,20 @@ uv run uvicorn app.main:app --reload --port 8000
 知识库录入页在 http://127.0.0.1:8000/kb 。
 
 会话检查点默认写到 `data/langgraph-checkpoints.sqlite`，目录不存在时自动创建。本机按单进程运行，不加 `--workers`；不要让多个进程同时写同一个检查点文件。升级后先访问 `/health`，再打开聊天页确认静态资源可加载。
+
+### 从第七章升级
+
+保留已有 `.env`、知识库和检查点，运行 `uv sync`、`uv run alembic upgrade head`，再启动两个 MCP Server 并重启单进程客服。迁移 `0008` 只新增无外键的 `tool_audit_logs`；会话字段沿用现有 `VARCHAR(128)` 主键，不改旧消息与工单。
+
+```bash
+uv sync
+uv run alembic upgrade head
+uv run python -m scripts.mcp_services up
+uv run python -m scripts.mcp_services status
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+现有配置缺少 `MCP_LOGISTICS_URL`、`MCP_AFTERSALES_URL` 时，分别使用本机 8101、8102 的 `/mcp`；地址留空可关闭来源。新增超时与演示项见[配置表](#新增配置)。无需重建知识库。更早版本升级时，`upgrade head` 会顺序执行中间迁移，再按各章说明补齐配置。
 
 ### 从第五章升级
 
@@ -148,7 +201,7 @@ SUMMARY_API_KEY=
 
 ### Jev 分类与服务范围判断
 
-本机使用 `INTENT_BACKEND=jev_scope`，配置示例也推荐这个模式。它在一次 Jev 请求中同时判断八类意图和是否属于本店客服范围。旧环境省略 `INTENT_BACKEND` 时继续使用 `chat`；原始 `jev` 模式也保留。
+本机使用 `INTENT_BACKEND=jev_scope`，配置示例也推荐这个模式。它在一次 Jev 请求中同时判断九类意图和是否属于本店客服范围。旧环境省略 `INTENT_BACKEND` 时继续使用 `chat`；原始 `jev` 模式也保留。
 
 ```dotenv
 INTENT_BACKEND=jev_scope
@@ -159,17 +212,17 @@ JEV_MODEL=typesafe/jev-1.14
 
 | 模式 | 判断方式 | 原意图聊天模型的用途 |
 | --- | --- | --- |
-| `chat` | 原有八类分类 | 负责每次分类 |
-| `jev` | Jev 八类分类 | 不参与分类 |
-| `jev_scope` | Jev 八类分类＋独立范围判断 | 范围不明或 Jev 失败时复判一次 |
+| `chat` | 原有九类分类 | 负责每次分类 |
+| `jev` | Jev 九类分类 | 不参与分类 |
+| `jev_scope` | Jev 九类分类＋独立范围判断 | 范围不明或 Jev 失败时复判一次 |
 
-`jev_scope` 使用范围内概率分流：不高于 0.3 时归“其他”；不低于 0.7 时采用八类结果；中间区间或 Jev 调用、解析失败时由原意图聊天模型复判一次。每个阶段最多五秒，需要复判时总分类预算为十秒；最终失败沿用“其他”固定话术。范围不明时交给原模型仍可能漏判店外业务，已知个案见 [方案验证](dev-notes/jev-guards.md)。
+`jev_scope` 使用范围内概率分流：不高于 0.3 时归“其他”；不低于 0.7 时采用九类结果；中间区间或 Jev 调用、解析失败时由原意图聊天模型复判一次。每个阶段最多五秒，需要复判时总分类预算为十秒；最终失败沿用“其他”固定话术。范围不明时交给原模型仍可能漏判店外业务，已知个案见 [方案验证](dev-notes/jev-guards.md)。
 
 `INTENT_MODEL` 在 `chat` 模式指定主判模型，在 `jev_scope` 模式指定复判模型，留空均复用 `LLM_MODEL`。指代消解、退款售后查询扩写和主力 Agent 继续使用 `LLM_*`。切回原方案时，将 `INTENT_BACKEND` 改为 `chat` 并重启。
 
 分类使用 [OpenRouter Decisions 接口](https://openrouter.ai/docs/api/api-reference/alphadecisions/submit-a-decisions-request)，地址自动拼接 `/alpha/decisions`，不要填写聊天接口的 `/v1` 地址。Jev 模式使用独立地址与密钥；启动只校验本地配置，不发送请求。缺少密钥、模型名为空或地址无效会直接报错。
 
-trace 记录范围概率、采用或拦截结果、原候选类别、复判是否发生及模型信息。两阶段可取得的 token 用量合并一次。最终 `intent_confidence` 的来源通过 `intent_confidence_source` 区分：范围拦截取范围外概率，范围放行取 Choice 置信度，复判取聊天模型分数。`intent_probabilities` 始终是 Jev 原始八类概率，不是范围拦截后的分布。`INTENT_CONF_THRESHOLD` 不参与这套范围判断。
+trace 记录范围概率、采用或拦截结果、原候选类别、复判是否发生及模型信息。两阶段可取得的 token 用量合并一次。最终 `intent_confidence` 的来源通过 `intent_confidence_source` 区分：范围拦截取范围外概率，范围放行取 Choice 置信度，复判取聊天模型分数。`intent_probabilities` 始终是 Jev 原始九类概率，不是范围拦截后的分布。`INTENT_CONF_THRESHOLD` 不参与这套范围判断。
 
 离线验证可运行 `uv run pytest -q tests/test_jev_scope.py tests/test_jev_integration.py`。原 Jev 接入见 [开发记录](dev-notes/jev-intent.md)，正式范围判断接入见 [开发记录](dev-notes/jev-scope.md)，历史对比结果见 [100 题测评](dev-notes/jev-comparison.md)和 [32 题方案验证](dev-notes/jev-guards.md)。
 
@@ -228,6 +281,12 @@ curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `CHECKPOINT_PATH` | `data/langgraph-checkpoints.sqlite` | LangGraph 对话检查点文件；目录不存在时自动创建 |
+| `TOOL_TIMEOUT_SECONDS` | 5 | 内置工具默认超时秒数；同名环境变量与已有 `.env` 值优先 |
+| `MCP_TOOL_TIMEOUT_SECONDS` | 10 | MCP 工具发现和执行的超时秒数 |
+| `TOOL_MAX_RETRIES` | 2 | 只读暂时性故障的最大重试次数；写操作不自动重试 |
+| `MCP_LOGISTICS_URL` | `http://127.0.0.1:8101/mcp` | 物流 Server 地址；空值关闭 |
+| `MCP_AFTERSALES_URL` | `http://127.0.0.1:8102/mcp` | 售后 Server 地址；空值关闭 |
+| `DEMO_TICKET_DELAY_SECONDS` | 0 | 建单执行前的演示延迟；正常运行保持 0 |
 | `AGENT_MAX_STEPS` | 6 | 主力 Agent 每轮最多做几次模型决策；达到上限进入固定兜底 |
 | `INTENT_MODEL` | 空 | `chat` 主判或 `jev_scope` 复判模型；为空时复用聊天模型 |
 | `INTENT_BACKEND` | `chat`（省略配置时） | 示例推荐 `jev_scope`；另保留 `chat`、`jev` |
@@ -270,7 +329,7 @@ curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 | `RERANK_BASE_URL` | `https://api.siliconflow.cn/v1` | 重排接口地址 |
 | `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3` | 重排模型 ID |
 | `RERANK_MIN_SCORE` | 0.05 | 重排证据闸的整批最高分下限；同批其余候选还须达到 max(0.02, 最高分 × 10%) |
-| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识强制检索、退款扩写与 `query_faq` 的超时；其他工具使用 `TOOL_TIMEOUT_SECONDS` |
+| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识强制检索、退款扩写与 `query_faq` 的超时；内置工具默认使用 `TOOL_TIMEOUT_SECONDS`，MCP 使用 `MCP_TOOL_TIMEOUT_SECONDS` |
 | `MINING_BATCH_SIZE` | 20 | 每批送给模型的会话数 |
 | `DEDUPE_THRESHOLD` | 0.92 | 挖掘去重的相似度下限 |
 | `KNOWLEDGE_DIR` | `knowledge` | 知识库录入页读写的材料目录；CLI 建库时用 `--docs` 指向同一目录 |
@@ -374,7 +433,7 @@ uv run python -m app.knowledge.mine --input /path/to/reviewed-human-history
 
 ```bash
 uv run pytest -q
-uv run python -m compileall -q app scripts evaluations
+uv run python -m compileall -q app mcp_servers scripts evaluations
 node --check app/web/app.js
 git diff --check
 uv run python -m scripts.acceptance_ch05 \
@@ -475,10 +534,10 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `session` | 本轮的会话 ID |
 | `token` | 本次新增的文本 |
 | `tool_start` | `{id, name, label, args}`，工具开始执行 |
-| `tool_end` | `{id, name, ok, attempts}`，工具执行结束 |
+| `tool_end` | `{id, name, ok, attempts, status}`；`attempts` 为执行次数，统一工具节点的 `status` 为成功、失败、超时、校验拦下或权限拒绝；订单前置节点暂为 `null` |
 | `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，来自知识或退款政策证据闸，或业务出口成功的 `query_faq`，在首个 Agent `token` 前发送 |
 | `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id` |
-| `interrupt` | `{kind: "select_order", orders: [{order_id, product_name, sku, amount, status}]}`；本轮暂停，流正常结束，不发 `done` |
+| `interrupt` | 订单选择为 `{kind:"select_order", orders:[...]}`；工单确认为 `{kind:"confirm_ticket", tool_call_id, confirmation_id, preview:{ticket_type, description}}`。本轮暂停，流正常结束，不发 `done` |
 | `done` | 本轮消息审计写入成功后发送，正常结束 |
 | `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，清理该会话检查点，恢复以 MySQL 已提交历史为准 |
 
@@ -490,7 +549,9 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 
 ### 检查点与失败清理
 
-同一会话的普通请求与恢复请求共用一把锁，不同会话可以并行。订单选择器暂停时保留检查点、不写消息审计。恢复成功后，原问题、订单工具记录和回答一起写入 MySQL。暂停时改发新消息，原问题和“请选择要办理的订单”先写入审计，再删除旧检查点，从 MySQL 重建历史。
+同一会话的普通请求与恢复请求共用一把锁，不同会话可以并行。订单选择或工单预览暂停时都保留检查点、不写本轮消息审计，恢复成功后再提交原问题、工具调用记录和回答。
+
+暂停时改发新消息：订单选择记录原问题和“请选择要办理的订单”；工单预览记录取消提示，并将待确认调用以“权限拒绝”写入工具审计。之后删除旧检查点，从 MySQL 重建历史；旧卡片不能继续恢复。
 
 成功轮在最后的 `audit` 节点把用户消息、最终回答和 assistant 消息上的工具调用参数一次提交到 MySQL，之后才发送 `done`。工具结果只留在完整检查点中，不回灌历史时作为新消息原样发送。步数用尽、空回答或知识引用不合格时，系统改用固定兜底完成本轮，照常审计。
 
@@ -502,19 +563,35 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 
 ### 对话工具参数
 
-Agent 只能使用当前出口绑定的工具；`create_ticket` 不绑定给 Agent。
+Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `query_faq`，退款售后出口不重复绑定订单、商品与知识查询；`create_ticket` 只在业务数据出口可用，执行仍须顾客明确要求和前端确认。
 
 | 工具 | 入参 | 返回与约束 |
 | --- | --- | --- |
 | `query_order` | `order_id` | 订单状态、商品、金额、收货城市和 `tracking_no`；未发货或已取消订单的 `tracking_no` 为空 |
-| `query_logistics` | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
+| `query_logistics`（物流 MCP） | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
 | `query_product` | `product_id` | P1000 系列演示商品的价格和库存；MH- 系列型号规格走知识检索 |
 | `query_faq` | `keyword`、可选 `category` | 业务数据出口的常见问题工具；成功结果会按知识块 ID 去重并映射为 `sources`；知识和退款售后出口不绑定，由强制检索代替 |
+| `query_warranty`（售后 MCP） | `order_id` | 演示在保状态和保修期限 |
+| `query_return_status`（售后 MCP） | `order_id` | 演示退货处理进度 |
+| `query_promotions` | 无 | 演示优惠活动，也是新增内置模块的登记示例 |
+| `create_ticket` | `ticket_type`、`description` | 类型须为诉求类型枚举，描述为 1–500 字且非全空白；先展示预览，确认后返回真实工单号 |
 | `suggest_actions` | `actions`，1–3 个合法动作 | 只写动作建议；退款动作的订单号由状态提供，不转接、不建单 |
 
 ### `POST /api/actions/resume`
 
-请求体为 `{"session_id":"当前会话 ID","order_id":"卡片中的订单号"}`，响应仍为 SSE。没有等待选单的会话返回 HTTP 409；非法参数返回 422。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写审计。恢复成功后依次发送回答、可选动作和 `done`。
+两个暂停流程共用此入口，响应仍为 SSE；请求体只选其中一种：
+
+```json
+{"session_id":"当前会话 ID","order_id":"本次卡片中的订单号"}
+```
+
+```json
+{"session_id":"当前会话 ID","confirmation_id":"本次工单预览返回的标识","confirmed":true}
+```
+
+工单取消时传 `confirmed:false`。确认值必须是布尔值，不能与 `order_id` 同传，否则返回 422。`confirmation_id` 由服务端为每次预览独立生成，不能用模型的 `tool_call_id` 代替；参数仍取服务端保存的预览，恢复请求不接受修改工单内容。
+
+没有待恢复操作、操作类型不匹配、确认标识过期或跨会话使用时，返回 HTTP 409。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写消息审计。恢复成功后发送工具结果、回答、可选动作和 `done`；重复恢复不能再次创建工单。取消的工具结果为权限拒绝，主力 Agent 回复取消。
 
 ### `POST /api/actions/create-refund`
 
@@ -575,6 +652,7 @@ Agent 只能使用当前出口绑定的工具；`create_ticket` 不绑定给 Age
 | `conversations` | 会话壳：会话 ID、用户、处理状态、最近梗概投影、摘要覆盖锚点和层 1 起点锚点 |
 | `messages` | 消息流水：user / assistant 及历史 tool 行；新轮保存正文和 assistant 工具调用参数，工具结果留在检查点 |
 | `conversation_summaries` | 只追加的会话梗概段：会话、段号、起止消息 ID、内容和创建时间 |
+| `tool_audit_logs` | 调用所属会话、tool_call_id、工具名、来源与 MCP Server、参数、500 字结果摘要、状态、错误、重试次数、耗时和时间；无外键，写入失败不影响执行 |
 | `tickets` | 工单号、关联会话、可空的 `order_id`、问题描述、类型、状态、创建时间；退款工单保存订单号 |
 | `low_confidence_questions` | 原话 `question`、来源会话 `conversation_id`、入池入口 `entry_point`、原因 `reason`、UTC 时间 `created_at` |
 
@@ -593,7 +671,7 @@ git diff --check
 
 推送 `main` 或提交 PR 时，GitHub Actions 会跑 pytest、`compileall`、`node --check` 和离线浏览器场景。浏览器步骤使用 Playwright 1.62.1 与 Chrome，不调用真实模型。`git diff --check` 仍在本地收尾时执行。自动化与前置探测记录见[开发记录](dev-notes/ci-preflight.md)。
 
-测试用假模型、临时 SQLite、临时知识目录、内存向量库和假嵌入，不需要 Docker、网络、密钥或 Milvus。当前覆盖八类分流、指代与订单号来源校验、多查询检索和证据闸、引用修复、三层预算、轮末结算、后台摘要、暂停重启、非法与重复恢复、断开清理、会话接口、退款工单和迁移；已有的业务工具、普通建单、录入页、评估和反馈测试继续保留。
+测试使用假模型、临时 SQLite、临时知识目录、内存向量库和假嵌入，无需 Docker、密钥或 Milvus。MCP 集成测试会启动本机子进程并访问回环 HTTP，不调用外部模型或业务系统。当前覆盖九类分流、指代与订单号来源校验、多查询检索和证据闸、引用修复、三层预算、轮末结算、后台摘要、暂停重启、非法与重复恢复、断开清理、会话接口、退款工单和迁移；已有的业务工具、普通建单、录入页、评估和反馈测试继续保留。
 
 浏览器测试需要 Playwright；可以临时安装到 `/tmp`，不改项目依赖：
 
@@ -606,7 +684,7 @@ NODE_PATH=/tmp/mewhelp-playwright/node_modules \
   node --test tests/browser/*.cjs
 ```
 
-当前意图评估集为 `evaluations/intents/ch06-intents.jsonl`；运行方式见[意图评估说明](evaluations/intents/README.md)，真实结果和退款截图见[第六章开发记录](dev-notes/ch06.md)。第五章的标注、截图和报告保留为历史资料。
+默认意图评估集仍为第六章的 `evaluations/intents/ch06-intents.jsonl`；第八章新增人工意图样例在 `evaluations/intents/ch08-intents.jsonl`。运行方式与九类边界见[意图评估说明](evaluations/intents/README.md)，第八章真实结果见[验收记录](dev-notes/ch08-live-20261026.md)。旧标注、截图和报告保留为历史资料。
 
 会话摘要样例在 `evaluations/summaries/samples.jsonl`，默认离线自检和真实模型命令见[摘要评估说明](evaluations/summaries/README.md)。
 
@@ -617,10 +695,10 @@ app/
   agent/         # LangGraph 状态、确定性节点、ReAct Agent、运行时
   api/           # 路由与依赖
   services/      # 售后提取、历史裁剪、会话摘要和聊天事件；旧聊天编排已退役
-  repositories/  # 会话、消息、知识块、工单读写
+  repositories/  # 会话、消息、知识块、工单和工具审计读写
   knowledge/     # 切分、建库、向量化、检索、挖掘
   rag_eval/      # 页面与 CLI 共用的评估引擎、快照和结果
-  tools/         # 五个业务工具、动作控制工具、注册表、执行器
+  tools/         # 自动扫描的 builtin/、MCP 发现、注册中心、统一执行与权限校验
   db/            # 模型、引擎、Alembic 配套、演示数据
   web/           # 零构建聊天页
                  # kb.html / kb.css / kb.js：本机知识库录入页
@@ -632,7 +710,8 @@ app/
   main.py        # uvicorn 入口
 knowledge/       # 知识文档与历史对话导出
 evaluations/     # pet300、意图/指代/扩写标注和会话摘要样例
-scripts/         # 裸 ReAct 演示、意图评估、五场景验收
+scripts/         # 裸 ReAct 演示、意图评估、章节验收与 MCP 进程管理
+mcp_servers/     # 独立的物流、售后 Streamable HTTP mock Server
 migrations/      # Alembic 迁移
 compose.yaml     # MySQL 8.4 + Milvus
 tests/
@@ -741,7 +820,7 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 - 三层上下文只压缩当前会话。梗概不跨会话共享，不生成用户画像，也不做按主题重要度的语义历史检索。
 - 检查点使用单文件 SQLite，只支持当前单进程本机运行；后台摘要任务也在进程内。多实例部署需要另换共享检查点和任务机制。暂停轮保留检查点，失败轮清理，成功轮以 MySQL 审计为准。
 - 没有分层锚点的旧会话退化为单层原文加 token 裁剪；成功轮会继续结算可用的新边界，但不会回填旧检查点中的工具结果。
-- 建单接口没有幂等键。前端防止同一表单重复提交，但服务端重试可能生成第二张工单。
+- 普通建单与退款表单端点没有幂等键。聊天预览在当前会话锁内验证唯一确认标识并拒绝重复恢复；业务写入与检查点提交之间没有分布式事务，写超时后须先核实。
 - `bm25` 和 `hybrid` 的分数闸只要求召回非空；RRF 和 BM25 分数不能套用余弦或重排阈值。
 - Agent 先拿到完整模型响应再发最终 token，首字延迟高于真正逐 token 输出；这是为了避免工具回合正文和内部 JSON 泄漏。
 - 满意度不向后端上报，低置信度问题池暂不提供管理页面。
@@ -753,6 +832,11 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 
 ## 文档
 
+- [第八章需求与验收 #29](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/29)
+- [第八章开发记录](dev-notes/ch08.md)
+- [第八章真实模型验收](dev-notes/ch08-live-20261026.md)
+- [动态工具与工单确认决策](docs/adr/0007-dynamic-tools-and-ticket-confirmation.md)
+- [人工意图新增样例](evaluations/intents/ch08-intents.jsonl)
 - [第七章需求规范与任务图](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/24)
 - [第七章上下文与后台摘要任务 #26](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/26)
 - [第七章开发记录](dev-notes/ch07.md)
@@ -761,7 +845,7 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 - [第六章需求与验收](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/18)
 - [第六章开发记录](dev-notes/ch06.md)
 - [正式分流器与退款售后决策](docs/adr/0005-intent-routing-refund-flow.md)
-- [八类意图、指代与扩写标注集](evaluations/intents/ch06-intents.jsonl)
+- [第六章历史意图、指代与扩写标注集](evaluations/intents/ch06-intents.jsonl)
 - [第五章需求规范](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/8)
 - [第五章实现计划](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/9)
 - [第五章开发记录](dev-notes/ch05.md)

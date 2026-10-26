@@ -85,6 +85,7 @@ class FaqArgs(BaseModel):
 class TicketArgs(BaseModel):
     description: str = Field(
         min_length=1,
+        pattern=r"\S",
         max_length=500,
         description="用一段话概括顾客的问题和诉求",
     )
@@ -290,7 +291,7 @@ def create_ticket_tool(
     database: Annotated[Database, InjectedToolArg],
     conversation_id: Annotated[str, InjectedToolArg],
 ) -> dict[str, str]:
-    """只创建一张工单并返回工单号；不代表转人工，Agent 不绑定此工具。"""
+    """仅在顾客明确要求且补齐问题描述和工单类型后申请建单；前端确认后才创建并返回工单号，不代表转人工。"""
 
     return create_ticket(
         database,

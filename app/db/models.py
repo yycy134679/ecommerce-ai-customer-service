@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Index,
+    func,
 )
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
@@ -193,3 +194,28 @@ class LowConfidenceQuestion(Base):
     entry_point: Mapped[str] = mapped_column(String(64), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
+
+
+class ToolAuditLog(Base):
+    """工具调用独立审计；无外键，允许记录已删除会话和无会话调用。"""
+
+    __tablename__ = "tool_audit_logs"
+    __table_args__ = (
+        Index("idx_conversation_id", "conversation_id"),
+        Index("idx_tool_name", "tool_name"),
+        Index("idx_status", "status"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "comment": "工具调用审计留痕"},
+    )
+    id: Mapped[int] = mapped_column(_bigint_id_type(), primary_key=True, autoincrement=True, comment="审计主键")
+    conversation_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="所属会话，无上下文为 NULL")
+    tool_call_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="模型申请单 id")
+    tool_name: Mapped[str] = mapped_column(String(128), nullable=False, comment="工具名")
+    tool_source: Mapped[str] = mapped_column(Enum("builtin", "mcp"), nullable=False, comment="工具来源")
+    mcp_server: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="来源 MCP Server 名")
+    arguments: Mapped[Any | None] = mapped_column(JSON, nullable=True, comment="调用参数")
+    result_summary: Mapped[str | None] = mapped_column(Text, nullable=True, comment="返回结果摘要")
+    status: Mapped[str] = mapped_column(Enum("成功", "失败", "超时", "校验拦下", "权限拒绝"), nullable=False, comment="本次调用结局")
+    error_message: Mapped[str | None] = mapped_column(String(512), nullable=True, comment="失败或拦截原因")
+    retry_count: Mapped[int] = mapped_column(Integer().with_variant(mysql.TINYINT(unsigned=True), "mysql"), nullable=False, server_default="0", comment="实际重试次数")
+    duration_ms: Mapped[int | None] = mapped_column(Integer().with_variant(mysql.INTEGER(unsigned=True), "mysql"), nullable=True, comment="耗时毫秒")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.current_timestamp(), comment="调用时间")

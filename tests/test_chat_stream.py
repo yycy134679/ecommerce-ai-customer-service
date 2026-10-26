@@ -21,7 +21,7 @@ def test_stream_events_and_joined_reply(make_app):
     assert "MewHelp" in model.seen[0][0].content
 
 
-def test_agent_binds_only_route_tools_and_never_create_ticket(make_app):
+def test_agent_binds_registered_business_tools_and_gates_writes(make_app):
     model = FakeChatModel(
         structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "好的"}]
     )
@@ -29,13 +29,7 @@ def test_agent_binds_only_route_tools_and_never_create_ticket(make_app):
 
     chat(app, "测试")
 
-    assert model.bind_calls[-1]["names"] == [
-        "query_order",
-        "query_product",
-        "query_logistics",
-        "query_faq",
-        "suggest_actions",
-    ]
+    assert set(model.bind_calls[-1]["names"]) == {'query_order', 'query_product', 'query_logistics', 'query_faq', 'suggest_actions', 'query_promotions', 'create_ticket'}
 
 
 def test_empty_message_returns_422(make_app):

@@ -339,7 +339,7 @@ def test_context_migration_resumes_after_partial_ddl(tmp_path, monkeypatch, comp
         connection.execute(text("INSERT INTO conversations (id,user_id,status,created_at) VALUES ('old','guest','进行中',CURRENT_TIMESTAMP)"))
         connection.execute(text("INSERT INTO messages (conversation_id,role,content,created_at) VALUES ('old','user','需要保留的原文',CURRENT_TIMESTAMP)"))
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0007")
 
     with database.engine.connect() as connection:
         assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0007"

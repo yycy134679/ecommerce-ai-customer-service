@@ -301,8 +301,8 @@ def test_more_than_three_calls_are_rejected_without_breaking_turn(make_app):
     events = chat(app, "一次查四单")
     ends = [data for name, data in events if name == "tool_end"]
     assert len(ends) == 4
-    assert ends[-1]["ok"] is False
-    assert ends[-1]["attempts"] == 0
+    assert next(item for item in ends if item["id"] == "c3")["ok"] is False
+    assert next(item for item in ends if item["id"] == "c3")["attempts"] == 0
     assert events[-1][0] == "done"
 
 
@@ -319,7 +319,7 @@ def test_unknown_tool_returns_error_to_model(make_app):
     end = next(data for name, data in events if name == "tool_end")
     assert end["ok"] is False
     second_call_text = "\n".join(message.content for message in model.seen[1])
-    assert "当前出口不允许调用工具 refund_now" in second_call_text
+    assert "没有这个工具" in second_call_text
 
 
 def test_order_id_in_logistics_args_is_rejected_before_execution(make_app):
@@ -456,7 +456,7 @@ def test_transient_database_error_is_retried(make_app):
         """模拟数据库连接临时失败。"""
 
         attempts.append(1)
-        raise OperationalError("SELECT 1", {}, Exception("connection lost"))
+        raise OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True)
 
     model = FakeChatModel(
         structured_args={"intent": "订单", "confidence": 0.95},
@@ -563,7 +563,7 @@ def test_faq_round_hit_and_miss(make_app):
     assert '"ok": true, "data": []' in second_text
 
 
-def test_create_ticket_tool_is_registered_but_never_bound_to_agent(make_app):
+def test_create_ticket_tool_is_registered_and_requires_customer_confirmation(make_app):
     model = FakeChatModel(
         structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
@@ -589,7 +589,7 @@ def test_create_ticket_tool_is_registered_but_never_bound_to_agent(make_app):
     assert events[-1][0] == "done"
     assert ticket_rows(app) == []
     assert conversation_status(app, session_id) == "进行中"
-    assert all("create_ticket" not in call["names"] for call in model.bind_calls)
+    assert all("create_ticket" in call["names"] for call in model.bind_calls)
     end = next(data for name, data in events if name == "tool_end")
     assert end["ok"] is False
 

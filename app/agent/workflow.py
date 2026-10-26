@@ -1,4 +1,4 @@
-"""确定性 Workflow：查询理解、八类分流、退款售后、证据闸和审计。"""
+"""确定性 Workflow：查询理解、九类分流、退款售后、证据闸和审计。"""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ from .usage import accumulate_token_usage
 
 
 class ExitRoute(str, Enum):
-    """八类意图只能进入的五个固定出口。"""
+    """九类意图只能进入的五个固定出口。"""
 
     KNOWLEDGE = "知识类"
     BUSINESS_DATA = "业务数据类"
@@ -56,6 +56,7 @@ class ExitRoute(str, Enum):
 INTENT_TO_ROUTE: Mapping[IntentLabel, ExitRoute] = MappingProxyType(
     {
         IntentLabel.LOGISTICS: ExitRoute.BUSINESS_DATA,
+        IntentLabel.HUMAN: ExitRoute.BUSINESS_DATA,
         IntentLabel.ORDER: ExitRoute.BUSINESS_DATA,
         IntentLabel.PRODUCT: ExitRoute.KNOWLEDGE,
         IntentLabel.REFUND: ExitRoute.REFUND,
@@ -68,7 +69,7 @@ INTENT_TO_ROUTE: Mapping[IntentLabel, ExitRoute] = MappingProxyType(
 
 
 def route_for_intent(intent: str | IntentLabel) -> ExitRoute:
-    """只接受八类白名单，出口由程序决定。"""
+    """只接受九类白名单，出口由程序决定。"""
 
     label = intent if isinstance(intent, IntentLabel) else IntentLabel(intent)
     return INTENT_TO_ROUTE[label]
@@ -478,6 +479,8 @@ class WorkflowNodes:
             "intent_primary_error": None,
         }
         recent = self._context_dialogue(state)
+        from ..tools.ticket_request import ticket_request_state
+        requested = ticket_request_state(state.get("ticket_requested", False), state["user_message"])
         try:
             pending = self.intent_classifier.classify(
                 state.get("resolved_query") or state["user_message"], recent,
@@ -489,6 +492,10 @@ class WorkflowNodes:
             usage = self._intent_usage(state, response.usage)
             decision = response.decision
             intent = IntentLabel(decision.intent)
+            if diagnostics.get("intent_scope_action") == "reject_scope":
+                requested = False
+            if requested:
+                intent = IntentLabel.HUMAN
             route = route_for_intent(intent)
         except TimeoutError:
             return self._intent_failure(
@@ -504,6 +511,7 @@ class WorkflowNodes:
         diagnostics["intent_elapsed_ms"] = (time.monotonic() - started) * 1000
 
         result: dict[str, Any] = {
+            "ticket_requested": requested,
             "intent": intent.value,
             "intent_confidence": decision.confidence,
             "route": route.value,

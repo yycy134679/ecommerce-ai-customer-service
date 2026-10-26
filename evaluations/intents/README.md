@@ -1,6 +1,6 @@
 # 意图与查询理解标注集
 
-第六章默认使用 `ch06-intents.jsonl`，共 60 条，覆盖八类意图、完整问题透传、口语归一、订单号来源、三轮意图漂移和退款售后扩写。第五章的 `ch05-intents.jsonl` 保留 42 条历史标注。
+当前分类器使用九类意图。默认评估文件仍为第六章的 `ch06-intents.jsonl`，共 60 条，覆盖原八类、指代、口语归一、订单号来源、意图漂移和退款售后扩写；第八章新增四条人工样例在 `ch08-intents.jsonl`。第五章的 `ch05-intents.jsonl` 保留 42 条历史标注，旧数据和报告不改写。
 
 先检查数据或演练指标，再调用真实模型：
 
@@ -21,7 +21,7 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 
 ## 标注字段
 
-- `id`、`text`、`label`：唯一编号、顾客原话和八类单标签。
+- `id`、`text`、`label`：唯一编号、顾客原话和九类中的一个标签。
 - `history`：本轮之前的对话，只允许 `user` 和 `assistant`；无历史时为空数组。
 - `note`：分类依据。
 - `resolved_contains`、`resolved_forbidden`：完整问题必须包含、不得新增的要点；不要求同义句逐字相等。
@@ -31,15 +31,16 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 
 `drift-01` 至 `drift-03` 构成完整的“物流 → 退款 → 物流”对话，每条带本轮之前的历史。退款扩写样例同时检查结构化输出是否恰好三条。
 
-## 八类边界
+## 当前九类边界
 
 - **物流**：快递进度、轨迹、签收和运输时效；订单号只用于定位包裹。
 - **订单**：订单状态、金额、商品明细和收货信息，不处理已购商品故障。
 - **商品咨询**：规格、库存、兼容性和使用维护。
 - **退款退货**：退货资格、运费、退款到账和申请材料。
 - **售后**：已购商品的换货、维修、破损和缺件补发。
-- **投诉**：主诉求是追责、升级或赔偿；夹带订单号也按投诉处理。
+- **投诉**：主诉求是追责、升级或赔偿；夹带订单号也按投诉处理。明确要求建工单或人工跟进时归“人工”。
 - **闲聊**：问候、致谢和身份寒暄。
+- **人工**：明确要求建工单、转人工或人工跟进，优先于售后或投诉；分类不代表已执行。
 - **其他**：无关、含糊或无法判断的请求。第六章将旧数据中的天气闲聊改标为“其他”，原文件不变。
 
 ## 怎样读指标
@@ -57,3 +58,18 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 100 题固定输入、三轮配对调用和 20 题指代流程测评见 [Jev 对比测评](jev-comparison.md)。默认运行 `uv run python -m scripts.compare_intents` 只检查数据；`--live` 需要真实调用授权，并要求使用新的输出目录。
 
 低置信度复判和独立服务范围判断的 32 题单轮实验见 [Jev 方案验证](jev-guards.md)。实验阶段保留旧默认；后续 `jev_scope` 正式接入与本机切换见 [接入记录](../../dev-notes/jev-scope.md)。
+
+## 第八章人工意图
+
+`ch08-intents.jsonl` 新增四条“人工”标注，覆盖明确建工单、问题加建单、转人工与人工跟进。与第六章历史集分别运行；原标注、旧报告与快照保持原样。九类定义由正式分类模块提供，三个分类后端共用。
+
+```bash
+uv run python -m scripts.evaluate_intents --dataset evaluations/intents/ch08-intents.jsonl
+uv run python -m scripts.evaluate_intents --dataset evaluations/intents/ch08-intents.jsonl --dry-run
+# 取得授权后运行，每次更换输出路径
+uv run python -m scripts.evaluate_intents --dataset evaluations/intents/ch08-intents.jsonl --live --output data/intent-eval/ch08-new.json
+```
+
+新增评估使用新的输出目录。2026-10-26 的[真实模型验收](../../dev-notes/ch08-live-20261026.md)中，四条新增人工样例全部判对；原八类未在本次重新跑完整真实评估。后续真实运行仍需单独授权。
+
+整条物流与工单流程使用 `uv run python -m scripts.acceptance_ch08 --live` 验收。它会调用现有真实模型和 MCP，在当前数据库留下验收会话及工单，并将报告和独立检查点保存到新的 `data/ch08-acceptance/` 子目录；运行前须获授权。

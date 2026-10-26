@@ -114,7 +114,7 @@ async def _resume_events(
     runtime: AgentRuntime = Depends(get_agent_runtime_dep),
 ):
     """响应头前取得首事件，锁由运行时持有到依赖退出。"""
-    events = runtime.resume_turn(body.session_id, body.order_id)
+    events = runtime.resume_turn(body.session_id, body.order_id, confirmed=body.confirmed, confirmation_id=body.confirmation_id)
     try:
         try:
             first = await anext(events)

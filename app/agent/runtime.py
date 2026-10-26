@@ -156,6 +156,7 @@ class AgentRuntime:
 
         log_budget(self.settings)
         self._summary_model = summary_model or model
+        self._registry = registry
         checkpoint_path = self.settings.checkpoint_path
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         stack = AsyncExitStack()
@@ -239,6 +240,15 @@ class AgentRuntime:
         config = self._config(conversation_id)
         snapshot = await self.graph.aget_state(config)
         if snapshot.next:
+            pending = self._pending_interrupt(snapshot)
+            if pending and pending["kind"] == "confirm_ticket":
+                from ..tools.executor import ToolContext, execute_tool
+                await execute_tool(self._registry, {"id": pending["tool_call_id"], "name": "create_ticket", "args": pending["preview"]},
+                                   ToolContext(self.database, conversation_id, denied_calls={pending["tool_call_id"]: "顾客改发新消息，旧工单确认已失效"}),
+                                   self.settings.tool_timeout_seconds, 0)
+                await asyncio.to_thread(append_messages, self.database, conversation_id,
+                                        [NewMessage("user", snapshot.values["user_message"]),
+                                         NewMessage("assistant", "原工单预览已取消")])
             if self._order_interrupt(snapshot) is not None:
                 await asyncio.to_thread(
                     append_messages, self.database, conversation_id,
@@ -278,9 +288,17 @@ class AgentRuntime:
                 return {"kind": "select_order", "orders": payload["orders"]}
         return None
 
+    @staticmethod
+    def _pending_interrupt(snapshot: StateSnapshot) -> dict[str, Any] | None:
+        for pending in snapshot.interrupts:
+            payload = pending.value
+            if isinstance(payload, dict) and payload.get("type") in {"select_order", "confirm_ticket"}:
+                return {"kind": payload["type"], **{key: value for key, value in payload.items() if key != "type"}}
+        return None
+
     async def _result_state(self, conversation_id: str) -> ConversationState:
         snapshot = await self.graph.aget_state(self._config(conversation_id))
-        pending = self._order_interrupt(snapshot)
+        pending = self._pending_interrupt(snapshot)
         if pending is not None:
             return cast(ConversationState, {
                 **snapshot.values, "interrupt": pending, "turn_status": "paused",
@@ -307,7 +325,16 @@ class AgentRuntime:
     async def wait_for_summaries(self) -> None:
         """测试可等所有已触发任务落库；聊天流不调用。"""
         while self._summary_tasks:
-            await asyncio.gather(*list(self._summary_tasks.values()), return_exceptions=True)
+            pending = list(self._summary_tasks.items())
+            await asyncio.gather(*(task for _, task in pending), return_exceptions=True)
+            # 已完成任务的回调可能还在排队，不能依赖回调才能结束等待。
+            for cid, task in pending:
+                if task.done():
+                    self._forget_summary(cid, task)
+
+    def _forget_summary(self, cid: str, task: asyncio.Task) -> None:
+        if self._summary_tasks.get(cid) is task:
+            self._summary_tasks.pop(cid, None)
 
     async def _settle_context(self, state: ConversationState) -> None:
         """轮末已完成审计；结算失败只记日志，不撤回回复。"""
@@ -338,7 +365,7 @@ class AgentRuntime:
                         layer2, budget.layer2, cid, previous + 1, upto)
             task = asyncio.create_task(self._summarize(cid, previous, upto, state.get("summary") or ""))
             self._summary_tasks[cid] = task
-            task.add_done_callback(lambda completed: self._summary_tasks.pop(cid, None))
+            task.add_done_callback(lambda completed: self._forget_summary(cid, completed))
         except Exception:
             logger.exception("层末结算失败 conversation_id=%s", cid)
 
@@ -415,14 +442,24 @@ class AgentRuntime:
                 async for event in events:
                     yield event
 
-    async def resume_turn(self, conversation_id: str, order_id: str) -> AsyncIterator[ChatEvent]:
-        """在会话锁内校验暂停态，再从 fetch_order 继续原轮次。"""
+    async def resume_turn(self, conversation_id: str, order_id: str | None = None, *,
+                          confirmed: bool | None = None, confirmation_id: str | None = None) -> AsyncIterator[ChatEvent]:
+        """会话锁内绑定当前暂停，校验类型后继续原轮次。"""
         async with self.lock_for(conversation_id):
             config = self._config(conversation_id)
             snapshot = await self.graph.aget_state(config)
-            if self._order_interrupt(snapshot) is None:
-                raise NoPendingOrderSelection("当前会话没有等待选择的订单")
-            async with aclosing(self._stream_graph(conversation_id, Command(resume=order_id), config)) as events:
+            pending = self._pending_interrupt(snapshot)
+            if pending is None:
+                raise NoPendingOrderSelection("当前会话没有等待恢复的操作")
+            if pending["kind"] == "confirm_ticket":
+                if type(confirmed) is not bool or confirmation_id != pending["confirmation_id"] or order_id is not None:
+                    raise NoPendingOrderSelection("工单确认已失效或与当前操作不匹配")
+                value = {"confirmed": confirmed}
+            else:
+                if not order_id or confirmed is not None:
+                    raise NoPendingOrderSelection("当前操作需要选择订单")
+                value = order_id
+            async with aclosing(self._stream_graph(conversation_id, Command(resume=value), config)) as events:
                 async for event in events:
                     yield event
 
@@ -476,6 +513,7 @@ class AgentRuntime:
                             "name": event.get("name"),
                             "ok": event.get("ok"),
                             "attempts": event.get("attempts"),
+                            "status": event.get("status"),
                         },
                     )
                 elif kind == "sources":

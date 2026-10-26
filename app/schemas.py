@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ChatRequest(BaseModel):
@@ -52,7 +52,18 @@ class CreateTicketRequest(BaseModel):
 
 class ResumeRequest(BaseModel):
     session_id: str = Field(min_length=1, max_length=128)
-    order_id: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9]+$")
+    order_id: str | None = Field(default=None, min_length=1, max_length=32, pattern=r"^[A-Za-z0-9]+$")
+    confirmed: bool | None = Field(default=None, strict=True)
+    confirmation_id: str | None = Field(default=None, min_length=1, max_length=64)
+
+    @model_validator(mode="after")
+    def valid_resume(self):
+        if self.order_id is not None:
+            if self.confirmed is not None or self.confirmation_id is not None:
+                raise ValueError("订单选择和工单确认不能同时提交")
+        elif self.confirmed is None or not self.confirmation_id:
+            raise ValueError("工单恢复需要确认决定和待确认调用标识")
+        return self
 
     @field_validator("session_id")
     @classmethod
@@ -73,6 +84,7 @@ class RefundReason(str, Enum):
 
 
 class CreateRefundRequest(ResumeRequest):
+    order_id: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9]+$")
     reason: RefundReason
     description: str | None = Field(default=None, max_length=500)
 

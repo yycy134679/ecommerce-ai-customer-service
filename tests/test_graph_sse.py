@@ -423,7 +423,7 @@ def test_agent_action_suggestions_are_projected_without_labels_or_ticket_writes(
     )
     assert names.index("actions") < names.index("done")
     assert ticket_rows(app) == []
-    assert all("create_ticket" not in call["names"] for call in model.bind_calls)
+    assert all("create_ticket" in call["names"] for call in model.bind_calls)
     assert "suggest_actions" in model.bind_calls[0]["names"]
 
 

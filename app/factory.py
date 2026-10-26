@@ -99,7 +99,7 @@ def create_app(
         rerank_min_score=settings.rerank_min_score,
         rerank_top_k=settings.rerank_top_k,
     )
-    app.state.tool_registry = build_registry(app.state.database)
+    app.state.tool_registry = build_registry(app.state.database, settings)
     app.state.agent_runtime = AgentRuntime(settings, app.state.database)
     app.include_router(router)
     app.include_router(kb_router)

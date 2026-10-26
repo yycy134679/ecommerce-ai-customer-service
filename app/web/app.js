@@ -242,6 +242,15 @@
           return;
         }
 
+        if (event === "interrupt" && data.kind === "confirm_ticket" && data.preview) {
+          paused = true;
+          assistant.typing.hidden = true;
+          assistant.text.textContent = "请核对工单内容，确认后才会提交";
+          assistant.showTicketPreview(data);
+          announce("请确认是否提交工单。");
+          return;
+        }
+
         if (event === "done") {
           completed = true;
           return;
@@ -423,6 +432,11 @@
         pendingSelection = createOrderSelector(orders, this);
         bubble.append(pendingSelection.panel);
       },
+      showTicketPreview(data) {
+        article.classList.add("message--with-orders");
+        pendingSelection = createTicketPreview(data, this);
+        bubble.append(pendingSelection.panel);
+      },
       prepareResume() {
         text.textContent = "";
         typing.hidden = false;
@@ -450,10 +464,12 @@
             : item.label;
           return;
         }
+        const reason = item.name === "create_ticket" && data.status === "权限拒绝"
+          ? "未提交" : data.status === "超时" ? "执行超时" : "执行失败";
         item.badge.classList.add("is-error");
         item.badge.textContent = item.summary
-          ? `${item.label} · ${item.summary} · 查询失败`
-          : `${item.label} · 查询失败`;
+          ? `${item.label} · ${item.summary} · ${reason}`
+          : `${item.label} · ${reason}`;
         announce(`${item.label}失败`);
       },
       complete(sources, actions = []) {
@@ -533,6 +549,41 @@
         bubble.append(note);
       },
     };
+  }
+
+  function createTicketPreview(data, assistant) {
+    const panel = document.createElement("section");
+    panel.className = "ticket-preview";
+    panel.setAttribute("aria-label", "工单预览");
+    const title = document.createElement("strong");
+    title.textContent = `工单类型：${data.preview.ticket_type}`;
+    const description = document.createElement("p");
+    description.className = "ticket-preview__description";
+    description.textContent = data.preview.description;
+    const actions = document.createElement("div");
+    actions.className = "ticket-preview__actions";
+    const buttons = [];
+    const selection = { panel, disable() { buttons.forEach(button => { button.disabled = true; }); } };
+    for (const [confirmed, label] of [[true, "确认提交"], [false, "取消"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = confirmed ? "ticket-preview__confirm" : "ticket-preview__cancel";
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        if (busy || button.disabled) return;
+        selection.disable();
+        pendingSelection = null;
+        assistant.prepareResume();
+        announce(confirmed ? "正在提交工单。" : "正在取消工单。");
+        void streamReply(assistant, "/api/actions/resume", {
+          session_id: sessionId, confirmation_id: data.confirmation_id, confirmed,
+        });
+      });
+      buttons.push(button);
+      actions.append(button);
+    }
+    panel.append(title, description, actions);
+    return selection;
   }
 
   function createOrderSelector(orders, assistant) {

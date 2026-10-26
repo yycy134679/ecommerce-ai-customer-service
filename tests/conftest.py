@@ -87,6 +87,12 @@ def make_app(tmp_path):
             top_k=app.state.settings.retrieval_top_k,
             min_score=app.state.settings.retrieval_min_score,
         )
+        # 离线回归在 MCP 发现边界注入物流替身；真实协议另由子进程集成测试覆盖。
+        from app.tools.business import query_logistics
+        from app.tools.registry import ToolSpec
+        async def discover():
+            return [ToolSpec(query_logistics, "查物流", source="mcp", mcp_server="logistics")]
+        app.state.tool_registry.discover = discover
         app.dependency_overrides[get_model_dep] = lambda: model
         return app
 

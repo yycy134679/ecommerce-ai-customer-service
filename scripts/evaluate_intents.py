@@ -360,7 +360,7 @@ def render_report(report: IntentReport, *, mode: str) -> str:
 
 
 class _FixedSequenceModel:
-    """离线假模型：固定轮流返回八类，只验证评估流程，不读取金标。"""
+    """离线假模型：固定轮流返回九类，只验证评估流程，不读取金标。"""
 
     def __init__(self) -> None:
         self._index = 0
@@ -409,7 +409,7 @@ async def run_live_evaluation(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="用标注集评估八类意图、指代消解和退款售后扩写；真实模型默认不运行。"
+        description="用标注集评估九类意图、指代消解和退款售后扩写；真实模型默认不运行。"
     )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument(
