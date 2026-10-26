@@ -168,6 +168,15 @@ class JevIntentClassifier:
         return {"intent_backend": "jev_scope" if self.scope_guard else "jev", "intent_request_model": self.model}
 
     async def classify(self, query, recent):
+        from ..flywheel.observability import external_observation
+        with external_observation("jev_intent", input={"query": query, "recent": recent, "instructions": INTENT_INSTRUCTIONS, "criteria": INTENT_CRITERIA}, model=self.model, kind="generation") as observation:
+            result = await self._classify(query, recent)
+            if observation is not None:
+                usage = result.usage or {}
+                observation.update(output=result.decision.model_dump(), usage_details={"input": usage.get("input_tokens", 0), "output": usage.get("output_tokens", 0), "total": usage.get("total_tokens", 0)})
+            return result
+
+    async def _classify(self, query, recent):
         questions = {"intent": {
             "type": "choice", "instructions": INTENT_INSTRUCTIONS, "criteria": INTENT_CRITERIA,
         }}

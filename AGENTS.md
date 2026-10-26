@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-MewHelp 是面向电商售后的智能客服。第八章用唯一的 LangGraph 图补全指代、分流九类意图，并以三层上下文保留长会话；退款售后先查订单和政策，缺订单号时暂停并让顾客点选。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
+MewHelp 是面向电商售后的智能客服。唯一 LangGraph 图负责九类意图、三层上下文与顾客确认；第九章接入自部署 Langfuse，把未解决问题接成收集、查重、人工审核和知识发布闭环。使用方式、接口和配置见 [README](README.md)，长期目标见 [产品设计](docs/产品设计.md)。
 
 ## 运行
 
@@ -19,7 +19,7 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest -q
 ```
 
-只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`，另有 `/kb` 录入页和 `/rag-eval` 评估页。已有环境的升级步骤见 [README](README.md#从第七章升级)。
+只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`；后台从 `/admin` 进入，另有 `/kb`、`/review`、`/observability` 和 `/rag-eval`。已有环境升级见 [README](README.md#从第八章升级)，Langfuse 独立启停见 [第九章运行说明](README.md#第九章观测与数据飞轮)。
 
 ## 技术栈
 
@@ -30,6 +30,7 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 - `app/agent/` 持有唯一聊天图；`app/api/`、`app/services/`、`app/repositories/`、`app/tools/`、`app/db/` 分别处理接口、服务、读写、工具和数据库。
 - 模型只在 `app/model.py` 构造；`app/routes.py` 保留兼容路由和测试依赖导出，聊天运行时通过 `get_agent_runtime_dep` 注入。
 - `app/knowledge/` 管知识库，`app/rag_eval/` 管隔离评估。两者共用检索；评估生成与聊天图生成的区别见 [README](README.md#怎样读生成指标)。
+- `app/flywheel/` 管轮次证据、反馈、审核、观测和白名单作业；修改证据闸、反馈身份、查重或知识发布前，读 [ADR 0008](docs/adr/0008-observability-and-flywheel.md)。
 - `app/web/` 由 `app.frontend()` 同源托管，保持零构建，不额外引入 Node 或前端框架。离线测试使用假模型、临时 SQLite 和内存向量库；MCP 集成测试使用本机子进程和回环 HTTP。
 - 知识块原文以 MySQL 为准，Milvus 保存可重建的检索副本；SQLite 检查点只保存运行时会话状态。
 - `create_ticket` 只有顾客明确要求且前端确认才执行；原投诉与退款表单保留。转人工仅在前端模拟。修改工具注册、MCP、权限、工具审计或建单确认前，读 [ADR 0007](docs/adr/0007-dynamic-tools-and-ticket-confirmation.md)；修改退款售后或订单选择器前，读 [ADR 0005](docs/adr/0005-intent-routing-refund-flow.md)。
@@ -38,7 +39,7 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 
 ## 当前状态
 
-第八章已完成自动化与真实模型验收，见 [开发记录](dev-notes/ch08.md)及[真实验收](dev-notes/ch08-live-20261026.md)；[Issue #29](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/29) 已关闭。
+第九章已完成本机自动化、真实飞轮闭环及两轮 pet300 验收，见 [开发与验收记录](dev-notes/ch09.md)；[Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30) 已关闭。定时任务需按 README 配置，不会自动安装。
 
 三层上下文历史验收见 [第七章开发记录](dev-notes/ch07.md)，第六章历史评估见 [开发记录](dev-notes/ch06.md)；任务状态以 GitHub issue 为准。
 

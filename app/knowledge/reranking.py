@@ -7,6 +7,14 @@ class RemoteReranker:
         self.base_url, self.api_key, self.model, self.timeout = base_url, api_key, model, timeout
 
     def rank(self, query: str, documents: list[str]) -> list[tuple[int, float]]:
+        from ..flywheel.observability import external_observation
+        with external_observation("rerank", input={"query": query, "documents": documents}, model=self.model, kind="retriever") as observation:
+            ranked = self._rank(query, documents)
+            if observation is not None:
+                observation.update(output=ranked)
+            return ranked
+
+    def _rank(self, query: str, documents: list[str]) -> list[tuple[int, float]]:
         if not documents:
             return []
         with httpx.Client(timeout=self.timeout) as client:

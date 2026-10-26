@@ -194,9 +194,16 @@ class AgentRuntime:
         self._locks = {}
         self._exit_stack = stack
         self._checkpointer = checkpointer
-        self._graph = graph
+        from ..flywheel.observability import instrument
+        self._graph, self._langfuse = instrument(graph, self.settings)
 
     async def close(self) -> None:
+        client = getattr(self, "_langfuse", None)
+        if client is not None:
+            try:
+                await asyncio.to_thread(client.flush)
+            except Exception:
+                logger.warning("Langfuse 刷新失败")
         tasks = list(self._summary_tasks.values())
         for task in tasks:
             task.cancel()
@@ -213,7 +220,7 @@ class AgentRuntime:
 
     @staticmethod
     def _config(conversation_id: str) -> dict[str, Any]:
-        return {"configurable": {"thread_id": conversation_id}}
+        return {"configurable": {"thread_id": conversation_id}, "metadata": {"langfuse_session_id": conversation_id, "workload": "chat"}}
 
     async def _discard_thread(self, conversation_id: str) -> None:
         """幂等删除失败轮检查点；成功轮从不调用。"""
@@ -275,6 +282,7 @@ class AgentRuntime:
             "conversation_id": conversation_id,
             "customer_id": customer_id,
             "user_message": message,
+            "turn_id": __import__("uuid").uuid4().hex,
         }
         return state, config
 
@@ -379,7 +387,11 @@ class AgentRuntime:
                             cid, previous + 1, upto, (time.monotonic() - started) * 1000)
                 return
             assert self._summary_model is not None
-            response = await self._summary_model.ainvoke(summary_messages(background, rows))
+            summary_config = {}
+            if getattr(self, "_langfuse", None) is not None:
+                from langfuse.langchain import CallbackHandler
+                summary_config = {"callbacks": [CallbackHandler(public_key=self.settings.langfuse_public_key)], "metadata": {"workload": "summary", "langfuse_session_id": cid}}
+            response = await self._summary_model.ainvoke(summary_messages(background, rows), config=summary_config)
             parsed = SummaryResult.model_validate_json(response.content)
             # 锚点和投影的提交与下一轮入口互斥，模型请求不占会话锁。
             async with self.lock_for(cid):
@@ -535,7 +547,7 @@ class AgentRuntime:
             if actions:
                 yield ChatEvent("actions", {"items": actions})
             finished = True
-            yield ChatEvent("done", {})
+            yield ChatEvent("done", {"turn_id": final_state.get("turn_id")})
         except asyncio.CancelledError:
             raise
         except Exception:

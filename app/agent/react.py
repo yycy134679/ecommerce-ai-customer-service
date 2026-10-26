@@ -582,6 +582,7 @@ class ReActNodes:
         return {
             "ticket_requested": False if any(item.name == "create_ticket" and
                 (item.ok or item.status in {"权限拒绝", "超时"}) for item in ordered) else bool(state.get("ticket_requested")),
+            "retrieval_performed": bool(state.get("retrieval_performed")) or any(x.name == "query_faq" for x in ordered),
             "messages": tool_messages,
             "action_suggestions": actions,
             "sources": sources,

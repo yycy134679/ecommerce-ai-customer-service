@@ -711,6 +711,26 @@ class WorkflowNodes:
             diagnostics,
             error=diagnostics.get("error"),
         )
+        entry_point = "retrieval_low_conf"
+        confidence_trace = {}
+        threshold = getattr(self.settings, "evidence_confidence_threshold", None)
+        if strategy == "hybrid_rerank" and threshold is not None and not diagnostics.get("error") and not diagnostics.get("out_of_scope"):
+            from ..flywheel.confidence import compute_evidence_confidence
+            candidates = list(state.get("retrieval_candidates") or [])
+            confidence = compute_evidence_confidence(candidates, getattr(self.knowledge, "rerank_min_score", .05))
+            confidence_trace = {"score": confidence.score, "threshold": threshold, **confidence.signals}
+            passed = bool(candidates) and confidence.score >= threshold
+            decision = EvidenceGateDecision(passed, json.dumps(confidence_trace, ensure_ascii=False), None if passed else "knowledge_weak_evidence", tuple({**item, "eligible": True} for item in candidates if float(item.get("score", 0)) >= max(.02, confidence.signals["top1_score"]*.1)) if passed else (), "ch09 calibrated confidence")
+        if decision.passed and getattr(self.settings, "evidence_selfcheck", False):
+            from ..flywheel.selfcheck import check_sufficient
+            try:
+                sufficient = await asyncio.wait_for(check_sufficient(self.model, state.get("resolved_query") or state["user_message"], list(decision.candidates), self.structured_output_method), timeout=self.retrieval_timeout_seconds)
+            except Exception:
+                from ..flywheel.selfcheck import Sufficiency
+                sufficient = Sufficiency(sufficient=False, reason="证据充分性检查暂时不可用")
+            if not sufficient.sufficient:
+                entry_point = "self_check"
+                decision = EvidenceGateDecision(False, sufficient.reason, "knowledge_self_check", (), decision.criterion)
         sources = (
             citation_sources(list(decision.candidates)) if decision.passed else []
         )
@@ -726,6 +746,7 @@ class WorkflowNodes:
         retrieval = dict((state.get("trace") or {}).get("retrieval") or {})
         gate_trace = {
             "applied": True,
+            "confidence": confidence_trace,
             "passed": decision.passed,
             "reason": decision.reason,
             "criterion": decision.criterion,
@@ -749,11 +770,13 @@ class WorkflowNodes:
                 self.database,
                 state["user_message"],
                 conversation_id,
-                WORKFLOW_ENTRY,
+                entry_point,
                 decision.reason,
+                list(state.get("retrieval_candidates") or [])[:getattr(self.settings, "retrieved_snapshot_size", 3)],
+                state.get("turn_id"),
             )
             trace["low_confidence"] = {
-                "entry_point": WORKFLOW_ENTRY,
+                "entry_point": entry_point,
                 "reason": decision.reason,
             }
             return {
@@ -956,4 +979,6 @@ class WorkflowNodes:
             update["messages"] = [user.model_copy(update={
                 "additional_kwargs": {**user.additional_kwargs, "db_id": result.user_db_id},
             })]
+        from ..flywheel.service import save_turn
+        await asyncio.to_thread(save_turn, self.database, state)
         return update

@@ -106,7 +106,7 @@ def test_weak_chat_evidence_records_original_question_and_session(make_app, has_
         assert len(rows) == 1
         assert rows[0].question == "可以终身保修吗？"
         assert rows[0].conversation_id == "quality-session"
-        assert rows[0].entry_point == "workflow_forced_rag"
+        assert rows[0].entry_point == "retrieval_low_conf"
         assert rows[0].reason and rows[0].created_at
 
 

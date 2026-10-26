@@ -69,6 +69,13 @@ class Settings(BaseSettings):
     )
     knowledge_dir: Path = Path("knowledge")
     rag_eval_dir: Path = Path("data/rag-eval")
+    langfuse_public_key: str = ""
+    langfuse_secret_key: SecretStr = SecretStr("")
+    langfuse_base_url: str = ""
+    flywheel_dir: Path = Path("data/ch09")
+    evidence_confidence_threshold: float | None = Field(default=0.15069546165565648, ge=0, le=1)
+    evidence_selfcheck: bool = True
+    retrieved_snapshot_size: int = Field(default=3, ge=1, le=20)
     rag_eval_concurrency: int = Field(default=10, gt=0, le=32)
     embedding_api_key: SecretStr = Field(min_length=1)
     embedding_base_url: str = Field(
@@ -119,6 +126,11 @@ class Settings(BaseSettings):
             if not self.jev_model.strip():
                 raise ValueError("启用 Jev 时 JEV_MODEL 不能为空")
         return self
+
+    @field_validator("evidence_confidence_threshold", mode="before")
+    @classmethod
+    def empty_confidence_threshold(cls, value):
+        return None if value == "" else value
 
     @field_validator("llm_api_key", "embedding_api_key")
     @classmethod

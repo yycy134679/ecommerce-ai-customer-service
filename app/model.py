@@ -1,7 +1,45 @@
+import json
+from langchain_core.messages import SystemMessage
+from langchain_core.runnables import RunnableLambda
 from langchain_core.embeddings import Embeddings
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from .config import Settings
+
+
+class StructuredChatOpenAI(ChatOpenAI):
+    """json_mode 只约束 JSON 语法，因此把字段结构显式交给模型。"""
+
+    def with_structured_output(self, schema=None, *, method="json_schema", include_raw=False, **kwargs):
+        runnable = super().with_structured_output(schema, method=method, include_raw=include_raw, **kwargs)
+        if method != "json_mode" or schema is None:
+            return runnable
+        shape = schema.model_json_schema() if hasattr(schema, "model_json_schema") else schema
+        instruction = SystemMessage(content="只输出符合以下 JSON Schema 的 JSON 对象，不输出代码围栏或额外说明：" + json.dumps(shape, ensure_ascii=False))
+        def add_schema(value):
+            messages = value.to_messages() if hasattr(value, "to_messages") else value
+            return [instruction, *messages]
+        return RunnableLambda(add_schema, name="structured_json_schema") | runnable
+
+
+class ObservedEmbeddings(OpenAIEmbeddings):
+    """嵌入SDK不发布LangChain回调，在同一模型边界补齐耗时和输入。"""
+
+    def embed_documents(self, texts, chunk_size=None, **kwargs):
+        from .flywheel.observability import external_observation
+        with external_observation("embedding", input=texts, model=self.model, kind="embedding") as observation:
+            vectors = super().embed_documents(texts, chunk_size=chunk_size, **kwargs)
+            if observation is not None:
+                observation.update(output={"vectors": len(vectors), "dimensions": len(vectors[0]) if vectors else 0})
+            return vectors
+
+    async def aembed_documents(self, texts, chunk_size=None, **kwargs):
+        from .flywheel.observability import external_observation
+        with external_observation("embedding", input=texts, model=self.model, kind="embedding") as observation:
+            vectors = await super().aembed_documents(texts, chunk_size=chunk_size, **kwargs)
+            if observation is not None:
+                observation.update(output={"vectors": len(vectors), "dimensions": len(vectors[0]) if vectors else 0})
+            return vectors
 
 
 MODEL_CONTEXT_WINDOWS: dict[str, int] = {
@@ -35,7 +73,7 @@ def resolve_model_context_window(settings: Settings) -> int:
 def build_chat_model(settings: Settings, *, model_name: str | None = None) -> ChatOpenAI:
     """构造聊天协议模型；聊天与意图聊天模型共用上游配置。"""
 
-    return ChatOpenAI(
+    return StructuredChatOpenAI(
         model=model_name or settings.llm_model,
         api_key=settings.api_key,
         base_url=settings.llm_base_url,
@@ -49,7 +87,7 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
 def build_summary_model(settings: Settings) -> ChatOpenAI:
     """构造后台摘要模型；空项逐项复用聊天模型配置。"""
 
-    return ChatOpenAI(
+    return StructuredChatOpenAI(
         model=settings.summary_model.strip() or settings.llm_model,
         api_key=settings.summary_key,
         base_url=settings.summary_base_url.strip() or settings.llm_base_url,
@@ -87,7 +125,7 @@ def build_intent_model(settings: Settings, chat_model):
 def build_embedding_model(settings: Settings) -> Embeddings:
     """构造嵌入模型。硅基流动等兼容接口只接受原文，不能先转 token id。"""
 
-    return OpenAIEmbeddings(
+    return ObservedEmbeddings(
         model=settings.embedding_model,
         api_key=settings.embedding_key,
         base_url=settings.embedding_base_url,

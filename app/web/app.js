@@ -252,6 +252,7 @@
         }
 
         if (event === "done") {
+          assistant.turnId = data.turn_id;
           completed = true;
           return;
         }
@@ -323,7 +324,7 @@
     return article;
   }
 
-  function appendHistoricalAssistantMessage(text) {
+  function appendHistoricalAssistantMessage(text, turnId = null, feedbackSessionId = sessionId) {
     const article = document.createElement("article");
     article.className = "message message--assistant message--history";
     const head = document.createElement("div");
@@ -342,6 +343,14 @@
     body.className = "bubble-text markdown";
     body.append(renderMarkdown(text, () => null));
     bubble.append(body);
+    if(turnId){
+      const feedback=document.createElement("div");feedback.className="answer-feedback";
+      const status=document.createElement("span");status.setAttribute("aria-live","polite");
+      for(const [rating,label] of [["up","满意"],["down","不满意"]]){
+        const button=document.createElement("button");button.type="button";button.setAttribute("aria-label",label);button.append(feedbackIcon(rating));
+        button.onclick=async()=>{feedback.querySelectorAll("button").forEach(b=>b.disabled=true);try{const r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversation_id:feedbackSessionId,turn_id:turnId,rating})});if(!r.ok)throw Error();status.textContent="已反馈";}catch{status.textContent="提交失败，请重试";feedback.querySelectorAll("button").forEach(b=>b.disabled=false);}};feedback.append(button);
+      }feedback.append(status);bubble.append(feedback);
+    }
     article.append(head, bubble);
     elements.messages.append(article);
   }
@@ -472,7 +481,10 @@
           : `${item.label} · ${reason}`;
         announce(`${item.label}失败`);
       },
+      turnId: null,
       complete(sources, actions = []) {
+        const turnId = this.turnId;
+        const feedbackSessionId = sessionId;
         sourceMap = new Map(
           sources.map((item) => [String(item.citation), item]),
         );
@@ -500,14 +512,24 @@
           button.append(feedbackIcon(value));
           button.setAttribute("aria-label", label);
           button.setAttribute("aria-pressed", "false");
-          button.addEventListener("click", () => {
+          button.addEventListener("click", async () => {
             if (locked) return;
             locked = true;
             button.setAttribute("aria-pressed", "true");
             feedback.querySelectorAll("button").forEach((item) => {
               item.disabled = true;
             });
-            status.textContent = "已反馈";
+            status.textContent = "正在提交…";
+            try {
+              const response = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({conversation_id:feedbackSessionId, turn_id:turnId, rating:value})});
+              if(!response.ok) throw new Error("反馈提交失败");
+              status.textContent = "已反馈";
+            } catch {
+              locked = false;
+              feedback.querySelectorAll("button").forEach(item=>{item.disabled=false;item.setAttribute("aria-pressed","false");});
+              status.textContent = "提交失败，请重试";
+              return;
+            }
             const signal = {
               answer_id: answerId,
               session_id: sessionId,
@@ -1473,7 +1495,7 @@
 
     try {
       const response = await fetch(
-        `/api/conversations/${encodeURIComponent(id)}/messages`,
+        `/api/conversations/${encodeURIComponent(id)}/messages?include_ids=true`,
         {
           headers: { Accept: "application/json" },
           signal: controller.signal,
@@ -1503,10 +1525,12 @@
       updateSessionLabel();
       clearConversation();
       if (validMessages.length) elements.emptyState.hidden = true;
+      let feedbackTurns = [];
+      try { const feedbackResponse = await fetch(`/api/feedback/turns/${encodeURIComponent(id)}`); if(feedbackResponse.ok) feedbackTurns = await feedbackResponse.json(); } catch {}
       for (const message of validMessages) {
         if (message.role === "user")
           appendUserMessage(message.content, { historical: true });
-        else appendHistoricalAssistantMessage(message.content);
+        else { const turn = feedbackTurns.find(t=>t.message_id===message.id); appendHistoricalAssistantMessage(message.content, turn?.turn_id, id); }
       }
       updateConversationSelection();
       elements.messages.scrollTop = elements.messages.scrollHeight;

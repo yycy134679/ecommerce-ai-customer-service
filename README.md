@@ -1,12 +1,14 @@
 # MewHelp AI 智能客服
 
-面向电商售后场景的智能客服。第八章使用唯一的 LangGraph 图分流九类意图，并把单会话历史分成最近原文、中间截短和早前梗概三层。退款售后先查订单和政策；缺订单号时，顾客可在聊天里点选订单，继续办理。退款申请只在顾客提交表单后创建工单。
+面向电商售后场景的智能客服。唯一的 LangGraph 图分流九类意图，用三层上下文保留长会话，查订单和政策后再处理售后。第九章增加自部署 Langfuse 链路观测、按意图统计 token 用量，以及未解决问题从收集到人工审核、发布知识的闭环。
 
 完整的长期产品设计见 [产品设计](docs/产品设计.md)。
 
 ## 当前实现与验收
 
-第八章工具系统、MCP 接入与工单确认流已完成本机验收：自动化测试 579 项通过，真实模型的物流、追问、确认、取消和只读查询通过。实现见 [第八章开发记录](dev-notes/ch08.md)，真实结果见 [验收记录](dev-notes/ch08-live-20261026.md)，需求见 [Issue #29](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/29)。
+第九章已完成本机验收：自动化测试 588 项通过，真实模型跑通问题收集、审核发布、再次回答和旧轮反馈；置信度校准与两轮 pet300 完整评估已完成。结果见 [第九章开发与验收记录](dev-notes/ch09.md)，需求见 [Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30)，部署与使用见 [第九章运行说明](#第九章观测与数据飞轮)。
+
+第八章动态工具、MCP 和工单确认的历史实现见 [开发记录](dev-notes/ch08.md)及[真实验收](dev-notes/ch08-live-20261026.md)。
 
 第七章实现、自动化测试、真实摘要模型评估和真实模型端到端验收见 [第七章开发记录](dev-notes/ch07.md)。第六章实现、离线测试、浏览器验收和真实模型评估见 [第六章开发记录](dev-notes/ch06.md)。第五章的历史验收保留在 [第五章开发记录](dev-notes/ch05.md)。
 
@@ -14,13 +16,13 @@
 
 系统先结合会话摘要和近期对话补全“它”“这单”等指代，再返回九类意图和置信度。五个出口由代码固定；程序会保留待补齐的明确建单请求，服务范围明确拒绝时仍优先拦截：
 
-- **知识类**：商品咨询强制检索，先检查问题范围，再按当前策略的分数规则过证据闸。
+- **知识类**：商品咨询强制检索，先检查问题范围，再过证据闸和生成前充分性自评。混合重排默认使用评估集校准的四信号置信度，其他策略沿用各自分数口径。
 - **业务数据类**：物流、订单和人工诉求交给多步 Agent，按需查订单、商品、物流或常见问题。查物流必须先取得 `query_order` 返回的 `tracking_no`。
 - **退款售后**：退款退货和售后先取订单，再扩写三条政策查询，与完整问题一起召回、去重并重排。证据充分后，Agent 依据订单和政策回答；一般政策问题跳过取单。这个出口不重复做超范围判断。
 - **投诉**：固定安抚话术加“转人工”“建工单”按钮。
 - **固定话术**：闲聊引回售后服务；“其他”请顾客说具体些。分类失败、超时或无效输出也归“其他”，不执行业务查询。
 
-置信度只记录，不按阈值改判。Agent 默认最多做 6 次模型决策，由 `AGENT_MAX_STEPS` 调整。每轮成功审计后，运行时会检查历史预算：层 1 超限时把较早消息降为层 2；层 2 超限时在后台逐段生成梗概。Trace 记录原话、`resolved_query`、意图、置信度、出口、扩写查询、取单方式和失败原因。审计与低置信度问题池保存顾客原话。
+意图置信度只记录，不按阈值改判；它与证据闸的 `evidence_confidence` 是两项判断。Agent 默认最多做 6 次模型决策，由 `AGENT_MAX_STEPS` 调整。每轮成功审计后，运行时会检查历史预算：层 1 超限时把较早消息降为层 2；层 2 超限时在后台逐段生成梗概。Trace 记录原话、`resolved_query`、意图、置信度、出口、扩写查询、取单方式和失败原因。审计与低置信度问题池保存顾客原话。
 
 ## 第八章工具与建单
 
@@ -125,7 +127,7 @@ rg '层1 降级|summary (trigger|start|done|skipped|failed)' log/app.log
 
 证据闸拒绝弱证据或检索失败的问题，回复固定兜底并把原话写入低置信度问题池。过闸后的知识与政策回答至少带一个本轮 `[n]` 引用；漏引或乱引先受控重写一次，仍不合格时只发固定兜底，不显示来源和动作。
 
-点击引用可查看回答时携带的知识块原文与章节，也可打开当前原文页面。每段回答左下角可点满意或不满意；反馈只保存在当前浏览器的 `localStorage`，不向服务器上报。
+点击引用可查看回答时携带的知识块原文与章节，也可打开当前原文页面。每段回答左下角可点满意或不满意；反馈提交后端，成功后显示“已反馈”，失败可重试。👎 把该轮原问题和召回快照写入问题池，👍 只记日志；浏览器仍保留本地反馈记录。刷新后可对有轮次证据的历史回答反馈，升级前没有轮次证据的旧回答不补建快照。
 
 知识材料由 `/kb` 录入。MySQL 保存知识块原文，Milvus 保存可重建的检索副本；扩写不产生新的知识块。
 
@@ -153,6 +155,12 @@ uv run uvicorn app.main:app --reload --port 8000
 知识库录入页在 http://127.0.0.1:8000/kb 。
 
 会话检查点默认写到 `data/langgraph-checkpoints.sqlite`，目录不存在时自动创建。本机按单进程运行，不加 `--workers`；不要让多个进程同时写同一个检查点文件。升级后先访问 `/health`，再打开聊天页确认静态资源可加载。
+
+### 从第八章升级
+
+保留现有 `.env` 和知识集合，执行 `uv sync`、`uv run alembic upgrade head` 后重启唯一客服进程。迁移 `0009` 新建 `review_queue`、`eval_runs`、`turn_evidence`，并给问题池增加召回快照、归并落点和轮次标识。
+
+按 [第九章运行说明](#第九章观测与数据飞轮)补齐 Langfuse 配置。证据置信度默认采用已校准阈值，自评默认开启；配置与回退方式见[新增配置](#新增配置)。飞轮需手动或定时批处理，原话落池后不会立即进入待审队列。
 
 ### 从第七章升级
 
@@ -328,7 +336,11 @@ curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 | `RETRIEVAL_STRATEGY` | `hybrid_rerank` | `dense`、`bm25`、`hybrid`、`hybrid_rerank` |
 | `RERANK_BASE_URL` | `https://api.siliconflow.cn/v1` | 重排接口地址 |
 | `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3` | 重排模型 ID |
-| `RERANK_MIN_SCORE` | 0.05 | 重排证据闸的整批最高分下限；同批其余候选还须达到 max(0.02, 最高分 × 10%) |
+| `RERANK_MIN_SCORE` | 0.05 | 未配置正式置信度时，混合重排旧闸的最高分下限；可用来源仍要求达到 max(0.02, 最高分 × 10%) |
+| `EVIDENCE_CONFIDENCE_THRESHOLD` | `0.15069546165565648` | 混合重排四信号证据闸阈值；当前 pet300 校准结果，空值回退旧闸 |
+| `EVIDENCE_SELFCHECK` | `true` | 过闸后调用模型检查证据充分性 |
+| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` | 空 | 三项齐全才启用自部署链路观测 |
+| `FLYWHEEL_DIR` | `data/ch09` | 飞轮报表、作业锁和日志目录 |
 | `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识强制检索、退款扩写与 `query_faq` 的超时；内置工具默认使用 `TOOL_TIMEOUT_SECONDS`，MCP 使用 `MCP_TOOL_TIMEOUT_SECONDS` |
 | `MINING_BATCH_SIZE` | 20 | 每批送给模型的会话数 |
 | `DEDUPE_THRESHOLD` | 0.92 | 挖掘去重的相似度下限 |
@@ -517,6 +529,12 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 
 第 7、8 项已在 2026-10-25 用真实聊天、Jev、摘要模型和 Playwright 完成端到端验收，结果见[真实模型端到端验收](dev-notes/ch07.md#真实模型端到端验收)。
 
+第九章验收还需检查：
+
+- 对回答点 👎，等“已反馈”后运行 `make flywheel`，在 `/review` 找到归并缺口并展开原话和当轮证据。批处理会调用模型；刷新后再对旧回答反馈，证据仍应对应旧轮。
+- 在 Langfuse 按会话查请求，展开知识检索或订单工具节点；在 `/observability` 重跑成本账，查看作业日志和更新后的意图用量。
+- 完整“未知问题→核准发布→再次回答”用隔离验收命令验证，避免往正式知识库写测试答案；命令见[第九章运行说明](#第九章观测与数据飞轮)。
+
 ## 接口说明
 
 ### `POST /chat/stream`
@@ -538,7 +556,7 @@ curl -s http://127.0.0.1:8000/aftersales/extract \
 | `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，来自知识或退款政策证据闸，或业务出口成功的 `query_faq`，在首个 Agent `token` 前发送 |
 | `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id` |
 | `interrupt` | 订单选择为 `{kind:"select_order", orders:[...]}`；工单确认为 `{kind:"confirm_ticket", tool_call_id, confirmation_id, preview:{ticket_type, description}}`。本轮暂停，流正常结束，不发 `done` |
-| `done` | 本轮消息审计写入成功后发送，正常结束 |
+| `done` | 本轮消息审计写入成功后发送，携带 `{turn_id:"稳定轮次标识"}`，用于后续反馈 |
 | `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，清理该会话检查点，恢复以 MySQL 已提交历史为准 |
 
 `message` 为空返回 422。传不存在的 `session_id` 时，以该 ID 新建会话。
@@ -621,7 +639,22 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 
 `GET /api/conversations?user_id=guest` 返回最多 50 个会话，新的在前。每项含 `id`、`created_at`、首条用户消息预览 `preview` 和 `has_summary`。`user_id` 省略时为 `guest`。
 
-`GET /api/conversations/{id}/messages` 按消息 ID 升序返回该会话的 user、assistant 正文，不返回工具字段；会话不存在时返回 404。两个接口只读，当前本机演示不做鉴权。
+`GET /api/conversations/{id}/messages` 按消息 ID 升序返回该会话的 user、assistant 正文，不返回工具字段；会话不存在时返回 404。传 `?include_ids=true` 时额外返回消息 `id`；聊天页用它与轮次证据关联，不改变旧调用的返回结构。两个接口只读，当前本机演示不做鉴权。
+
+### 反馈、缺口审核与观测接口
+
+| 方法与路径 | 请求与用途 |
+| --- | --- |
+| `POST /api/feedback` | `{conversation_id, turn_id, rating:"up"或"down"}`；服务器校验轮次归属，原问题取自该轮记录；成功返回 `{ok:true}`，重复点踩不重复入池 |
+| `GET /api/feedback/turns/{conversation_id}` | 返回 `{turn_id, message_id}` 数组，用于恢复历史回答的反馈入口 |
+| `GET /api/review/queue` | `status=待审`（还支持通过、驳回、全部）、`page=1`；按出现次数降序返回缺口 |
+| `GET /api/review/{id}` | 缺口详情及归并原话、入口、原因和召回快照；`page` 分页查看原话 |
+| `POST /api/review/{id}/approve` | `{approved_answer:"核准答案"}`；同步写入知识材料并向量化，成功后才通过 |
+| `POST /api/review/{id}/reject` | 驳回待审缺口，不发布知识 |
+| `GET /api/observability/overview` | 成本与校准报表、最近十轮评估、审核数量和作业状态 |
+| `POST /api/observability/jobs/{name}` | 白名单 `cost-report`、`eval-flywheel`、`calibrate-confidence`；评估和校准须传 `{confirmed:true}`，受理返回 202 |
+
+反馈引用的轮次或审核项不存在时返回 404，重复审核、发布中换答或作业冲突返回 409，发布故障返回 502 并保留待审状态。上述接口沿用本机可信后台边界，没有独立的人员权限系统。
 
 ### `GET /health`
 
@@ -654,7 +687,10 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | `conversation_summaries` | 只追加的会话梗概段：会话、段号、起止消息 ID、内容和创建时间 |
 | `tool_audit_logs` | 调用所属会话、tool_call_id、工具名、来源与 MCP Server、参数、500 字结果摘要、状态、错误、重试次数、耗时和时间；无外键，写入失败不影响执行 |
 | `tickets` | 工单号、关联会话、可空的 `order_id`、问题描述、类型、状态、创建时间；退款工单保存订单号 |
-| `low_confidence_questions` | 原话 `question`、来源会话 `conversation_id`、入池入口 `entry_point`、原因 `reason`、UTC 时间 `created_at` |
+| `low_confidence_questions` | 原话、会话、入池入口、原因、时间，及 `retrieved_chunks` 召回快照、`matched_review_id` 归并落点、`turn_id`；同入口同轮不重复入池 |
+| `turn_evidence` | 成功轮的稳定 ID、用户问题、最终回答、召回快照、意图和客服消息 ID；用于旧轮反馈，独立于检查点 |
+| `review_queue` | 标准化问题、示例答案、出现次数、审核状态（待审／通过／驳回）和核准答案；一行一个去重缺口 |
+| `eval_runs` | 完成轮次的触发方式、题数、指标 JSON 和时间；指标包含有效样本数及版本信息 |
 
 原 `faq` 表在迁移 `0004` 中退役，常见问题改写为知识文档。表结构由 Alembic 管理；`python -m app.db.seed` 可重复执行，不会重复插入演示数据。
 
@@ -774,7 +810,7 @@ uv run python -m app.knowledge.replace --restore data/kb-backups/20261023-083455
 
 聊天 Agent 和评估生成共用 `FACTUAL_BOUNDARIES` 中的事实边界：不混用不同权益或型号的规则，不猜价格、费用和操作步骤，不用“以实际进度为准”弱化规定时限。评估的额外生成规则要求：证据明确写明某个子问题未规定时，说明未知并回答其他有依据的部分；核心完全无依据时拒答。
 
-页面保留“上线管线表现”这一名称，实际评估范围是 `answer_from_evidence` 的证据回答流程：筛选可用来源、分配引用编号，由 `EvidenceGuard` 判断充分性并生成答案，再校验引用，失败时统一拒答。当前聊天图由 `app/agent/` 的固定流程、策略分数证据闸和 ReAct Agent 生成，两者复用检索、来源筛选与编号和事实边界。评估不运行整张聊天图，不评估意图分流、业务工具或动作，也不写入会话、工单或低置信度池。
+页面保留“上线管线表现”这一名称，实际评估范围是 `answer_from_evidence` 的证据回答流程：筛选可用来源、分配引用编号，由 `EvidenceGuard` 判断充分性并生成答案，再校验引用，失败时统一拒答。当前聊天图由 `app/agent/` 的固定流程、正式证据置信度／策略分数闸、生成前自评和 ReAct Agent 生成，两者复用检索、来源筛选与编号和事实边界。评估不运行整张聊天图，不评估意图分流、业务工具或动作，也不写入会话、工单或低置信度池。
 
 ### 审阅编造个案
 
@@ -823,7 +859,7 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 - 普通建单与退款表单端点没有幂等键。聊天预览在当前会话锁内验证唯一确认标识并拒绝重复恢复；业务写入与检查点提交之间没有分布式事务，写超时后须先核实。
 - `bm25` 和 `hybrid` 的分数闸只要求召回非空；RRF 和 BM25 分数不能套用余弦或重排阈值。
 - Agent 先拿到完整模型响应再发最终 token，首字延迟高于真正逐 token 输出；这是为了避免工具回合正文和内部 JSON 泄漏。
-- 满意度不向后端上报，低置信度问题池暂不提供管理页面。
+- 问题池按批处理进入待审队列；模型示例答案只供审核参考，须人工核准后发布。定时调度需自行安装 cron，应用不自动启动调度器。
 - 知识库录入页只在本机使用，只做新增和查看；不做编辑、删除、版本管理与多租户。
 - 订单和商品工具按编号返回演示数据；物流工具按可复现的发货记录查询，不接真实业务 API。
 - 会话侧栏只使用本机演示用户 `guest`，不提供登录、用户隔离、会话重命名、删除或搜索。
@@ -832,6 +868,9 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 
 ## 文档
 
+- [第九章需求与验收 #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30)
+- [第九章开发与真实验收](dev-notes/ch09.md)
+- [轮次证据与飞轮发布决策](docs/adr/0008-observability-and-flywheel.md)
 - [第八章需求与验收 #29](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/29)
 - [第八章开发记录](dev-notes/ch08.md)
 - [第八章真实模型验收](dev-notes/ch08-live-20261026.md)
@@ -877,3 +916,79 @@ CLI 和页面共用任务锁、知识快照、查询计划和 SQLite 结果，`R
 - [第一章聊天页需求规范](.scratch/ch01-web/spec.md)
 - [第一章聊天页实现计划](.scratch/ch01-web/plan.md)
 - [第一章开发记录](dev-notes/ch01.md)
+
+## 第九章：观测与数据飞轮
+
+后台入口是 `/admin`，知识缺口审核在 `/review`，意图用量、评估趋势和置信度校准在 `/observability`。现有 `/kb` 和 `/rag-eval` 继续使用。规格见 [Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30)，轮次证据与发布边界见 [ADR 0008](docs/adr/0008-observability-and-flywheel.md)。
+
+已有环境先更新依赖并迁移数据库，再重启现有单个应用进程：
+
+```bash
+uv sync
+uv run alembic upgrade head
+```
+
+### 启动自部署 Langfuse
+
+```bash
+make langfuse-up
+```
+
+没有 Make 时，执行以下原生命令：
+
+```bash
+uv run python -m scripts.langfuse_setup
+docker compose --env-file .env.langfuse -p mewhelp-langfuse -f docker-compose.langfuse.yml up -d --wait
+```
+
+命令首次生成被 Git 忽略的 `.env.langfuse`，权限为仅当前用户可读写，包含独立数据库密码、初始化管理员和项目凭证；已有文件保持不变。Langfuse 使用官方 v3 的独立六服务栈，避免读取客服的 `DATABASE_URL`，也不占用 Milvus 的端口。首次需要下载镜像。
+
+打开 `http://127.0.0.1:3000`，使用 `.env.langfuse` 中 `LF_LANGFUSE_INIT_USER_EMAIL` 和 `LF_LANGFUSE_INIT_USER_PASSWORD` 登录。把 `LF_LANGFUSE_INIT_PROJECT_PUBLIC_KEY`、`LF_LANGFUSE_INIT_PROJECT_SECRET_KEY` 分别填入客服 `.env` 的 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`，再设置 `LANGFUSE_BASE_URL=http://127.0.0.1:3000`，重启客服。三项未填齐时跳过观测，不影响聊天。
+
+会话分组使用会话 ID，每轮可展开节点、实际提示词、生成、工具、检索和重排。Jev 的独立 HTTP 调用补充为 generation 记录；上游没有提供用量的调用不伪造 token。`make langfuse-down` 停止容器并保留数据卷，等价于 `docker compose --env-file .env.langfuse -p mewhelp-langfuse -f docker-compose.langfuse.yml stop`。
+
+### 收集问题与人工发布
+
+证据闸拦下的问题标 `retrieval_low_conf`，充分性自评不通过标 `self_check`，顾客点 👎 标 `user_feedback`，统一写入 `low_confidence_questions`。问题池的原有入口列仍叫 `entry_point`。成功轮另存有限数量的召回快照，旧回答反馈按稳定轮次取回证据；没检索用 NULL，检索为空用空列表。👍 只记日志。
+
+```bash
+make flywheel
+# 指定批量上限
+uv run python -m scripts.ch09 flywheel --limit 100
+```
+
+批处理一次模型调用完成标准化、查重和示例答案，默认取最近 200 个缺口作候选，覆盖待审、通过和驳回三种状态。命中只增加次数，不改变原审核决定。失败条目下一轮重试，不重复计数。
+
+在 `/review` 按出现次数查看缺口，展开原话与当轮知识块，判断知识真缺还是漏召回。通过前编辑核准答案；同步写入知识材料并向量化成功后才显示通过。服务故障会保留待审状态，使用同一核准答案重试；已经开始发布的答案会固定下来，不能在重试中换答或驳回，避免留下其他版本的可检索知识。示例答案不会自动发布。审核接口沿用本项目本机后台的访问边界。
+
+### 生成报表与定期运行
+
+下列校准、飞轮和完整评估会调用真实模型，运行前应取得费用授权。页面对评估及校准另有确认提示。
+
+```bash
+make cost-report
+uv run python -m scripts.ch09 cost-report --days 7
+make calibrate-confidence
+make eval-flywheel
+# 仅在知识、标注、模型、配置与实现均未变化时续跑原轮次
+uv run python -m scripts.ch09 eval-flywheel --resume RUN_ID
+# 直接运行真实样例；该脚本不解析命令行参数，传 --help 也会执行
+uv run python -m scripts.validate_flywheel
+```
+
+成本账从 Langfuse 读取请求的意图元数据，统计总 token、单均和占比，跳过非聊天工作负载；本章不计算金额。上游的总量可能包含缓存或推理用量，不强制等于展示的输入加输出。报表写入 `data/ch09/reports/`，观测页读取相同 JSON。
+
+置信度按 Top1、有效证据数、分差和关键条款命中组合。校准使用当前 pet300-v2，按 `should_refuse` 区分可答与应拒答；每五题留一题验证，其余选阈值，不按分桶名猜标签。输出推荐阈值、分布和完整扫描；回填 `EVIDENCE_CONFIDENCE_THRESHOLD` 后重启才生效。清空该项可回退旧分数闸；`EVIDENCE_SELFCHECK=true` 控制生成前充分性自评。知识、模型或标注变化后重新校准，页面会比较报告推荐值与在用值。
+
+评估复用 pet300 的四策略检索与混合重排生成，完整成功的一轮才写 `eval_runs`，保存 Recall@5、Recall@10、MRR、忠实度、拒答通过率及有效样本数。失败和暂停轮留在原评估报告，不伪装成成功趋势点。趋势直接读表，并链接既有评估运行。旧评估报告不重写。
+
+定期运行采用系统 cron；先在项目目录执行 `mkdir -p log`，再把下面的项目目录和 uv 路径替换成本机实际值后配置。默认不会自动安装 cron，也不引入进程内调度器。
+
+```cron
+# 每半小时处理问题池
+*/30 * * * * cd /absolute/path/MewHelp-ai-customer-service && /absolute/path/uv run python -m scripts.ch09 flywheel >> log/flywheel.log 2>&1
+# 每日凌晨3点评估，数据库记录触发方式为“定时”
+0 3 * * * cd /absolute/path/MewHelp-ai-customer-service && /absolute/path/uv run python -m scripts.ch09 eval-flywheel --triggered-by 定时 >> log/eval-flywheel.log 2>&1
+```
+
+网页只允许启动固定作业名，不能传入任意 shell 命令。脚本使用文件锁阻止同类批次重入。新建本地闭环验收可运行 `uv run python -m scripts.acceptance_ch09 --live`，使用独立 SQLite、Milvus 集合与知识目录，保留验收材料，不改正式知识。

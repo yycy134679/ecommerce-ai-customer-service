@@ -104,6 +104,22 @@ def create_app(
     app.include_router(router)
     app.include_router(kb_router)
     app.include_router(rag_eval_router)
+    from .api.flywheel_routes import router as flywheel_router
+    from .flywheel.jobs import Jobs
+    app.state.flywheel_jobs = Jobs()
+    app.include_router(flywheel_router)
+
+    @app.get("/review", include_in_schema=False)
+    def review_page():
+        return FileResponse(WEB_DIR / "review.html", media_type="text/html")
+
+    @app.get("/observability", include_in_schema=False)
+    def observability_page():
+        return FileResponse(WEB_DIR / "observability.html", media_type="text/html")
+
+    @app.get("/admin", include_in_schema=False)
+    def admin_page():
+        return FileResponse(WEB_DIR / "admin.html", media_type="text/html")
 
     @app.get("/health")
     def health() -> dict[str, str]:

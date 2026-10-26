@@ -8,4 +8,6 @@
 
 `dataset.json` 和 `corpus/` 是上一轮 20 题演示材料，保留供历史记录引用。当前入口只使用 pet300 和运行时在线知识快照，不续跑旧评估。
 
+第九章的 `eval-flywheel` 命令复用同一评估引擎，完整成功后将汇总写入 MySQL `eval_runs`，在 `/observability` 展示趋势。`calibrate-confidence` 使用 pet300-v2 的拒答标记校准聊天证据闸，不修改原标注和历史评估；命令、定时配置与续跑方式见 [第九章运行说明](../README.md#第九章观测与数据飞轮)。
+
 意图分流、指代补全和退款扩写使用独立标注集与脚本，见[意图评估说明](intents/README.md)。

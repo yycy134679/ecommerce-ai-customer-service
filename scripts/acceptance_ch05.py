@@ -478,6 +478,9 @@ def run_offline_acceptance() -> AcceptanceReport:
         settings = Settings(
             _env_file=None,
             llm_base_url="http://offline.test/v1",
+            evidence_selfcheck=False,
+            evidence_confidence_threshold=None,
+            flywheel_dir=root / "flywheel",
             llm_api_key="offline-key",
             llm_model="offline-model",
             model_context_window=128000,

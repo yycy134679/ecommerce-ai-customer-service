@@ -434,7 +434,7 @@ def test_weak_knowledge_never_reaches_agent_and_records_pool(
         assert row is not None
         assert row.question == "退款政策到底怎样"
         assert row.conversation_id == "workflow-session"
-        assert row.entry_point == "workflow_forced_rag"
+        assert row.entry_point == "retrieval_low_conf"
         assert reason_fragment in row.reason
 
 

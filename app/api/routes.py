@@ -64,8 +64,8 @@ def conversations(
 
 @router.get("/api/conversations/{conversation_id}/messages")
 def conversation_messages(
-    conversation_id: str, database: Database = Depends(get_database_dep)
-) -> list[dict[str, str]]:
+    conversation_id: str, database: Database = Depends(get_database_dep), include_ids: bool = False
+) -> list[dict]:
     """返回会话的 user/assistant 正文，不暴露工具调用。"""
 
     try:
@@ -73,7 +73,7 @@ def conversation_messages(
     except ValueError:
         raise HTTPException(status_code=404, detail="会话不存在") from None
     return [
-        {"role": message.role, "content": message.content}
+        {"role": message.role, "content": message.content, **({"id": message.id} if include_ids else {})}
         for message in list_messages(database, conversation_id)
         if message.role in {"user", "assistant"}
         and message.content.strip()

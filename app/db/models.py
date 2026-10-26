@@ -193,6 +193,10 @@ class LowConfidenceQuestion(Base):
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), nullable=False, index=True)
     entry_point: Mapped[str] = mapped_column(String(64), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
+    retrieved_chunks: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    matched_review_id: Mapped[int | None] = mapped_column(ForeignKey("review_queue.id", ondelete="SET NULL", name="fk_lcq_review"), nullable=True, index=True)
+    turn_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    __table_args__ = (UniqueConstraint("turn_id", "entry_point", name="uq_lcq_turn_entry"),)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
 
 
@@ -219,3 +223,37 @@ class ToolAuditLog(Base):
     retry_count: Mapped[int] = mapped_column(Integer().with_variant(mysql.TINYINT(unsigned=True), "mysql"), nullable=False, server_default="0", comment="实际重试次数")
     duration_ms: Mapped[int | None] = mapped_column(Integer().with_variant(mysql.INTEGER(unsigned=True), "mysql"), nullable=True, comment="耗时毫秒")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.current_timestamp(), comment="调用时间")
+
+
+class ReviewQueue(Base):
+    __tablename__ = "review_queue"
+    id: Mapped[int] = mapped_column(_bigint_id_type(), primary_key=True, autoincrement=True)
+    normalized_question: Mapped[str] = mapped_column(String(512), nullable=False)
+    ai_suggested_answer: Mapped[str | None] = mapped_column(Text)
+    occurrence_count: Mapped[int] = mapped_column(Integer().with_variant(mysql.INTEGER(unsigned=True), "mysql"), default=1, server_default="1")
+    review_status: Mapped[str] = mapped_column(Enum("待审", "通过", "驳回"), default="待审", server_default="待审", index=True)
+    approved_answer: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, server_default=func.current_timestamp())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, server_default=func.current_timestamp())
+
+
+class EvalRun(Base):
+    __tablename__ = "eval_runs"
+    id: Mapped[int] = mapped_column(_bigint_id_type(), primary_key=True, autoincrement=True)
+    triggered_by: Mapped[str] = mapped_column(Enum("定时", "手动"), default="定时", server_default="定时")
+    dataset_size: Mapped[int] = mapped_column(Integer().with_variant(mysql.INTEGER(unsigned=True), "mysql"))
+    metrics: Mapped[Any] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, server_default=func.current_timestamp(), index=True)
+
+
+class TurnEvidence(Base):
+    """稳定轮次证据供事后反馈回捞，不依赖最新检查点。"""
+    __tablename__ = "turn_evidence"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str] = mapped_column(Text)
+    retrieved_chunks: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    intent: Mapped[str | None] = mapped_column(String(32))
+    assistant_message_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)

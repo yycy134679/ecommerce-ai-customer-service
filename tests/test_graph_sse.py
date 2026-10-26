@@ -223,7 +223,7 @@ def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
         rows = session.scalars(select(LowConfidenceQuestion)).all()
     assert len(rows) == 1
     assert rows[0].conversation_id == "weak-session"
-    assert rows[0].entry_point == "workflow_forced_rag"
+    assert rows[0].entry_point == "retrieval_low_conf"
 
 
 def test_agent_failure_after_strong_gate_does_not_publish_unused_sources(make_app):

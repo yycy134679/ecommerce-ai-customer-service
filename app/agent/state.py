@@ -15,6 +15,8 @@ class TokenUsage(TypedDict):
 class ConversationState(TypedDict):
     """一张图跨轮保存的会话状态；轮次字段由每轮开始节点重置。"""
 
+    retrieval_performed: bool
+    turn_id: str
     messages: Annotated[list[AnyMessage], add_messages]
     conversation_id: str
     summary: str | None
@@ -52,6 +54,7 @@ def reset_turn_fields() -> dict[str, Any]:
     """为新一轮清空只属于上一轮的状态，不触碰跨轮消息和身份。"""
 
     return {
+        "retrieval_performed": False,
         "tool_catalog": {},
         "resolved_query": "",
         "intent_confidence": None,

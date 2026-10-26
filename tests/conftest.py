@@ -61,6 +61,9 @@ def make_app(tmp_path):
             "embedding_api_key": "test-embedding-key",
             "model_context_window": 128000,
             "shop_name": "测试店铺",
+            "evidence_selfcheck": False,
+            "evidence_confidence_threshold": None,
+            "flywheel_dir": tmp_path / "flywheel",
             "knowledge_dir": str(tmp_path / "knowledge"),
             "database_url": (
                 f"sqlite+pysqlite:///{tmp_path}/test-{counter['value']}.sqlite"

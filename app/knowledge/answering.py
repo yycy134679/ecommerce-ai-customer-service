@@ -61,9 +61,9 @@ def final_answer(result: EvidenceAnswer) -> str:
     return result.answer if result.sufficient else REFUSAL
 
 
-def record_low_confidence(database, question: str, conversation_id: str, entry_point: str, reason: str):
+def record_low_confidence(database, question: str, conversation_id: str, entry_point: str, reason: str, retrieved_chunks=None, turn_id=None):
     from ..db.models import LowConfidenceQuestion
     with database.session() as session:
         session.add(LowConfidenceQuestion(question=question, conversation_id=conversation_id,
-                                         entry_point=entry_point, reason=reason))
+                                         entry_point=entry_point, reason=reason, retrieved_chunks=retrieved_chunks, turn_id=turn_id))
         session.commit()

@@ -1,0 +1,14 @@
+[
+ {"question":"刚到货就开胶，能退不？","candidates":[{"id":1,"question":"商品存在质量问题能否退货"}],"expected":1},
+ {"question":"有质量毛病可以退吗","candidates":[{"id":1,"question":"商品存在质量问题能否退货"}],"expected":1},
+ {"question":"开票咋整","candidates":[{"id":2,"question":"如何申请发票"}],"expected":2},
+ {"question":"我想要发票去哪开","candidates":[{"id":2,"question":"如何申请发票"}],"expected":2},
+ {"question":"滤芯多久换一次","candidates":[{"id":3,"question":"饮水机滤芯的更换周期是多久"}],"expected":3},
+ {"question":"换滤芯隔几天换啊","candidates":[{"id":3,"question":"饮水机滤芯的更换周期是多久"}],"expected":3},
+ {"question":"机器保修多长时间","candidates":[{"id":4,"question":"设备的保修期限是多少"}],"expected":4},
+ {"question":"买了三个月坏了还保不保","candidates":[{"id":4,"question":"设备的保修期限是多少"}],"expected":4},
+ {"question":"包邮吗","candidates":[{"id":1,"question":"商品存在质量问题能否退货"}],"expected":null},
+ {"question":"运到西藏要多少钱","candidates":[{"id":2,"question":"如何申请发票"}],"expected":null},
+ {"question":"饮水机没网能用吗","candidates":[{"id":3,"question":"饮水机滤芯的更换周期是多久"}],"expected":null},
+ {"question":"发票能不能改抬头","candidates":[{"id":4,"question":"设备的保修期限是多少"}],"expected":null}
+]
