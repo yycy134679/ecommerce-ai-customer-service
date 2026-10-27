@@ -59,6 +59,11 @@ KNOWLEDGE_AGENT_RULES = """本轮已经完成强制知识检索，不要再查�
 工具结果中的订单、商品和物流事实不需要知识引用。
 """
 
+BUSINESS_FAQ_RULES = """本轮已查询常见问题，结果中的 citation 是本轮来源编号。
+每个知识事实必须带本轮对应的 [编号] 引用；只引用本轮常见问题结果里的编号。
+工具结果中的订单、商品和物流事实不需要知识引用。
+"""
+
 REFUND_AGENT_RULES = """本轮是退款售后：订单和政策已由固定流程取得，不再查订单或知识库。
 针对具体订单，只判断这一单能否退款、如何办理，或如何处理顾客提出的换货、维修、少件等售后诉求。
 未针对具体订单时只解释政策，不要求顾客选单，不建议 refund_form。
@@ -141,10 +146,15 @@ def _token_chunks(text: str, size: int = 32) -> list[str]:
 def _knowledge_citations_are_valid(
     state: Mapping[str, Any], text: str
 ) -> bool:
-    """知识回答至少引用一次，且每个编号都来自本轮 evidence。"""
+    """知识回答至少引用一次，且编号来自本轮证据或业务路径的 FAQ 来源。"""
 
     valid: set[int] = set()
-    for item in state.get("evidence") or []:
+    sources = (
+        state.get("sources")
+        if _route_value(state.get("route")) == ExitRoute.BUSINESS_DATA.value
+        else state.get("evidence")
+    )
+    for item in sources or []:
         if not isinstance(item, Mapping):
             continue
         try:
@@ -276,6 +286,8 @@ class ReActNodes:
             rules += REFUND_AGENT_RULES
         if route in {ExitRoute.KNOWLEDGE.value, ExitRoute.REFUND.value}:
             rules += KNOWLEDGE_AGENT_RULES
+        elif route == ExitRoute.BUSINESS_DATA.value and state.get("sources"):
+            rules += BUSINESS_FAQ_RULES
         data = data.model_copy(update={"content": rules + str(data.content)})
         current = messages[turn_start:]
         if self.settings:
@@ -364,10 +376,11 @@ class ReActNodes:
                 token_usage=usage,
             )
 
-        if (
-            _route_value(state.get("route")) in {ExitRoute.KNOWLEDGE.value, ExitRoute.REFUND.value}
-            and not _knowledge_citations_are_valid(state, text)
-        ):
+        route = _route_value(state.get("route"))
+        requires_citation = route in {ExitRoute.KNOWLEDGE.value, ExitRoute.REFUND.value} or (
+            route == ExitRoute.BUSINESS_DATA.value and bool(state.get("sources"))
+        )
+        if requires_citation and not _knowledge_citations_are_valid(state, text):
             repair_messages = [
                 *messages,
                 AIMessage(content=text),

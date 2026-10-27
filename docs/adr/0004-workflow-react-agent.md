@@ -63,6 +63,8 @@ Agent 复用现有聊天模型和工具执行器，按“模型决策 → 执行
 
 业务数据出口成功调用 `query_faq` 时，工具结果按知识块 ID 去重，用 `citation_sources` 分配本轮编号，再把带 `citation` 的结果回灌 Agent。累计来源写入 State 并成为 SSE `sources`；运行时把它保留到首个 Agent token 前发送，后续 FAQ 结果不会重排已有编号。
 
+业务数据出口取得 FAQ 来源后，也要求知识事实带本轮 `[编号]`。程序用累计 `sources` 校验最终回答：至少包含一个引用，且全部编号都属于本轮来源。漏引或乱引时复用一次受控重写，仍不合格则走固定兜底、不发送来源。不含 FAQ 来源的业务查询沿用原有回答方式。
+
 模型流式调用异常不转为固定兜底：`agent_llm` 让异常向上抛出，由 `AgentRuntime.stream_turn` 发送 `error` 并删除检查点，`run_turn` 仍抛出。步数上限、空回答和知识引用不合格属于受控兜底，以固定话术完成本轮并正常审计。
 
 每轮 `token_usage` 累加意图分类和 Agent 响应中的 `usage_metadata`，不包含查询改写、嵌入和重排用量。分类使用 `include_raw=True` 取回原始响应，聊天模型构造显式开启 `stream_usage` 请求流式 usage；上游未返回用量时保留已有累计值。token 用量用于排障，本轮硬停止条件是步数。Agent 的最终无工具文本是唯一进入 `token` 事件的 Agent 文本；工具调用回合的正文在聚合后被丢弃。

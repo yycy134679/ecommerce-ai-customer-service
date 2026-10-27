@@ -44,7 +44,7 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
       return;
     }
     const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-    if (!['index.html', 'styles.css', 'app.js', 'favicon.svg'].includes(file)) {
+    if (!['index.html', 'theme.css', 'theme.js', 'styles.css', 'app.js', 'favicon.svg'].includes(file)) {
       res.writeHead(404); res.end(); return;
     }
     res.setHeader('Content-Type', { 'html': 'text/html', 'css': 'text/css', 'js': 'text/javascript', 'svg': 'image/svg+xml' }[file.split('.').pop()]);
@@ -74,6 +74,8 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     if (touch) await citation.tap();
     else await citation.click();
     await panel.waitFor({ state: 'visible' });
+    // 等浮层的限高和定位绘制完成后再量尺寸。
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   };
   const bounds = async () => {
     const box = await panel.boundingBox();
@@ -131,9 +133,14 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     await openSettledCitation(citations.last()); await bounds(); await screenshot('tablet');
     await page.setViewportSize({ width: 390, height: 700 }); await closed();
     await openSettledCitation(citations.last(), true); await bounds(); await screenshot('mobile');
+    // 把引用移到聊天区底部，明确覆盖下方空间不足、浮层向上展开的场景。
+    await citations.nth(4).evaluate(node => {
+      node.closest('.message').style.marginTop = '600px';
+      node.scrollIntoView({ block: 'end' });
+    });
     await openSettledCitation(citations.nth(4)); await bounds();
     anchorBox = await citations.nth(4).boundingBox(); panelBox = await panel.boundingBox();
-    assert.ok(panelBox.y + panelBox.height <= anchorBox.y - 7);
+    assert.ok(panelBox.y + panelBox.height <= anchorBox.y - 7, JSON.stringify({ anchorBox, panelBox }));
     await screenshot('mobile-long');
     await page.keyboard.press('Tab');
     assert.ok(await panel.locator('.source-original').evaluate(node => node === document.activeElement));
@@ -150,6 +157,7 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     await page.locator('#messages').evaluate(node => node.dispatchEvent(new Event('scroll'))); await closed();
     await page.setViewportSize({ width: 320, height: 640 });
     await citations.last().tap(); await bounds(); await screenshot('mobile-small');
+    await page.locator('.menu-toggle').click();
     await page.locator('#new-chat').click(); await closed();
     assert.equal(await citations.count(), 0);
     await send();

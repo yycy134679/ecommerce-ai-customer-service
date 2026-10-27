@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import ToolMessage
 from sqlalchemy import select
 
 from app.db.models import LowConfidenceQuestion
@@ -83,6 +84,43 @@ def test_chat_sources_open_the_original_knowledge_page(make_app):
         assert response.status_code == 200
         assert "七天内可以退。" in response.text and "政策 &gt; 退货" in response.text
         assert client.get("/knowledge/chunks/9999").status_code == 404
+
+
+@pytest.mark.parametrize("first_answer", ["未满 99 元收取 6 元运费。", "未满 99 元收取 6 元运费。[99]", "未满 99 元收取 6 元运费。[1]"])
+@pytest.mark.parametrize("repair_succeeds", [True, False])
+def test_business_faq_shipping_answer_requires_current_sources(make_app, first_answer, repair_succeeds):
+    answer = "未满 99 元收取 6 元运费。[1]"
+    model = FakeChatModel(
+        structured_args={"intent": "物流", "confidence": 0.95},
+        turns=[
+            {"tool_calls": [{"id": "faq-shipping", "name": "query_faq", "args": {"keyword": "运费怎么算"}}]},
+            {"text": first_answer},
+            {"text": answer if repair_succeeds else "未满 99 元收取 6 元运费。[99]"},
+        ],
+    )
+    app = make_app(model, retrieval_min_score=0)
+    # 启用带来源的检索返回；旧 dense 无 guard 的兼容返回只包含问答。
+    app.state.knowledge.guard = EvidenceGuard(model)
+    ids = index_chunks(app, [dict(category="配送", questions="运费怎么算", answer="未满 99 元收取 6 元运费。", section_path="配送 > 运费")])
+    events = chat(app, "运费怎么算")
+    names = [name for name, _ in events]
+    text = "".join(data["content"] for name, data in events if name == "token")
+    assert "error" not in names and "done" in names
+    assert any(name == "tool_end" and data["name"] == "query_faq" and data["ok"] for name, data in events)
+    if not repair_succeeds and first_answer != answer:
+        assert "没有足够" in text
+        assert "sources" not in names
+        assert "6 元" not in text
+    else:
+        assert text == answer
+        assert names.index("sources") < names.index("token")
+        sources = next(data["sources"] for name, data in events if name == "sources")
+        assert sources[0]["id"] == ids[0] and sources[0]["citation"] == 1
+        with TestClient(app) as client:
+            response = client.get(sources[0]["url"])
+            assert response.status_code == 200 and "6 元" in response.text
+    faq_context = next(messages for messages in model.seen if any(isinstance(m, ToolMessage) for m in messages))
+    assert "每个知识事实必须带本轮对应的 [编号] 引用" in faq_context[2].content
 
 
 @pytest.mark.parametrize("has_hit", [True, False])
