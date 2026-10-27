@@ -6,7 +6,7 @@
 <title>MewHelp · RAG 四策略评估报告</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/theme.css?v=1"><link rel="stylesheet" href="/rag-eval.css?v=15"><script defer src="/theme.js?v=1"></script><script defer src="/rag-eval.js?v=15"></script><script defer src="/rag-ledger.js?v=3"></script>
+<link rel="stylesheet" href="/theme.css?v=1"><link rel="stylesheet" href="/rag-eval.css?v=15"><script defer src="/theme.js?v=1"></script><script defer src="/rag-eval.js?v=15"></script><script defer src="/rag-ledger.js?v=4"></script>
 <script src="/admin.js" defer></script>
 </head>
 <body>
@@ -91,9 +91,8 @@
 
   <section class="panel" id="claim-ledger" aria-labelledby="ledger-title">
     <div class="panel-head"><h2 id="ledger-title">编造个案台账</h2><span class="panel-stat" id="ledger-total"></span></div>
-    <p class="panel-note">只收录“混合 + 重排”的端到端结果。裁判标记的陈述是待核对的候选，人工确认后才计入“确认编造”。同题跨运行分别计数，人工结论不改原评分。</p>
+    <p class="panel-note">只收录当前运行中“混合 + 重排”的端到端结果。裁判标记的陈述是待核对的候选，人工确认后才计入“确认编造”。人工结论不改原评分。</p>
     <div class="ledger-toolbar">
-      <label class="field">历史范围<select id="ledger-scope"><option value="all">全部历史</option><option value="current">当前运行</option></select></label>
       <label class="field">审阅状态<select id="ledger-status"><option value="pending">待审阅</option><option value="all">全部状态</option><option value="confirmed">确认编造</option><option value="false_positive">裁判误判</option><option value="uncertain">暂无法判断</option></select></label>
       <button id="ledger-refresh" type="button">刷新列表</button>
     </div>

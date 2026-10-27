@@ -170,7 +170,16 @@ title: 缺少类型
 def test_repository_pet_docs_are_loadable_and_keep_source_wording():
     drafts = load_documents(Path("knowledge"))
     assert drafts
-    assert len(list(Path("knowledge").glob("*.md"))) == 6
+    # 只核对仓库自带的六份来源文档；后台新增材料和飞轮核准答案也写在同一目录。
+    sources = {
+        "after-sales-manual.md",
+        "billing-shipping.md",
+        "member-benefits.md",
+        "product-faq.md",
+        "product-specs.md",
+        "returns-policy.md",
+    }
+    assert sources <= {p.name for p in Path("knowledge").glob("*.md")}
     assert all(d.content_type in {"faq", "policy", "manual"} for d in drafts)
     assert any("邮费即运费" in d.answer for d in drafts)
     assert any("MH-LP100" in d.section_path for d in drafts)

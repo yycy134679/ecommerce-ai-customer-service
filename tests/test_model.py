@@ -1,9 +1,14 @@
-from app.config import Settings
+import json
+
+import httpx
+from openai import OpenAI
 import pytest
 
+from app.config import Settings
 from app.services.context import budget_for
 from app.model import (
     build_chat_model,
+    build_intent_model,
     build_summary_model,
     resolve_model_context_window,
 )
@@ -31,6 +36,57 @@ def test_reasoning_effort_is_passed_to_chat_model():
     assert model.reasoning_effort == "high"
 
 
+def test_reasoning_can_be_disabled_from_env_file(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("LLM_REASONING_EFFORT=none\n", encoding="utf-8")
+    settings = Settings(
+        _env_file=env_file,
+        llm_base_url="http://upstream.test/v1",
+        llm_api_key="test-key",
+        llm_model="test-model",
+        embedding_api_key="test-embedding-key",
+        database_url="sqlite+pysqlite:///:memory:",
+    )
+    assert settings.llm_reasoning_effort == "none"
+
+
+@pytest.mark.parametrize("effort", ["none", "low", "medium", "high"])
+@pytest.mark.parametrize("purpose", ["chat", "intent", "summary"])
+def test_thinking_options_in_outgoing_request(effort, purpose):
+    settings = _settings(llm_reasoning_effort=effort, intent_model="intent-model")
+    if purpose == "intent":
+        model = build_intent_model(settings, object())
+    elif purpose == "summary":
+        model = build_summary_model(settings)
+    else:
+        model = build_chat_model(settings)
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, json={
+            "id": "chatcmpl-test", "object": "chat.completion", "created": 0,
+            "model": "test-model",
+            "choices": [{"index": 0, "finish_reason": "stop",
+                         "message": {"role": "assistant", "content": "你好"}}],
+        })
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        model.client = OpenAI(
+            api_key="test-key", base_url="http://upstream.test/v1", http_client=client,
+        ).chat.completions
+        assert model.invoke("你好").content == "你好"
+
+    assert len(requests) == 1
+    payload = requests[0]
+    if effort == "none":
+        assert payload["thinking"] == {"type": "disabled"}
+        assert "reasoning_effort" not in payload
+    else:
+        assert payload["reasoning_effort"] == effort
+        assert "thinking" not in payload
+
+
 def test_chat_model_requests_streaming_usage():
     model = build_chat_model(_settings())
     assert model.stream_usage is True
@@ -38,7 +94,6 @@ def test_chat_model_requests_streaming_usage():
 
 
 def test_intent_model_reuses_chat_or_selects_configured_name():
-    from app.model import build_intent_model
     sentinel = object()
     assert build_intent_model(_settings(), sentinel) is sentinel
     model = build_intent_model(_settings(intent_model='intent-large'), sentinel)

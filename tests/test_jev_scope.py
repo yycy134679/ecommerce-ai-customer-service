@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agent.intent import INTENT_CRITERIA, SCOPE_QUESTION
-from app.agent.workflow import WorkflowNodes, route_for_intent
+from app.agent.workflow import OTHER_REPLY, SCOPE_FALLBACK, WorkflowNodes, route_for_intent
 from app.config import Settings
 from app.model import build_intent_model
 from tests.fakes import FakeChatModel
@@ -184,6 +184,17 @@ def test_outside_chat_finishes_without_retrieval_or_agent(make_app, jev_http):
     assert [name for name, _ in events] == ['session', 'token', 'done']
     assert state['intent'] == '其他' and state['trace']['intent_backend'] == 'jev_scope'
     assert model.structured_calls == 1 and not model.bind_calls  # 只做指代消解。
+    assert state['final_answer'] == SCOPE_FALLBACK
+    assert state['stop_reason'] == 'out_of_scope_fixed_reply'
+
+
+def test_vague_other_inside_scope_still_asks_for_details(make_app, jev_http):
+    jev_http(lambda _: httpx.Response(200, json=scoped('其他', .5)))
+    app, nodes = setup(make_app)
+    state = turn_state('那个东西')
+    state.update(asyncio.run(nodes.classify_intent(state)))
+    update = nodes.script_reply(state)
+    assert update['final_answer'] == OTHER_REPLY and update['stop_reason'] == 'other_fixed_reply'
 
 
 def test_live_preflight_does_not_mask_bad_jev_with_successful_fallback(make_app, jev_http):

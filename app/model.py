@@ -70,6 +70,13 @@ def resolve_model_context_window(settings: Settings) -> int:
     )
 
 
+def _thinking_options(settings: Settings) -> dict:
+    """关闭思考时使用 DeepSeek 兼容开关，其余强度沿用原请求参数。"""
+    if settings.llm_reasoning_effort == "none":
+        return {"extra_body": {"thinking": {"type": "disabled"}}}
+    return {"reasoning_effort": settings.llm_reasoning_effort}
+
+
 def build_chat_model(settings: Settings, *, model_name: str | None = None) -> ChatOpenAI:
     """构造聊天协议模型；聊天与意图聊天模型共用上游配置。"""
 
@@ -78,7 +85,7 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
         api_key=settings.api_key,
         base_url=settings.llm_base_url,
         temperature=settings.llm_temperature,
-        reasoning_effort=settings.llm_reasoning_effort,
+        **_thinking_options(settings),
         max_tokens=settings.max_output_tokens,
         stream_usage=True,
     )
@@ -92,7 +99,7 @@ def build_summary_model(settings: Settings) -> ChatOpenAI:
         api_key=settings.summary_key,
         base_url=settings.summary_base_url.strip() or settings.llm_base_url,
         temperature=settings.llm_temperature,
-        reasoning_effort=settings.llm_reasoning_effort,
+        **_thinking_options(settings),
         max_tokens=settings.max_output_tokens,
         max_retries=0,
         stream_usage=True,

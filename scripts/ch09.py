@@ -16,7 +16,7 @@ from app.config import load_settings
 from app.db.database import Database
 from app.db.models import EvalRun
 from app.flywheel.confidence import calibrate, compute_evidence_confidence
-from app.flywheel.service import job_lock, process_pending
+from app.flywheel.service import job_lock, process_pending, refresh_suggestions
 
 
 def report(settings, name, data):
@@ -292,11 +292,38 @@ def evaluate(settings, database, triggered_by, resume=None):
     report(settings, "eval_trend", {"runs": runs, "comparisons": comparisons})
 
 
+def knowledge_for_suggestions(settings, database):
+    """建议答案参考当前知识；跳过查询理解，检索本身不再调用对话模型。"""
+    from app.knowledge.retrieval import KnowledgeBase
+    from app.knowledge.vector_store import MilvusVectorStore
+    from app.model import build_embedding_model, build_reranker_model
+
+    return KnowledgeBase(
+        database=database,
+        store=MilvusVectorStore(
+            settings.milvus_uri, settings.milvus_collection, hybrid=True
+        ),
+        embeddings=build_embedding_model(settings),
+        top_k=settings.retrieval_top_k,
+        min_score=settings.retrieval_min_score,
+        strategy=settings.retrieval_strategy,
+        reranker=build_reranker_model(settings),
+        rerank_min_score=settings.rerank_min_score,
+        rerank_top_k=settings.rerank_top_k,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="客服观测与数据飞轮批处理")
     parser.add_argument(
         "job",
-        choices=["flywheel", "cost-report", "calibrate-confidence", "eval-flywheel"],
+        choices=[
+            "flywheel",
+            "refresh-suggestions",
+            "cost-report",
+            "calibrate-confidence",
+            "eval-flywheel",
+        ],
     )
     parser.add_argument("--resume", help="继续同配置下未完成的评估运行")
     parser.add_argument("--limit", type=int, default=100)
@@ -307,13 +334,18 @@ def main():
     database = Database(settings.database_url)
     if args.limit < 1 or args.days < 1:
         parser.error("limit 和 days 必须大于0")
-    if args.job == "flywheel":
+    if args.job in {"flywheel", "refresh-suggestions"}:
         from app.model import build_chat_model
 
+        action = process_pending if args.job == "flywheel" else refresh_suggestions
         print(
             asyncio.run(
-                process_pending(
-                    database, build_chat_model(settings), settings, args.limit
+                action(
+                    database,
+                    build_chat_model(settings),
+                    settings,
+                    limit=args.limit,
+                    knowledge=knowledge_for_suggestions(settings, database),
                 )
             ),
             flush=True,

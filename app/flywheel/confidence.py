@@ -3,7 +3,9 @@
 import math
 from dataclasses import dataclass
 
-VERSION = "ch09-linear-v1"
+VERSION = "ch09-linear-v2"
+# 四项信号的权重；改权重时必须同时改 VERSION，旧校准报告会因此标记为过期。
+WEIGHTS = {"top1": 0.5, "valid_count": 0.2, "margin": 0.2, "key_clause": 0.1}
 
 
 @dataclass(frozen=True)
@@ -36,7 +38,11 @@ def compute_evidence_confidence(
         "version": VERSION,
     }
     return EvidenceConfidence(
-        0.65 * top + 0.2 * min(count / 3, 1) + 0.1 * margin + 0.05 * key, signals
+        WEIGHTS["top1"] * top
+        + WEIGHTS["valid_count"] * min(count / 3, 1)
+        + WEIGHTS["margin"] * margin
+        + WEIGHTS["key_clause"] * key,
+        signals,
     )
 
 

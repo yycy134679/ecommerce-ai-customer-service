@@ -7,7 +7,13 @@ from pathlib import Path
 
 COMMANDS = {
     name: [sys.executable, "-m", "scripts.ch09", name]
-    for name in ("cost-report", "eval-flywheel", "calibrate-confidence", "flywheel")
+    for name in (
+        "cost-report",
+        "eval-flywheel",
+        "calibrate-confidence",
+        "flywheel",
+        "refresh-suggestions",
+    )
 }
 
 
@@ -19,7 +25,10 @@ class Jobs:
     def start(self, name, confirmed=False):
         if name not in COMMANDS:
             raise ValueError("未知作业")
-        if name in {"eval-flywheel", "calibrate-confidence"} and not confirmed:
+        if (
+            name in {"eval-flywheel", "calibrate-confidence", "refresh-suggestions"}
+            and not confirmed
+        ):
             raise ValueError("请先确认真实模型调用")
         with self.lock:
             if self.states.get(name, {}).get("running"):

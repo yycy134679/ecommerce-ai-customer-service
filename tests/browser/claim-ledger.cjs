@@ -45,10 +45,11 @@ test('编造台账：真实隔离API、逐条保存、失败重试、草稿保�
   await page.locator('#ledger-refresh').click();
   const section = page.locator('#claim-ledger');
   await page.waitForFunction(() => document.querySelectorAll('#ledger>.ledger-case').length === 20);
-  assert.equal(await page.locator('#ledger-scope').inputValue(), 'all');
   assert.equal(await page.locator('#ledger-status').inputValue(), 'pending');
-  assert.match(await page.locator('#ledger-total').innerText(), /26 个/);
-  assert.match(await page.locator('#ledger-counts').innerText(), /涉及题目数 26 · 裁判标记陈述数 52 · 人工确认编造数 0/);
+  assert.equal(await page.locator('#ledger-scope').count(), 0);
+  assert.doesNotMatch(await section.innerText(), /全部历史|历史范围/);
+  assert.match(await page.locator('#ledger-total').innerText(), /25 个/);
+  assert.match(await page.locator('#ledger-counts').innerText(), /涉及题目数 25 · 裁判标记陈述数 50 · 人工确认编造数 0/);
   assert.doesNotMatch(await page.locator('#ledger').innerText(), /纯向量|纯 BM25|混合 RRF/);
   const positions = await page.evaluate(() => ['pipeline-title', 'ledger-title', 'issues-title'].map(id => document.getElementById(id).getBoundingClientRect().top));
   assert.ok(positions[0] < positions[1] && positions[1] < positions[2]);
@@ -109,7 +110,6 @@ test('编造台账：真实隔离API、逐条保存、失败重试、草稿保�
   assert.equal(exported.claim_reviews.length, 2);
   assert.match(await (await page.request.get(base + '/api/rag-eval/runs/new/export?format=markdown')).text(), /已核对原文/);
   await page.locator('#ledger-status').selectOption('all');
-  await page.locator('#ledger-scope').selectOption('current');
   await page.waitForFunction(() => document.querySelector('#ledger-total').textContent.includes('25 个'));
   await page.locator('#ledger-next').click();
   await page.waitForFunction(() => document.querySelectorAll('#ledger>.ledger-case').length === 5);
@@ -122,7 +122,7 @@ test('编造台账：真实隔离API、逐条保存、失败重试、草稿保�
   assert.match(await card.locator('.ledger-version').innerText(), /pet300-v1/);
   assert.match(await card.locator('.ledger-version').innerText(), /旧版未记录/);
   assert.match(await card.locator('summary').first().innerText(), /混合 \+ 重排/);
-  await page.locator('#ledger-scope').selectOption('all');
+  await page.locator('#history').selectOption('new');
   await page.locator('#ledger-status').selectOption('confirmed');
   await page.waitForFunction(() => document.querySelectorAll('#ledger>.ledger-case').length === 1);
   card = page.locator('#ledger>.ledger-case').first();
@@ -149,7 +149,7 @@ test('编造台账：真实隔离API、逐条保存、失败重试、草稿保�
   await first.locator('select').selectOption('false_positive');
   await first.locator('button').click();
   await page.getByText('没有符合当前筛选的个案。可切换审阅状态查看。', {exact: true}).waitFor();
-  assert.match(await page.locator('#ledger-counts').innerText(), /裁判标记陈述数 52 · 人工确认编造数 0/);
+  assert.match(await page.locator('#ledger-counts').innerText(), /裁判标记陈述数 50 · 人工确认编造数 0/);
   await page.locator('#ledger-status').selectOption('false_positive');
   await page.waitForFunction(() => document.querySelectorAll('#ledger>.ledger-case').length === 1);
   card = page.locator('#ledger>.ledger-case').first();

@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.db.models import LowConfidenceQuestion, ReviewQueue
-from app.flywheel.confidence import calibrate, compute_evidence_confidence
+from app.flywheel.confidence import WEIGHTS, calibrate, compute_evidence_confidence
 from app.flywheel.service import NormalizedGap, process_pending
 from tests.fakes import FakeChatModel
 from tests.helpers import chat
@@ -180,6 +180,10 @@ def test_confidence_signal_boundaries_and_calibration():
     assert compute_evidence_confidence([]).score == 0
     one = compute_evidence_confidence([{"score": 0.8, "is_key_clause": True}])
     assert one.signals["margin"] == 0.8 and one.signals["key_clause_hit"]
+    # 权重按产品定义固定；单条 0.8 的证据 = 0.4 + 0.067 + 0.16 + 0.1
+    assert WEIGHTS == {"top1": 0.5, "valid_count": 0.2, "margin": 0.2, "key_clause": 0.1}
+    assert one.score == 0.5 * 0.8 + 0.2 / 3 + 0.2 * 0.8 + 0.1
+    assert one.signals["version"] == "ch09-linear-v2"
     assert 0 <= compute_evidence_confidence([{"score": float("nan")}]).score <= 1
     report = calibrate(
         [{"score": 0.8, "should_refuse": False}, {"score": 0.1, "should_refuse": True}]
@@ -320,3 +324,77 @@ def test_two_eval_runs_persist_once_each_and_keep_missing_scores(make_app):
             < rows[0].metrics["faithfulness"]["value"]
         )
         assert rows[1].metrics["correct_refusal"]["value"] is None
+
+
+class RecordingModel(GapModel):
+    def __init__(self, result):
+        super().__init__(result)
+        self.payloads = []
+
+    async def ainvoke(self, messages):
+        import json
+
+        self.payloads.append(json.loads(messages[-1].content))
+        return self.result
+
+
+class StubKnowledge:
+    def search_with_scores(self, question):
+        return [{"question": "运费标准", "answer": "满 99 元包邮", "score": 0.9}]
+
+
+def test_suggested_answer_sees_pool_evidence_and_current_knowledge(make_app, tmp_path):
+    app = make_app(
+        FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.9}),
+        flywheel_dir=tmp_path,
+    )
+    chat(app, "你好", "evidence")
+    with app.state.database.session() as db:
+        db.add(
+            LowConfidenceQuestion(
+                question="邮费多少",
+                conversation_id="evidence",
+                entry_point="retrieval_low_conf",
+                reason="两条运费知识冲突",
+                retrieved_chunks=[{"question": "运费", "answer": "未满 99 元收 10 元", "score": 0.02}],
+            )
+        )
+        db.commit()
+    model = RecordingModel(
+        NormalizedGap(normalized_question="邮费是多少", ai_suggested_answer="满 99 元包邮")
+    )
+    stats = asyncio.run(
+        process_pending(
+            app.state.database, model, app.state.settings, knowledge=StubKnowledge()
+        )
+    )
+    assert stats["created"] == 1
+    evidence = model.payloads[0]["evidence"]
+    assert evidence["reason"] == "两条运费知识冲突"
+    assert evidence["snapshot"][0]["answer"] == "未满 99 元收 10 元"
+    assert evidence["current_knowledge"][0]["answer"] == "满 99 元包邮"
+
+
+def test_refresh_rewrites_only_unstarted_pending_gaps(make_app, tmp_path):
+    from app.flywheel.service import SuggestedAnswer, refresh_suggestions
+
+    app = make_app(FakeChatModel(), flywheel_dir=tmp_path)
+    with app.state.database.session() as db:
+        rows = [
+            ReviewQueue(normalized_question="待审", ai_suggested_answer="未知"),
+            ReviewQueue(
+                normalized_question="发布中", ai_suggested_answer="旧", approved_answer="核准"
+            ),
+            ReviewQueue(normalized_question="已驳回", ai_suggested_answer="旧", review_status="驳回"),
+        ]
+        db.add_all(rows)
+        db.commit()
+        ids = [r.id for r in rows]
+    model = RecordingModel(SuggestedAnswer(ai_suggested_answer="新答案"))
+    stats = asyncio.run(
+        refresh_suggestions(app.state.database, model, app.state.settings, StubKnowledge())
+    )
+    assert stats == {"refreshed": 1, "failed": 0}
+    assert model.payloads[0]["current_knowledge"][0]["question"] == "运费标准"
+    with app.state.database.session() as db:
+        assert [db.get(ReviewQueue, i).ai_suggested_answer for i in ids] == ["新答案", "旧", "旧"]

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = Field(min_length=1)
     llm_model: str = Field(min_length=1)
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
-    llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
+    llm_reasoning_effort: Literal["none", "low", "medium", "high"] = "medium"
     intent_model: str = ""
     intent_backend: Literal["chat", "jev", "jev_scope"] = "chat"
     jev_api_key: SecretStr = SecretStr("")
@@ -73,7 +73,8 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: str = ""
     flywheel_dir: Path = Path("data/ch09")
-    evidence_confidence_threshold: float | None = Field(default=0.15069546165565648, ge=0, le=1)
+    # 默认值来自 ch09-linear-v2 权重的 pet300 校准；改权重后重跑校准再更新。
+    evidence_confidence_threshold: float | None = Field(default=0.14005528638760248, ge=0, le=1)
     evidence_selfcheck: bool = True
     retrieved_snapshot_size: int = Field(default=3, ge=1, le=20)
     rag_eval_concurrency: int = Field(default=10, gt=0, le=32)

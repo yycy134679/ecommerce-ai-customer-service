@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from ..db.models import EvalRun, ReviewQueue, TurnEvidence
 from ..flywheel import service
+from ..flywheel.confidence import VERSION as CONFIDENCE_VERSION
 
 router = APIRouter(prefix="/api", tags=["flywheel"])
 
@@ -117,6 +118,7 @@ def overview(request: Request):
     result["confidence"]["active_threshold"] = (
         request.app.state.settings.evidence_confidence_threshold
     )
+    result["confidence"]["engine_version"] = CONFIDENCE_VERSION
     try:
         with request.app.state.database.session() as db:
             result["evaluation"] = {

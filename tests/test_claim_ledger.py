@@ -127,9 +127,9 @@ def test_api_validation_exports_and_no_score_changes(make_app, ledger_store, mon
     with TestClient(app) as client:
         before = client.get('/api/rag-eval/runs/new/report').json()
         assert client.get('/rag-ledger.js').status_code == 200
-        assert client.get('/api/rag-eval/ledger').json()["total"] == 2
         assert client.get('/api/rag-eval/ledger?run_id=new').json()["total"] == 1
-        for url in ('/ledger?status=bad', '/ledger?page=0'):
+        assert client.get('/api/rag-eval/ledger').status_code == 422
+        for url in ('/ledger?run_id=new&status=bad', '/ledger?run_id=new&page=0'):
             assert client.get('/api/rag-eval' + url).status_code == 422
         for url in ('/ledger?run_id=missing', '/runs/missing/ledger/T1/hybrid_rerank', '/runs/new/ledger/missing/hybrid_rerank'):
             assert client.get('/api/rag-eval' + url).status_code == 404

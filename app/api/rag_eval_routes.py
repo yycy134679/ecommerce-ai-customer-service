@@ -55,7 +55,7 @@ class ClaimReviewRequest(BaseModel):
 
 
 @router.get("/ledger")
-def ledger_list(request: Request, run_id: str | None = None,
+def ledger_list(request: Request, run_id: str,
                 status: Literal["all", "pending", "confirmed", "false_positive", "uncertain"] = "pending",
                 page: int = Query(default=1, ge=1)):
     return call(lambda: ClaimLedger(manager(request).storage).listing(run_id, status, page))

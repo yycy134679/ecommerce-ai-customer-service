@@ -136,15 +136,14 @@
   }
   async function loadList(replace = false) {
     const id = ++version;
-    const runId = $('ledger-scope').value === 'current' ? selectedRun : '';
-    if ($('ledger-scope').value === 'current' && !runId) {
-      $('ledger').replaceChildren(el('p', '尚无运行记录，可切换到全部历史查看。', 'panel-note'));
+    const runId = selectedRun;
+    if (!runId) {
+      $('ledger').replaceChildren(el('p', '尚无运行记录，请先运行评估或在上方选择一条运行记录。', 'panel-note'));
       $('ledger-total').textContent = ''; $('ledger-counts').textContent = '';
       $('ledger-page').textContent = '第 1 页'; $('ledger-prev').disabled = $('ledger-next').disabled = true;
       return;
     }
-    const params = new URLSearchParams({status: $('ledger-status').value, page});
-    if (runId) params.set('run_id', runId);
+    const params = new URLSearchParams({run_id: runId, status: $('ledger-status').value, page});
     try {
       const data = await api('/ledger?' + params);
       if (id !== version) return;
@@ -165,14 +164,14 @@
       if (id === version) message(`台账读取失败：${error.message}。可点击“刷新列表”重试。`, true);
     }
   }
-  for (const name of ['ledger-scope', 'ledger-status']) $(name).addEventListener('change', () => { page = 1; void loadList(true); });
+  $('ledger-status').addEventListener('change', () => { page = 1; void loadList(true); });
   $('ledger-refresh').addEventListener('click', () => void loadList(true));
   $('ledger-prev').addEventListener('click', () => { page--; void loadList(true); });
   $('ledger-next').addEventListener('click', () => { page++; void loadList(true); });
   document.addEventListener('rag-eval:updated', event => {
     const changed = selectedRun !== event.detail.runId;
     selectedRun = event.detail.runId;
-    if (changed && $('ledger-scope').value === 'current') { page = 1; void loadList(true); }
+    if (changed) { page = 1; void loadList(true); }
     else void loadList(false);
   });
   const timer = setInterval(() => void loadList(false), 15000);

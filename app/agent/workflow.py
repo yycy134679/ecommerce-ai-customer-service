@@ -814,17 +814,15 @@ class WorkflowNodes:
         )
 
     def script_reply(self, state: ConversationState) -> dict[str, Any]:
-        """闲聊引回售后，其他请顾客说具体些，不进入 Agent。"""
+        """闲聊引回售后；明确超出范围的说明不受理，其余含糊问题请顾客说具体些。"""
 
-        other = state.get("intent") == IntentLabel.OTHER.value
-
-        return self._fixed_response(
-            state,
-            OTHER_REPLY if other else SMALL_TALK_REPLY,
-            "other_fixed_reply" if other else "small_talk_fixed_reply",
-            [],
-            clear_evidence=True,
-        )
+        if state.get("intent") != IntentLabel.OTHER.value:
+            text, reason = SMALL_TALK_REPLY, "small_talk_fixed_reply"
+        elif (state.get("trace") or {}).get("intent_scope_action") == "reject_scope":
+            text, reason = SCOPE_FALLBACK, "out_of_scope_fixed_reply"
+        else:
+            text, reason = OTHER_REPLY, "other_fixed_reply"
+        return self._fixed_response(state, text, reason, [], clear_evidence=True)
 
     def fallback_reply(self, state: ConversationState) -> dict[str, Any]:
         """弱证据或 Agent 失败时统一兜底，正文不带任何引用。"""

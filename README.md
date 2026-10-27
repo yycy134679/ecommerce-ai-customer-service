@@ -337,7 +337,7 @@ curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 | `RERANK_BASE_URL` | `https://api.siliconflow.cn/v1` | 重排接口地址 |
 | `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3` | 重排模型 ID |
 | `RERANK_MIN_SCORE` | 0.05 | 未配置正式置信度时，混合重排旧闸的最高分下限；可用来源仍要求达到 max(0.02, 最高分 × 10%) |
-| `EVIDENCE_CONFIDENCE_THRESHOLD` | `0.15069546165565648` | 混合重排四信号证据闸阈值；当前 pet300 校准结果，空值回退旧闸 |
+| `EVIDENCE_CONFIDENCE_THRESHOLD` | `0.14005528638760248` | 混合重排四信号证据闸阈值；当前 `ch09-linear-v2` 权重的 pet300 校准结果，空值回退旧闸 |
 | `EVIDENCE_SELFCHECK` | `true` | 过闸后调用模型检查证据充分性 |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` | 空 | 三项齐全才启用自部署链路观测 |
 | `FLYWHEEL_DIR` | `data/ch09` | 飞轮报表、作业锁和日志目录 |
@@ -435,7 +435,9 @@ uv run python -m app.knowledge.mine --input /path/to/reviewed-human-history
 | Claude | `https://api.anthropic.com/v1` | `function_calling` | 使用 Anthropic 的 OpenAI 兼容入口 |
 | Ollama | `http://127.0.0.1:11434/v1` | `function_calling` | 密钥可填任意非空值；模型必须支持工具调用 |
 
-推理强度通过 `LLM_REASONING_EFFORT` 设置，可选 `low`、`medium`、`high`，默认 `medium`。嵌入模型单独由 `EMBEDDING_*` 配置，不跟随聊天模型。
+推理强度通过 `LLM_REASONING_EFFORT` 设置，可选 `none`、`low`、`medium`、`high`，默认 `medium`。聊天、意图聊天模型和后台摘要共用此项。嵌入模型单独由 `EMBEDDING_*` 配置，不跟随聊天模型。
+
+使用 DeepSeek 时，在 `.env` 设置 `LLM_REASONING_EFFORT=none`，重启应用即可关闭思考。程序会发送 `extra_body={"thinking":{"type":"disabled"}}`，并省略 `reasoning_effort`；其他上游使用 `none` 时也需支持这个开关。`low`、`medium`、`high` 仍按原值发送给上游。参数说明见 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)。
 
 使用 DeepSeek 思考模式时，把 `.env` 中的 `STRUCTURED_OUTPUT_METHOD` 设为 `json_mode`。该模式通过 JSON 对象返回指代消解、分类和扩写结果，再由程序校验字段；不会关闭 Agent 的业务工具调用。参数说明见 [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)。
 
@@ -480,7 +482,7 @@ curl --fail -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8
 | 订单到物流 | `订单 1001 的物流到哪了？` | 先 `query_order` 再 `query_logistics`；最短流程 `agent_steps=3`，额外决策仍受 `AGENT_MAX_STEPS` 限制 |
 | 投诉按钮 | `我要投诉这次售后。` | `actions=transfer_human → create_ticket`，没有工单写入 |
 | 闲聊 | `你好` | `route=固定话术`，固定话术，`agent_steps=0` |
-| 其他 | `火星殖民地的退款政策是什么？` | `route=固定话术`，不查询、不显示来源或动作 |
+| 其他 | `火星殖民地的退款政策是什么？` | `route=固定话术`，`stop_reason=out_of_scope_fixed_reply`，回复「不在本店售后范围内」，不查询、不显示来源或动作 |
 
 第五章历史验收另测两条口语问法：「钱咋还没回我卡里，正常要等多久？」重排 0.109 仍过闸；「我要报销，电子票咋弄？」走业务出口正常回答。证据在 [`.scratch/ch05-acceptance/scope-live.json`](.scratch/ch05-acceptance/scope-live.json)。
 
@@ -814,13 +816,13 @@ uv run python -m app.knowledge.replace --restore data/kb-backups/20261023-083455
 
 ### 审阅编造个案
 
-“上线管线表现”下方的“编造个案台账”汇总全部历史中的“混合 + 重排”端到端结果，默认只看待审阅。每页显示 20 个个案，也可筛选当前运行及其他审阅状态。
+“上线管线表现”下方的“编造个案台账”只显示页面上方当前选中的运行记录，汇总其中的“混合 + 重排”端到端结果，默认只看待审阅。每页显示 20 个个案，可切换其他审阅状态。
 
-数量分为“涉及题目数、裁判标记陈述数、人工确认编造数”。一题可能有多条标记，同题跨运行分别计数；裁判标记不是人工确认。统计对应所选历史范围，列表数量对应当前审阅状态。全部标记审阅完成后，该题退出待审阅列表，仍可在全部状态中查看。
+数量分为“涉及题目数、裁判标记陈述数、人工确认编造数”。一题可能有多条标记；裁判标记不是人工确认。统计只覆盖当前运行，列表数量对应当前审阅状态。全部标记审阅完成后，该题退出待审阅列表，仍可在全部状态中查看。
 
 展开个案，查看生成答案、裁判标记的陈述、判断理由和当时的证据快照。每条陈述可独立保存“确认编造、裁判误判、暂无法判断”，也可恢复待审阅，并附可选备注。人工结论单独保存，不改原裁判分数。审阅中轮询不会覆盖输入，保存失败可保留输入重试。
 
-JSON 下载包含逐条人工审阅记录，Markdown 下载包含台账和人工结论。新旧历史中的混合重排裁判结果都可审阅，不重新调用模型。其他策略的原始数据和已存审阅记录保留，不进入台账。接口和保存说明见 [编造个案台账](dev-notes/hallucination-ledger.md)。
+JSON 下载包含逐条人工审阅记录，Markdown 下载包含台账和人工结论。在上方切换到任一历史运行后，该次运行的混合重排裁判结果都可审阅，不重新调用模型。其他策略的原始数据和已存审阅记录保留，不进入台账。接口和保存说明见 [编造个案台账](dev-notes/hallucination-ledger.md)。
 
 ### 从命令行运行
 
@@ -959,6 +961,14 @@ uv run python -m scripts.ch09 flywheel --limit 100
 
 批处理一次模型调用完成标准化、查重和示例答案，默认取最近 200 个缺口作候选，覆盖待审、通过和驳回三种状态。命中只增加次数，不改变原审核决定。失败条目下一轮重试，不重复计数。
 
+示例答案按顾客口吻写成可直接核准的草稿。模型参考入池原因、当轮召回快照，以及按原话检索的当前知识；缺的事实写成【待核实：……】，审核时填上即可。知识互相矛盾时，答案末尾会列出冲突。
+
+知识库更新后，旧缺口的示例答案可以重写。在 `/review` 点「重写建议答案」，或运行下面的命令。它只改待审且未开始发布的条目，每条调用一次真实模型：
+
+```bash
+uv run python -m scripts.ch09 refresh-suggestions --limit 100
+```
+
 在 `/review` 按出现次数查看缺口，展开原话与当轮知识块，判断知识真缺还是漏召回。通过前编辑核准答案；同步写入知识材料并向量化成功后才显示通过。服务故障会保留待审状态，使用同一核准答案重试；已经开始发布的答案会固定下来，不能在重试中换答或驳回，避免留下其他版本的可检索知识。示例答案不会自动发布。审核接口沿用本项目本机后台的访问边界。
 
 ### 生成报表与定期运行
@@ -978,7 +988,7 @@ uv run python -m scripts.validate_flywheel
 
 成本账从 Langfuse 读取请求的意图元数据，统计总 token、单均和占比，跳过非聊天工作负载；本章不计算金额。上游的总量可能包含缓存或推理用量，不强制等于展示的输入加输出。报表写入 `data/ch09/reports/`，观测页读取相同 JSON。
 
-置信度按 Top1、有效证据数、分差和关键条款命中组合。校准使用当前 pet300-v2，按 `should_refuse` 区分可答与应拒答；每五题留一题验证，其余选阈值，不按分桶名猜标签。输出推荐阈值、分布和完整扫描；回填 `EVIDENCE_CONFIDENCE_THRESHOLD` 后重启才生效。清空该项可回退旧分数闸；`EVIDENCE_SELFCHECK=true` 控制生成前充分性自评。知识、模型或标注变化后重新校准，页面会比较报告推荐值与在用值。
+置信度按四项信号加权：Top1 精排分 ×0.5、有效证据数 ÷3（最多算 3 条）×0.2、Top1 与 Top2 的分差 ×0.2、命中关键条款 ×0.1，权重定义在 `app/flywheel/confidence.py`。校准使用当前 pet300-v2，按 `should_refuse` 区分可答与应拒答；每五题留一题验证，其余选阈值，不按分桶名猜标签。输出推荐阈值、分布和完整扫描；回填 `EVIDENCE_CONFIDENCE_THRESHOLD` 后重启才生效。清空该项可回退旧分数闸；`EVIDENCE_SELFCHECK=true` 控制生成前充分性自评。知识、模型或标注变化后重新校准，页面会比较报告推荐值与在用值。
 
 评估复用 pet300 的四策略检索与混合重排生成，完整成功的一轮才写 `eval_runs`，保存 Recall@5、Recall@10、MRR、忠实度、拒答通过率及有效样本数。失败和暂停轮留在原评估报告，不伪装成成功趋势点。趋势直接读表，并链接既有评估运行。旧评估报告不重写。
 
