@@ -94,7 +94,7 @@ def test_simple_agent_uses_one_tool_then_converges_without_leaking_tool_turn_tex
     assert state["final_answer"] == "订单 1001 已发货，商品是轻羽冲锋衣。"
     assert state["turn_status"] == "succeeded"
     assert state["agent_steps"] == 2
-    assert [event["kind"] for event in events] == ["tool_start", "tool_end", "token"]
+    assert [event["kind"] for event in events if not event["kind"].startswith("progress_")] == ["tool_start", "tool_end", "token"]
     assert events[-1] == {
         "kind": "token",
         "text": "订单 1001 已发货，商品是轻羽冲锋衣。",
@@ -144,7 +144,7 @@ def test_order_1001_uses_order_tracking_number_then_logistics_before_answering(m
         {"name": "query_order", "ok": True, "attempts": 1, "error": None},
         {"name": "query_logistics", "ok": True, "attempts": 1, "error": None},
     ]
-    assert [event["kind"] for event in events] == [
+    assert [event["kind"] for event in events if not event["kind"].startswith("progress_")] == [
         "tool_start",
         "tool_end",
         "tool_start",
@@ -308,7 +308,7 @@ def test_missing_order_or_tracking_identifier_returns_a_clarifying_question(make
     assert state["final_answer"] == "请提供订单号，我才能查询物流。"
     assert state["turn_status"] == "succeeded"
     assert state["trace"].get("agent_tools", []) == []
-    assert [event["kind"] for event in events] == ["token"]
+    assert [event["kind"] for event in events] == ["progress_start", "progress_end", "token"]
 
 
 def test_illegal_create_ticket_call_is_returned_as_error_without_writing_a_ticket(make_app):
@@ -434,7 +434,7 @@ def test_nodes_emit_internal_custom_events_through_langgraph_stream_writer(make_
 
     asyncio.run(run())
 
-    assert [event["kind"] for event in events] == [
+    assert [event["kind"] for event in events if not event["kind"].startswith("progress_")] == [
         "tool_start",
         "tool_end",
         "token",

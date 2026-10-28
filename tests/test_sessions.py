@@ -44,7 +44,7 @@ def test_agent_failure_cleans_checkpoint_and_next_turn_has_no_failed_text(make_a
     app = make_app(model)
     first = chat(app, "这一轮会失败")
     session_id = first[0][1]["session_id"]
-    assert [name for name, _ in first] == ["session", "error"]
+    assert [name for name, _ in first] == ["session", "progress_start", "error"]
     assert message_rows(app, session_id) == []
 
     model.fail = False

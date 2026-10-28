@@ -209,6 +209,16 @@
           return;
         }
 
+        if (event === "progress_start" && typeof data.id === "string") {
+          assistant.addProgress(data);
+          return;
+        }
+
+        if (event === "progress_end" && typeof data.id === "string") {
+          assistant.finishProgress(data);
+          return;
+        }
+
         if (event === "tool_start" && typeof data.id === "string") {
           assistant.addToolStart(data);
           return;
@@ -377,7 +387,7 @@
     const badges = document.createElement("div");
     badges.className = "tool-badges";
     badges.hidden = true;
-    badges.setAttribute("aria-label", "本轮调用的工具");
+    badges.setAttribute("aria-label", "本轮处理步骤");
     // 打字机只往这个不挂载的文本节点追加原文；每次变化后按 Markdown 重绘到 textBox。
     const textBox = document.createElement("div");
     textBox.className = "bubble-text markdown";
@@ -451,17 +461,35 @@
         typing.hidden = false;
         bubble.append(textBox, typing);
       },
+      addProgress(data) {
+        const label = data.label;
+        if (typeof label !== "string" || !label) return;
+        const badge = document.createElement("span");
+        badge.className = "tool-badge is-running";
+        badge.textContent = `正在${label}…`;
+        badges.hidden = false;
+        badges.append(badge);
+        toolNodes.set(`progress:${data.id}`, { badge, label });
+        announce(`正在${label}`);
+      },
+      finishProgress(data) {
+        const item = toolNodes.get(`progress:${data.id}`);
+        if (!item) return;
+        item.badge.classList.remove("is-running");
+        if (!data.ok) item.badge.classList.add("is-error");
+        item.badge.textContent = data.result || (data.ok ? `已完成${item.label}` : `${item.label}失败`);
+      },
       addToolStart(data) {
         const label = data.label || data.name || "工具";
         const summary = toolSummary(data.name, data.args);
         const badge = document.createElement("span");
         badge.className = "tool-badge is-running";
         badge.dataset.toolId = data.id;
-        badge.textContent = `正在${label}…`;
+        badge.textContent = `正在处理${label}请求…`;
         badges.hidden = false;
         badges.append(badge);
         toolNodes.set(data.id, { badge, label, summary, name: data.name });
-        announce(`正在${label}`);
+        announce(`正在处理${label}请求`);
       },
       finishTool(data) {
         const item = toolNodes.get(data.id);
@@ -473,8 +501,8 @@
             : item.label;
           return;
         }
-        const reason = item.name === "create_ticket" && data.status === "权限拒绝"
-          ? "未提交" : data.status === "超时" ? "执行超时" : "执行失败";
+        const reason = data.status === "权限拒绝"
+          ? "未执行" : data.status === "超时" ? "执行超时" : "执行失败";
         item.badge.classList.add("is-error");
         item.badge.textContent = item.summary
           ? `${item.label} · ${item.summary} · ${reason}`
@@ -563,7 +591,7 @@
           if (!item.badge.classList.contains("is-running")) return;
           item.badge.classList.remove("is-running");
           item.badge.classList.add("is-error");
-          item.badge.textContent = `${item.label} · 查询失败`;
+          item.badge.textContent = `${item.label} · 未完成`;
         });
         const note = document.createElement("p");
         note.className = "message-error";

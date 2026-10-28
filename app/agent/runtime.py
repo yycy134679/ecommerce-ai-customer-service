@@ -507,6 +507,10 @@ class AgentRuntime:
                         # 过闸后 Agent 失败时只显示固定兜底，不把强证据当成本轮引用。
                         pending_sources = []
                         yield ChatEvent("token", {"content": text})
+                elif kind == "progress_start":
+                    yield ChatEvent("progress_start", {"id": event.get("id"), "label": event.get("label")})
+                elif kind == "progress_end":
+                    yield ChatEvent("progress_end", {"id": event.get("id"), "ok": event.get("ok"), "result": event.get("result")})
                 elif kind == "tool_start":
                     yield ChatEvent(
                         "tool_start",

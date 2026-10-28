@@ -140,6 +140,12 @@ def test_policy_forces_retrieval_and_sends_sources_before_first_token(make_app):
 
     names = [name for name, _ in events]
     assert names[0] == "session"
+    progress = [(name, data) for name, data in events if name.startswith("progress_")]
+    assert [(name, data["id"]) for name, data in progress] == [
+        ("progress_start", "knowledge"), ("progress_end", "knowledge"),
+        ("progress_start", "agent-1"), ("progress_end", "agent-1"),
+    ]
+    assert all(data["ok"] for name, data in progress if name == "progress_end")
     assert names.index("sources") < names.index("token")
     assert "".join(data["content"] for name, data in events if name == "token") == (
         "退款会在 1 到 3 个工作日到账。[1]"
@@ -216,8 +222,9 @@ def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
     assert "没有足够可靠" in "".join(
         data["content"] for name, data in events if name == "token"
     )
-    assert "转人工" not in events[1][1]["content"]
-    assert "建工单" not in events[1][1]["content"]
+    answer = "".join(data["content"] for name, data in events if name == "token")
+    assert "转人工" not in answer
+    assert "建工单" not in answer
     assert model.bind_calls == []
     with app.state.database.session() as session:
         rows = session.scalars(select(LowConfidenceQuestion)).all()
@@ -236,7 +243,7 @@ def test_agent_failure_after_strong_gate_does_not_publish_unused_sources(make_ap
 
     events = chat(app, "退款多久到账？", session_id="gate-failure")
 
-    assert [name for name, _ in events] == ["session", "error"]
+    assert [name for name, _ in events] == ["session", "progress_start", "progress_end", "progress_start", "error"]
     assert message_rows(app, "gate-failure") == []
 
 
@@ -628,7 +635,7 @@ def test_client_disconnect_removes_unfinished_checkpoint(make_app):
 
         seen, snapshot = client.portal.call(abort_after_token)
 
-    assert [event.name for event in seen] == ["session", "token"]
+    assert [event.name for event in seen] == ["session", "progress_start", "progress_end", "token"]
     assert snapshot.values == {}
     assert message_rows(app, "disconnect-session") == []
 

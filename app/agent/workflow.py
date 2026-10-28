@@ -651,6 +651,7 @@ class WorkflowNodes:
         candidates: list[dict[str, Any]] = []
         diagnostics: dict[str, Any] = {}
         error: str | None = None
+        self._emit({"kind": "progress_start", "id": "knowledge", "label": "查找相关知识"})
         try:
             search = (self.knowledge.search_with_diagnostics if queries is None
                       else self.knowledge.search_multi_with_diagnostics)
@@ -668,6 +669,9 @@ class WorkflowNodes:
             error = "知识检索超时"
         except Exception as exc:
             error = _error_text(exc)
+
+        self._emit({"kind": "progress_end", "id": "knowledge", "ok": error is None,
+                    "result": "未找到相关知识" if not candidates and error is None else None})
 
         candidate_scores = [
             float(item["score"])

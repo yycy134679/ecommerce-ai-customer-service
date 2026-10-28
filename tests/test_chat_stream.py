@@ -119,7 +119,7 @@ def test_agent_upstream_failure_ends_with_error_without_audit(make_app):
     app = make_app(model)
     events = chat(app, "这轮会失败")
     names = [name for name, _ in events]
-    assert names == ["session", "error"]
+    assert names == ["session", "progress_start", "error"]
     assert all(name != "done" for name in names)
     assert message_rows(app, events[0][1]["session_id"]) == []
 
