@@ -146,6 +146,7 @@ class AgentRuntime:
         self,
         *,
         model: BaseChatModel,
+        coreference_model: BaseChatModel | None = None,
         intent_model: BaseChatModel | IntentClassifier | None = None,
         summary_model: BaseChatModel | None = None,
         registry: ToolRegistry,
@@ -168,6 +169,7 @@ class AgentRuntime:
             workflow = WorkflowNodes(
                 model=model,
                 settings=self.settings,
+                coreference_model=coreference_model,
                 intent_model=intent_model,
                 registry=registry,
                 tool_timeout_seconds=self.settings.tool_timeout_seconds,
@@ -507,6 +509,10 @@ class AgentRuntime:
                         # 过闸后 Agent 失败时只显示固定兜底，不把强证据当成本轮引用。
                         pending_sources = []
                         yield ChatEvent("token", {"content": text})
+                elif kind == "progress_start":
+                    yield ChatEvent("progress_start", {"id": event.get("id"), "label": event.get("label")})
+                elif kind == "progress_end":
+                    yield ChatEvent("progress_end", {"id": event.get("id"), "ok": event.get("ok"), "result": event.get("result")})
                 elif kind == "tool_start":
                     yield ChatEvent(
                         "tool_start",

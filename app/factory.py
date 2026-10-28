@@ -20,6 +20,7 @@ from .knowledge.vectorization import VectorizationTasks
 from .knowledge.vector_store import MilvusVectorStore
 from .model import (
     build_chat_model,
+    build_coreference_model,
     build_embedding_model,
     build_intent_model,
     build_reranker_model,
@@ -36,6 +37,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     chat_model: BaseChatModel | None = None,
+    coreference_model: BaseChatModel | None = None,
     intent_model: BaseChatModel | IntentClassifier | None = None,
     summary_model: BaseChatModel | None = None,
 ) -> FastAPI:
@@ -64,6 +66,7 @@ def create_app(
     async def lifespan(application: FastAPI):
         await application.state.agent_runtime.start(
             model=application.state.chat_model,
+            coreference_model=application.state.coreference_model,
             intent_model=application.state.intent_model,
             summary_model=application.state.summary_model,
             registry=application.state.tool_registry,
@@ -77,6 +80,11 @@ def create_app(
     app = FastAPI(title="MewHelp 售后客服", lifespan=lifespan)
     app.state.settings = settings
     app.state.chat_model = chat_model or build_chat_model(settings)
+    app.state.coreference_model = (
+        coreference_model if coreference_model is not None
+        else chat_model if chat_model is not None
+        else build_coreference_model(settings)
+    )
     app.state.intent_model = intent_model or build_intent_model(settings, app.state.chat_model)
     app.state.summary_model = summary_model or build_summary_model(settings)
     app.state.database = Database(settings.database_url)

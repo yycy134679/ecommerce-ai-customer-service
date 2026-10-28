@@ -190,6 +190,46 @@ def test_coreference_uses_structured_model_and_keeps_original_message(make_app):
     assert model.structured_calls == 1
 
 
+def test_coreference_uses_separate_model_without_changing_classification(make_app):
+    chat = RecordingIntentModel({"intent": "退款退货", "confidence": 0.95})
+    coreference = RecordingIntentModel({
+        "resolved_query": "猫砂能退款吗", "order_id": None, "about_specific_order": False,
+    })
+    _, nodes = workflow_nodes(make_app, chat, coreference_model=coreference)
+    state = turn_state("它能退款吗")
+
+    state.update(run_node(nodes.resolve_coreference(state)))
+    assert state["resolved_query"] == "猫砂能退款吗"
+    assert coreference.messages and not chat.messages
+    assert run_node(nodes.classify_intent(state))["intent"] == "退款退货"
+    assert chat.messages
+    assert nodes.understanding.model is chat
+
+
+def test_coreference_sends_recent_context_and_preserves_order_validation(make_app):
+    model = RecordingIntentModel({
+        "resolved_query": "MH-W40 滤芯能水洗吗？", "order_id": None, "about_specific_order": False,
+    })
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state(
+        "滤芯能水洗吗？",
+        messages=[HumanMessage(content="MH-W40 的滤芯怎么换？"),
+                  AIMessage(content="滤芯可以更换。"), HumanMessage(content="滤芯能水洗吗？")],
+    )
+    update = run_node(nodes.resolve_coreference(state))
+    payload = json.loads(model.messages[-1].content)
+    assert payload["近期对话"] == [
+        {"role": "user", "content": "MH-W40 的滤芯怎么换？"},
+        {"role": "assistant", "content": "滤芯可以更换。"},
+    ]
+    assert update["resolved_query"] == "MH-W40 滤芯能水洗吗？"
+    model.result = {"resolved_query": "订单 999 能退吗？", "order_id": "999", "about_specific_order": True}
+    rejected = run_node(nodes.resolve_coreference(turn_state("它能退吗？")))
+    assert rejected["resolved_query"] == "它能退吗？"
+    assert rejected["order_id"] is None
+    assert rejected["trace"]["order_id_rejected"] is True
+
+
 def test_intent_classification_uses_current_message_and_limited_recent_turns(make_app):
     model = RecordingIntentModel({"intent": "退款退货", "confidence": 0.95})
     _, nodes = workflow_nodes(make_app, model, recent_message_limit=2)

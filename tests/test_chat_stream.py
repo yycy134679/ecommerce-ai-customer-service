@@ -21,6 +21,19 @@ def test_stream_events_and_joined_reply(make_app):
     assert "MewHelp" in model.seen[0][0].content
 
 
+def test_chat_uses_injected_coreference_model_through_runtime(make_app):
+    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "好的"}])
+    coreference = FakeChatModel()
+    app = make_app(model, coreference_model=coreference)
+
+    events = chat(app, "订单情况")
+
+    assert events[-1][0] == "done"
+    assert coreference.structured_calls == 1
+    assert model.structured_calls == 1
+    assert model.seen
+
+
 def test_agent_binds_registered_business_tools_and_gates_writes(make_app):
     model = FakeChatModel(
         structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "好的"}]
@@ -119,7 +132,7 @@ def test_agent_upstream_failure_ends_with_error_without_audit(make_app):
     app = make_app(model)
     events = chat(app, "这轮会失败")
     names = [name for name, _ in events]
-    assert names == ["session", "error"]
+    assert names == ["session", "progress_start", "error"]
     assert all(name != "done" for name in names)
     assert message_rows(app, events[0][1]["session_id"]) == []
 

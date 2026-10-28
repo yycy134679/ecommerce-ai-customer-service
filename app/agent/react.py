@@ -369,8 +369,12 @@ class ReActNodes:
         ]
         self._log_context(state, messages)
         response: AIMessageChunk | None = None
+        progress_id = f"agent-{current_step + 1}"
+        self._emit({"kind": "progress_start", "id": progress_id, "label": "分析并决定下一步"})
         async for chunk in bound.astream(messages):
             response = chunk if response is None else response + chunk
+
+        self._emit({"kind": "progress_end", "id": progress_id, "ok": response is not None})
 
         step = current_step + 1
         if response is None:

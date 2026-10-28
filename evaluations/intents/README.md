@@ -11,7 +11,7 @@ uv run python -m scripts.evaluate_intents --dry-run
 uv run python -m scripts.evaluate_intents --live --output .scratch/ch06-acceptance/intents-live-new.json
 ```
 
-脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 根据 `INTENT_BACKEND` 使用生产分类器：默认 `chat` 沿用聊天配置和 `INTENT_MODEL`，`jev`、`jev_scope` 使用独立 `JEV_*` 配置，后者在范围不明时用原意图模型复判；指代消解和扩写继续使用聊天模型。`--dataset` 可指定历史数据集。
+脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 根据 `INTENT_BACKEND` 使用生产分类器：默认 `chat` 沿用聊天配置和 `INTENT_MODEL`，`jev`、`jev_scope` 使用独立 `JEV_*` 配置，后者在范围不明时用原意图模型复判；指代消解和扩写继续使用聊天模型，其中指代消解固定关闭思考，扩写沿用 `LLM_REASONING_EFFORT`。本脚本的指代消解使用 5 秒超时，不读取生产 `COREFERENCE_TIMEOUT_SECONDS`。`--dataset` 可指定历史数据集。
 
 `--live` 先发送一次“你好”的分类请求，复用生产模型工厂、结构化输出方式和分类超时。连接、协议、超时或解析失败时立即停止，不执行标注集，退出码为 1；终端提示失败原因。使用 `--json` 或 `--output` 时，失败报告包含 `status="preflight_failed"` 和 `error`，不生成准确率等评估指标。请检查当前后端的服务、模型名和凭证；聊天后端还需检查 `STRUCTURED_OUTPUT_METHOD`。修正后用新的报告路径重试。`jev_scope` 探测中若 Jev 主判失败，即使原模型复判成功也会停止，避免把降级结果当成 Jev 可用。
 
@@ -55,7 +55,7 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 
 ## 原分类器与 Jev 配对测评
 
-100 题固定输入、三轮配对调用和 20 题指代流程测评见 [Jev 对比测评](jev-comparison.md)。默认运行 `uv run python -m scripts.compare_intents` 只检查数据；`--live` 需要真实调用授权，并要求使用新的输出目录。
+100 题固定输入、三轮配对调用和 20 题指代流程测评见 [Jev 对比测评](jev-comparison.md)。默认运行 `uv run python -m scripts.compare_intents` 只检查数据；`--live` 需要真实调用授权，并要求使用新的输出目录。流程测评的指代消解同样固定关闭思考，超时为 5 秒，不读取生产 `COREFERENCE_TIMEOUT_SECONDS`。
 
 低置信度复判和独立服务范围判断的 32 题单轮实验见 [Jev 方案验证](jev-guards.md)。实验阶段保留旧默认；后续 `jev_scope` 正式接入与本机切换见 [接入记录](../../dev-notes/jev-scope.md)。
 

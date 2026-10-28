@@ -48,6 +48,7 @@ def make_app(tmp_path):
 
     def build(model: FakeChatModel, **overrides: Any):
         summary_model = overrides.pop("summary_model", None)
+        coreference_model = overrides.pop("coreference_model", None)
         if summary_model is None:
             summary_model = FakeChatModel(fail=True)
         counter["value"] += 1
@@ -76,6 +77,7 @@ def make_app(tmp_path):
         app = create_app(
             Settings(_env_file=None, **values),
             chat_model=model,
+            coreference_model=coreference_model,
             summary_model=summary_model,
         )
         Base.metadata.create_all(app.state.database.engine)

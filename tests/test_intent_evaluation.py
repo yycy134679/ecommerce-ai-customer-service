@@ -215,12 +215,13 @@ def test_all_upstream_failures_return_nonzero_and_existing_report_blocks_calls(t
     assert json.loads(output.read_text()) == report
 
 
-def live_models(monkeypatch, chat, intent):
+def live_models(monkeypatch, chat, intent, coreference=None):
     from types import SimpleNamespace
     monkeypatch.setattr('app.config.load_settings', lambda: SimpleNamespace(
         structured_output_method='json_mode', retrieval_timeout_seconds=60,
     ))
     monkeypatch.setattr('app.model.build_chat_model', lambda settings: chat)
+    monkeypatch.setattr('app.model.build_coreference_model', lambda settings: coreference if coreference is not None else chat)
     monkeypatch.setattr('app.model.build_intent_model', lambda settings, model: intent)
 
 
@@ -249,18 +250,20 @@ def test_live_preflight_success_is_not_counted_in_metrics(tmp_path, monkeypatch,
     dataset = tmp_path / 'one.jsonl'
     dataset.write_text(json.dumps({'id': 'one', 'text': '订单1001到哪了', 'label': '物流'}) + '\n')
     chat = FakeChatModel()
+    coreference = FakeChatModel()
     intent = FakeChatModel(structured_queue=[
         {'intent': '闲聊', 'confidence': .99},
         {'intent': '物流', 'confidence': .95},
     ])
-    live_models(monkeypatch, chat, intent)
+    live_models(monkeypatch, chat, intent, coreference)
     assert main(['--dataset', str(dataset), '--live', '--json']) == 0
     report = json.loads(capsys.readouterr().out)
     assert report['total'] == report['correct'] == 1
     assert len(report['details']) == 1
     assert intent.structured_calls == 2
     assert intent.structured_method == 'json_mode'
-    assert chat.structured_calls == 1
+    assert coreference.structured_calls == 1
+    assert chat.structured_calls == 0
 
 
 def test_live_preflight_uses_production_timeout(monkeypatch, capsys):
@@ -295,4 +298,5 @@ def test_offline_commands_do_not_build_real_models(monkeypatch, flags):
     def unexpected(settings):
         raise AssertionError('离线入口不能构造真实模型')
     monkeypatch.setattr('app.model.build_chat_model', unexpected)
+    monkeypatch.setattr('app.model.build_coreference_model', unexpected)
     assert main(flags) == 0

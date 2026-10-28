@@ -8,6 +8,7 @@ from app.config import Settings
 from app.services.context import budget_for
 from app.model import (
     build_chat_model,
+    build_coreference_model,
     build_intent_model,
     build_summary_model,
     resolve_model_context_window,
@@ -107,6 +108,29 @@ def test_thinking_options_in_outgoing_request(effort, purpose, model_name, disab
         assert "enable_thinking" not in payload
 
 
+@pytest.mark.parametrize("effort", ["none", "low", "medium", "high"])
+@pytest.mark.parametrize(
+    ("model_name", "disable_payload"),
+    [
+        ("qwen3.8-flash", {"enable_thinking": False}),
+        ("deepseek-chat", {"thinking": {"type": "disabled"}}),
+    ],
+)
+def test_coreference_always_disables_thinking(effort, model_name, disable_payload):
+    settings = _settings(llm_model=model_name, llm_reasoning_effort=effort)
+    payload = _request_payload_for(build_coreference_model(settings))
+    for key, value in disable_payload.items():
+        assert payload[key] == value
+    assert "reasoning_effort" not in payload
+    assert (set(payload) & {"thinking", "enable_thinking"}) == set(disable_payload)
+    assert settings.llm_reasoning_effort == effort
+    chat_payload = _request_payload_for(build_chat_model(settings))
+    if effort == "none":
+        assert all(chat_payload[key] == value for key, value in disable_payload.items())
+    else:
+        assert chat_payload["reasoning_effort"] == effort
+
+
 def test_thinking_switch_uses_each_models_own_name():
     settings = _settings(
         llm_reasoning_effort="none",
@@ -127,6 +151,22 @@ def test_chat_model_requests_streaming_usage():
     model = build_chat_model(_settings())
     assert model.stream_usage is True
     assert model.max_tokens == 10000
+
+
+def test_app_factory_constructs_separate_coreference_model_and_preserves_injection():
+    from app.factory import create_app
+    from tests.fakes import FakeChatModel
+
+    settings = _settings(llm_model="qwen3.8-flash", llm_reasoning_effort="high")
+    app = create_app(settings)
+    assert app.state.chat_model.reasoning_effort == "high"
+    assert app.state.coreference_model.extra_body == {"enable_thinking": False}
+    fake = FakeChatModel()
+    injected = create_app(settings, chat_model=fake)
+    assert injected.state.coreference_model is fake
+    separate = FakeChatModel()
+    injected = create_app(settings, chat_model=fake, coreference_model=separate)
+    assert injected.state.coreference_model is separate
 
 
 def test_intent_model_reuses_chat_or_selects_configured_name():

@@ -229,7 +229,7 @@ def render_markdown(report: dict) -> str:
               '- 每次分类沿用生产五秒超时和当前模型参数；SDK 内部行为沿用生产配置。',
               '- P50 为中位数，P95 按排序后位置线性插值；耗时包括网络、客户端与结果校验。',
               '- 费用只累计服务明确返回的分类费用；缺少费用不按零费用处理。',
-              '- 20 题流程测评各运行一次，两组指代结果可能不同，逐次结果保留补全内容。',
+              '- 20 题流程测评各运行一次，指代消解关闭思考；两组指代结果可能不同，逐次结果保留补全内容。',
               '', '逐次结果见 `records.jsonl`，固定输入见 `inputs.jsonl`，顺序、配置和汇总见 `report.json`。', '']
     return '\n'.join(lines)
 
@@ -255,13 +255,15 @@ def main(argv=None) -> int:
     if args.output_dir.exists():
         parser.error('输出目录已存在，必须换一个路径，旧运行不会覆盖')
     from app.config import Settings, load_settings
-    from app.model import build_chat_model, build_intent_model
+    from app.model import build_chat_model, build_coreference_model, build_intent_model
     settings = load_settings()
     jev_settings = Settings(_env_file=None, **{**settings.model_dump(), 'intent_backend': 'jev'})
     chat_settings = settings.model_copy(update={'intent_backend': 'chat'})
     chat_model = build_chat_model(chat_settings)
+    coreference_model = build_coreference_model(settings)
     workflows = {backend: WorkflowNodes(
-        model=chat_model, intent_model=build_intent_model(value, chat_model), knowledge=None, database=None,
+        model=chat_model, coreference_model=coreference_model,
+        intent_model=build_intent_model(value, chat_model), knowledge=None, database=None,
         structured_output_method=settings.structured_output_method,
     ) for backend, value in [('chat', chat_settings), ('jev', jev_settings)]}
     def sha(path):
@@ -277,6 +279,7 @@ def main(argv=None) -> int:
         'jev_instructions_sha256': hashlib.sha256(INTENT_INSTRUCTIONS.encode()).hexdigest(),
         'models': {'chat': settings.intent_model or settings.llm_model, 'jev': settings.jev_model},
         'temperature': settings.llm_temperature, 'reasoning_effort': settings.llm_reasoning_effort,
+        'coreference_reasoning_effort': 'none',
         'structured_output_method': settings.structured_output_method, 'timeout_seconds': 5,
         'chat_sdk_max_retries': chat_model.max_retries, 'concurrency': 1, 'schedule': tasks,
         'declared_before_run': {'accuracy': '旧题与新题分别报告，失败计错',

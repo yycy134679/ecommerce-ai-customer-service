@@ -192,13 +192,12 @@ def test_tool_turn_events_persistence_and_history(make_app):
 
     names = [name for name, _ in events]
     assert names[0] == "session"
-    assert names[1] == "tool_start"
-    assert names[2] == "tool_end"
+    assert names.index("tool_start") < names.index("tool_end")
     assert names[-1] == "done"
-    start = events[1][1]
+    start = next(data for name, data in events if name == "tool_start")
     assert start["label"] == "查物流"
     assert start["args"] == {"tracking_no": tracking_no}
-    end = events[2][1]
+    end = next(data for name, data in events if name == "tool_end")
     assert end["ok"] is True and end["attempts"] == 1
 
     rows = message_rows(app, session_id)
@@ -613,7 +612,7 @@ def test_create_ticket_tool_has_no_side_effect_when_agent_later_fails(make_app):
     app = make_app(model)
     events = chat(app, "转人工")
     session_id = events[0][1]["session_id"]
-    assert [name for name, _ in events] == ["session", "tool_start", "tool_end", "error"]
+    assert [name for name, _ in events if not name.startswith("progress_")] == ["session", "tool_start", "tool_end", "error"]
     assert message_rows(app, session_id) == []
     assert ticket_rows(app) == []
     assert conversation_status(app, session_id) == "进行中"
