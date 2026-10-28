@@ -441,7 +441,7 @@ uv run python -m app.knowledge.mine --input /path/to/reviewed-human-history
 
 推理强度通过 `LLM_REASONING_EFFORT` 设置，可选 `none`、`low`、`medium`、`high`，默认 `medium`。聊天、意图聊天模型和后台摘要共用此项。嵌入模型单独由 `EMBEDDING_*` 配置，不跟随聊天模型。
 
-使用 DeepSeek 时，在 `.env` 设置 `LLM_REASONING_EFFORT=none`，重启应用即可关闭思考。程序会发送 `extra_body={"thinking":{"type":"disabled"}}`，并省略 `reasoning_effort`；其他上游使用 `none` 时也需支持这个开关。`low`、`medium`、`high` 仍按原值发送给上游。参数说明见 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)。
+`none` 会按实际模型名选择关闭思考的参数：Qwen 系列（模型名包含 `qwen`，不区分大小写）发送 `extra_body={"enable_thinking": false}`；其他模型发送 DeepSeek 兼容的 `extra_body={"thinking":{"type":"disabled"}}`，这些上游需要支持该字段。两种写法都会省略 `reasoning_effort`。`low`、`medium`、`high` 仍按原值发送给上游。参数说明见 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 和 [Qwen 思考模式](https://platform.qianwenai.com/docs/developer-guides/text-generation/thinking)。
 
 使用 DeepSeek 思考模式时，把 `.env` 中的 `STRUCTURED_OUTPUT_METHOD` 设为 `json_mode`。该模式通过 JSON 对象返回指代消解、分类和扩写结果，再由程序校验字段；不会关闭 Agent 的业务工具调用。参数说明见 [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)。
 

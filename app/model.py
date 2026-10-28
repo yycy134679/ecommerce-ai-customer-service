@@ -70,22 +70,25 @@ def resolve_model_context_window(settings: Settings) -> int:
     )
 
 
-def _thinking_options(settings: Settings) -> dict:
-    """关闭思考时使用 DeepSeek 兼容开关，其余强度沿用原请求参数。"""
-    if settings.llm_reasoning_effort == "none":
-        return {"extra_body": {"thinking": {"type": "disabled"}}}
-    return {"reasoning_effort": settings.llm_reasoning_effort}
+def _thinking_options(settings: Settings, model_name: str) -> dict:
+    """关闭思考时按模型选择开关；其余强度沿用 reasoning_effort。"""
+    if settings.llm_reasoning_effort != "none":
+        return {"reasoning_effort": settings.llm_reasoning_effort}
+    if "qwen" in model_name.strip().lower():
+        return {"extra_body": {"enable_thinking": False}}
+    return {"extra_body": {"thinking": {"type": "disabled"}}}
 
 
 def build_chat_model(settings: Settings, *, model_name: str | None = None) -> ChatOpenAI:
     """构造聊天协议模型；聊天与意图聊天模型共用上游配置。"""
 
+    actual_model = model_name or settings.llm_model
     return StructuredChatOpenAI(
-        model=model_name or settings.llm_model,
+        model=actual_model,
         api_key=settings.api_key,
         base_url=settings.llm_base_url,
         temperature=settings.llm_temperature,
-        **_thinking_options(settings),
+        **_thinking_options(settings, actual_model),
         max_tokens=settings.max_output_tokens,
         stream_usage=True,
     )
@@ -94,12 +97,13 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
 def build_summary_model(settings: Settings) -> ChatOpenAI:
     """构造后台摘要模型；空项逐项复用聊天模型配置。"""
 
+    summary_model = settings.summary_model.strip() or settings.llm_model
     return StructuredChatOpenAI(
-        model=settings.summary_model.strip() or settings.llm_model,
+        model=summary_model,
         api_key=settings.summary_key,
         base_url=settings.summary_base_url.strip() or settings.llm_base_url,
         temperature=settings.llm_temperature,
-        **_thinking_options(settings),
+        **_thinking_options(settings, summary_model),
         max_tokens=settings.max_output_tokens,
         max_retries=0,
         stream_usage=True,

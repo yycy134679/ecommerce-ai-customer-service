@@ -50,16 +50,7 @@ def test_reasoning_can_be_disabled_from_env_file(tmp_path):
     assert settings.llm_reasoning_effort == "none"
 
 
-@pytest.mark.parametrize("effort", ["none", "low", "medium", "high"])
-@pytest.mark.parametrize("purpose", ["chat", "intent", "summary"])
-def test_thinking_options_in_outgoing_request(effort, purpose):
-    settings = _settings(llm_reasoning_effort=effort, intent_model="intent-model")
-    if purpose == "intent":
-        model = build_intent_model(settings, object())
-    elif purpose == "summary":
-        model = build_summary_model(settings)
-    else:
-        model = build_chat_model(settings)
+def _request_payload_for(model) -> dict:
     requests = []
 
     def respond(request):
@@ -78,13 +69,58 @@ def test_thinking_options_in_outgoing_request(effort, purpose):
         assert model.invoke("你好").content == "你好"
 
     assert len(requests) == 1
-    payload = requests[0]
+    return requests[0]
+
+
+@pytest.mark.parametrize("effort", ["none", "low", "medium", "high"])
+@pytest.mark.parametrize("purpose", ["chat", "intent", "summary"])
+@pytest.mark.parametrize(
+    ("model_name", "disable_payload"),
+    [
+        ("deepseek-chat", {"thinking": {"type": "disabled"}}),
+        ("qwen3.8-flash", {"enable_thinking": False}),
+    ],
+)
+def test_thinking_options_in_outgoing_request(effort, purpose, model_name, disable_payload):
+    settings = _settings(
+        llm_reasoning_effort=effort,
+        llm_model=model_name if purpose == "chat" else "deepseek-chat",
+        intent_model=model_name if purpose == "intent" else "",
+        summary_model=model_name if purpose == "summary" else "",
+    )
+    if purpose == "intent":
+        model = build_intent_model(settings, object())
+    elif purpose == "summary":
+        model = build_summary_model(settings)
+    else:
+        model = build_chat_model(settings)
+    payload = _request_payload_for(model)
+
     if effort == "none":
-        assert payload["thinking"] == {"type": "disabled"}
+        for key, value in disable_payload.items():
+            assert payload[key] == value
         assert "reasoning_effort" not in payload
+        assert (set(payload) & {"thinking", "enable_thinking"}) == set(disable_payload)
     else:
         assert payload["reasoning_effort"] == effort
         assert "thinking" not in payload
+        assert "enable_thinking" not in payload
+
+
+def test_thinking_switch_uses_each_models_own_name():
+    settings = _settings(
+        llm_reasoning_effort="none",
+        llm_model="qwen3.8-flash",
+        summary_model="deepseek-chat",
+    )
+
+    chat_payload = _request_payload_for(build_chat_model(settings))
+    summary_payload = _request_payload_for(build_summary_model(settings))
+
+    assert chat_payload["enable_thinking"] is False
+    assert "thinking" not in chat_payload
+    assert summary_payload["thinking"] == {"type": "disabled"}
+    assert "enable_thinking" not in summary_payload
 
 
 def test_chat_model_requests_streaming_usage():
