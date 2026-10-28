@@ -248,7 +248,7 @@ def test_selfcheck_rejection_is_separate_pool_entry(make_app, monkeypatch):
     from tests.test_graph_sse import StaticKnowledge, strong_report
 
     async def reject(*args):
-        return Sufficiency(sufficient=False, reason="核心问题缺少证据")
+        return Sufficiency(outcome="insufficient", reason="核心问题缺少证据", missing=["knowledge"], source_ids=[])
 
     monkeypatch.setattr("app.flywheel.selfcheck.check_sufficient", reject)
     app = make_app(

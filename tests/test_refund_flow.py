@@ -2,15 +2,18 @@
 import asyncio
 import json
 from contextlib import aclosing
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import ToolMessage
+from langchain_core.tools import tool
 from sqlalchemy import select
 
 from app.agent.runtime import NoPendingOrderSelection
 from app.db.models import LowConfidenceQuestion, Ticket
 from app.knowledge.retrieval import KnowledgeBase
+from app.knowledge.chunking import parse_document
 from app.tools.business import list_customer_orders
 from tests.fakes import FakeChatModel
 from tests.helpers import message_rows, parse_sse
@@ -110,6 +113,286 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
             assert row.ticket_type == "退货退款"
             assert "不想要了（七天无理由）" in row.description and "暂时不需要了" in row.description
         assert client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen["order_id"]}).status_code == 409
+
+
+def test_refund_preparation_uses_form_knowledge_and_selected_order_in_selfcheck(make_app):
+    question = "我想申请退款，需要准备哪些信息？"
+    draft = parse_document(Path("knowledge/mewhelp-refund-form.md"))[0]
+    model = refund_model(question, turns=[
+        {"text": "订单号已自动填写，请选择退款原因，补充说明可选。[1]"},
+    ])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "complete", "reason": "退款表单信息齐全", "missing": [], "source_ids": []},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+
+    class FormKnowledge(PolicyKnowledge):
+        def search_multi_with_diagnostics(self, query, expanded):
+            report = super().search_multi_with_diagnostics(query, expanded)
+            report["results"][0].update(question=draft.questions, answer=draft.answer,
+                                        category=draft.category, section_path=draft.section_path)
+            return report
+
+    app.state.knowledge = FormKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client, question)
+        chosen = next(card for card in paused[-1][1]["orders"] if card["status"] == "待发货")
+        response = client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen["order_id"]})
+        events = parse_sse(response.text)
+        state = snapshot(client, app, "refund").values
+
+    check = json.loads(model.structured_seen[-1][-1].content)
+    assert check["order_data"]["order_id"] == chosen["order_id"]
+    assert "退款原因" in check["sources"][0]["answer"]
+    assert "补充说明" in check["sources"][0]["answer"]
+    assert state["trace"]["evidence_gate"]["passed"]
+    assert "订单号已自动填写" in "".join(data["content"] for name, data in events if name == "token")
+    assert any(name == "sources" for name, _ in events)
+    assert not any(name == "actions" for name, _ in events)
+
+
+def test_refund_selfcheck_rejection_prompts_for_aftersales_details(make_app):
+    model = refund_model()
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "insufficient", "reason": "缺少退款条件", "missing": ["knowledge"], "source_ids": []},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        response = client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen})
+        events = parse_sse(response.text)
+    answer = "".join(data["content"] for name, data in events if name == "token")
+    assert "退款或售后的具体情况" in answer
+    assert "商品型号" not in answer
+    assert not any(name in {"sources", "actions"} for name, _ in events)
+
+
+def test_extra_refund_points_without_compensation_policy_are_refused(make_app):
+    question = "退货后可以额外补偿多少积分？"
+    model = refund_model(question, specific=False, turns=[])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "insufficient", "reason": "只有退款扣回积分，缺少额外补偿规则",
+         "missing": ["knowledge"], "source_ids": []},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        events = post_chat(client, question)
+    answer = "".join(data["content"] for name, data in events if name == "token")
+    assert "无法确认" in answer
+    assert not any(name in {"sources", "actions", "interrupt"} for name, _ in events)
+    assert not model.bind_calls
+    with app.state.database.session() as db:
+        row = db.scalar(select(LowConfidenceQuestion))
+        assert row.question == question
+        assert row.entry_point == "self_check"
+        assert row.retrieved_chunks
+
+
+def test_exchange_with_mismatched_product_explains_policy_and_asks_to_confirm(make_app):
+    question = "我买的卫衣小了，想换大一码，需要怎么操作？"
+    draft = next(item for item in parse_document(Path("knowledge/product-faq.md"))
+                 if item.questions == "换货流程怎么走")
+    model = refund_model(question, turns=[{
+        "text": "收到商品 7 天内可申请换货，联系客服登记后寄回商品。[1]"
+                "你说的是卫衣，但选中的订单商品不同，请确认是否选对订单。"
+    }])
+    model.structured_queue = [
+        {"intent": "售后", "confidence": 0.95},
+        {"outcome": "partial", "reason": "通用换货流程有依据，商品不一致需确认", "missing": ["customer"], "source_ids": [11]},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+
+    class ExchangeKnowledge(PolicyKnowledge):
+        def search_multi_with_diagnostics(self, query, expanded):
+            report = super().search_multi_with_diagnostics(query, expanded)
+            report["results"][0].update(question=draft.questions, answer=draft.answer,
+                                        category=draft.category, section_path=draft.section_path)
+            return report
+
+    app.state.knowledge = ExchangeKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client, question)
+        chosen = next(card for card in paused[-1][1]["orders"] if "卫衣" not in card["product_name"])
+        response = client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen["order_id"]})
+        events = parse_sse(response.text)
+        state = snapshot(client, app, "refund").values
+
+    check_prompt = model.structured_seen[-1][0].content
+    agent_prompt = "\n".join(str(message.content) for message in model.seen[-1])
+    answer = "".join(data["content"] for name, data in events if name == "token")
+    assert "订单与顾客描述不一致" in check_prompt
+    assert "通用政策" in check_prompt
+    assert "确认" in agent_prompt and "不一致" in agent_prompt
+    assert state["trace"]["evidence_gate"]["passed"]
+    assert "联系客服登记" in answer and "确认是否选对订单" in answer
+    assert any(name == "sources" for name, _ in events)
+    assert not any(name == "actions" for name, _ in events)
+
+
+@pytest.mark.parametrize("result,expected,pooled", [
+    ({"outcome": "partial", "reason": "缺知识", "missing": ["knowledge"], "source_ids": [11]}, "partial", True),
+    ({"outcome": "partial", "reason": "待确认", "missing": ["customer"], "source_ids": [999]}, "error", False),
+    ({"outcome": "partial", "reason": "待确认", "missing": ["customer"], "source_ids": []}, "error", False),
+    ({"outcome": "invalid", "reason": "格式错误", "missing": [], "source_ids": []}, "error", False),
+    (TimeoutError(), "error", False),
+])
+def test_selfcheck_partial_and_failure_records(make_app, result, expected, pooled):
+    model = refund_model(turns=[{"text": "请按退款政策办理。[1]"}])
+    model.structured_queue = [{"intent": "退款退货", "confidence": 0.97}, result]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+        state = snapshot(client, app, "refund").values
+    assert state["trace"]["evidence_gate"]["self_check"]["outcome"] == expected
+    with app.state.database.session() as db:
+        assert bool(db.scalar(select(LowConfidenceQuestion))) is pooled
+    if expected == "error":
+        assert "请稍后重试" in "".join(data["content"] for name, data in events if name == "token")
+        assert not any(name in {"sources", "actions"} for name, _ in events)
+
+
+def test_partial_with_unconfirmed_order_suppresses_refund_action(make_app):
+    model = refund_model()
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "partial", "reason": "待确认订单", "missing": ["customer"], "source_ids": [11]},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+    assert not any(name == "actions" for name, _ in events)
+
+
+@pytest.mark.parametrize("eligible", [True, False])
+def test_refund_action_requires_confirmed_eligibility_when_selfcheck_enabled(make_app, eligible):
+    model = refund_model()
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "complete", "reason": "政策信息", "missing": [], "source_ids": [],
+         "refund_eligibility_confirmed": eligible},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+    assert any(name == "actions" for name, _ in events) is eligible
+    assert model.bind_calls[0]["tool_choice"] is None
+    feedback = next(json.loads(message.content)["data"]
+                    for message in model.seen[-1]
+                    if isinstance(message, ToolMessage) and message.tool_call_id == "refund-action")
+    assert ("refund_form" in feedback["actions"]) is eligible
+    if not eligible:
+        assert "未确认" in feedback["message"]
+
+
+def test_partial_exposes_only_selected_evidence(make_app):
+    class TwoSources(PolicyKnowledge):
+        def search_multi_with_diagnostics(self, query, expanded):
+            report = super().search_multi_with_diagnostics(query, expanded)
+            report["results"].append({**report["results"][0], "id": 12, "answer": "另一条知识"})
+            return report
+
+    model = refund_model(turns=[{"text": "请按退款政策办理。[1]"}])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "partial", "reason": "需要确认", "missing": ["customer"], "source_ids": [11]},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = TwoSources()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+    sources = next(data for name, data in events if name == "sources")
+    assert [source["id"] for source in sources["sources"]] == [11]
+
+
+@pytest.mark.parametrize("bad_answer", [
+    "选择订单后点击「申请退款」，退款原因必选。[1]",
+    "退款原因必选，提交后以系统校验为准。[1]",
+])
+@pytest.mark.parametrize("repair_succeeds", [True, False])
+def test_unavailable_refund_instructions_are_repaired_before_streaming(make_app, bad_answer, repair_succeeds):
+    good_answer = "订单号自动填入，退款原因必选，补充说明选填。[1]"
+    model = refund_model(turns=[{"text": bad_answer}, {"text": good_answer if repair_succeeds else bad_answer}])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "complete", "reason": "材料信息齐全", "missing": [], "source_ids": []},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+        state = snapshot(client, app, "refund").values
+    answer = "".join(data["content"] for name, data in events if name == "token")
+    assert bad_answer not in answer
+    assert not any(name == "actions" for name, _ in events)
+    assert len(model.seen) == 2
+    if repair_succeeds:
+        assert answer == good_answer
+        assert state["turn_status"] == "succeeded"
+    else:
+        assert state["stop_reason"] == "agent_invalid_action"
+
+
+@pytest.mark.parametrize("tool_name", ["query_return_status", "query_warranty", "query_exchange_options"])
+@pytest.mark.parametrize("outcome", ["complete", "partial"])
+def test_refund_binds_and_executes_dynamically_discovered_tools(make_app, tool_name, outcome):
+    from app.tools.registry import ToolSpec
+
+    calls = []
+
+    @tool(tool_name)
+    def query_return_status(order_id: str) -> str:
+        """查询退货进度。"""
+        calls.append(order_id)
+        return "等待寄回"
+
+    question = "请查一下这笔订单的售后信息"
+    model = refund_model(question, turns=[
+        {"tool_calls": [{"name": tool_name, "args": {"order_id": "207373"}, "id": "status"}]},
+        {"text": "请确认订单，退款按政策办理。[1]"},
+    ])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": outcome, "reason": "查询所需信息", "missing": ["customer"] if outcome == "partial" else [],
+         "source_ids": [11], "order_confirmation_required": True},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+
+    async def discover():
+        return [ToolSpec(query_return_status, "查退货进度", source="mcp", mcp_server="aftersales")]
+
+    app.state.tool_registry.discover = discover
+    with TestClient(app) as client:
+        paused = post_chat(client, question)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+    assert tool_name in model.bind_calls[0]["names"]
+    assert all(binding["tool_choice"] is None for binding in model.bind_calls)
+    assert calls == ["207373"]
+    assert any(name == "tool_end" and data["name"] == tool_name and data["ok"] for name, data in events)
+    assert "本轮可用工具名称" not in model.seen[0][0].content
+    assert tool_name not in model.seen[0][0].content
+    assert not any(name in "\n".join(str(message.content) for message in model.structured_seen[-1])
+                   for name in ("query_warranty", "query_return_status", "query_exchange_options"))
 
 
 def test_follow_up_after_checkpoint_delete_recovers_selected_order_from_audit(make_app):

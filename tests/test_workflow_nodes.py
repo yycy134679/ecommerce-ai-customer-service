@@ -167,6 +167,19 @@ def test_all_eight_intents_map_to_one_of_five_fixed_routes():
     assert {intent: route_for_intent(intent) for intent in expected} == expected
 
 
+def test_coreference_timeout_is_independent_of_intent_timeout(make_app):
+    model = RecordingIntentModel(result={"resolved_query": "我要退款", "order_id": None,
+                                         "about_specific_order": True}, delay=0.02)
+    app, nodes = workflow_nodes(make_app, model, intent_timeout_seconds=0.001)
+    nodes.settings = app.state.settings.model_copy(update={"coreference_timeout_seconds": 0.2})
+    state = turn_state("我要退款")
+    resolved = asyncio.run(nodes.resolve_coreference(state))
+    assert resolved["about_specific_order"] is True
+    assert resolved["trace"]["coreference_status"] == "resolved"
+    classified = asyncio.run(nodes.classify_intent(state))
+    assert classified["trace"]["intent_status"] == "fallback"
+
+
 def test_coreference_uses_structured_model_and_keeps_original_message(make_app):
     model = FakeChatModel()
     _, nodes = workflow_nodes(make_app, model)

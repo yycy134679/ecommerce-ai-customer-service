@@ -92,6 +92,7 @@ class Settings(BaseSettings):
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     rerank_min_score: float = Field(default=0.05, ge=0, le=1)
     retrieval_timeout_seconds: float = Field(default=60, gt=0)
+    coreference_timeout_seconds: float = Field(default=5, gt=0)
     mining_batch_size: int = Field(default=20, gt=0)
     dedupe_threshold: float = Field(default=0.92, ge=-1, le=1)
     tool_timeout_seconds: float = Field(default=5.0, gt=0)

@@ -6,7 +6,9 @@
 
 ## 当前实现与验收
 
-第九章已完成本机验收：自动化测试 588 项通过，真实模型跑通问题收集、审核发布、再次回答和旧轮反馈；置信度校准与两轮 pet300 完整评估已完成。结果见 [第九章开发与验收记录](dev-notes/ch09.md)，需求见 [Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30)，部署与使用见 [第九章运行说明](#第九章观测与数据飞轮)。
+2026-10-28 完成证据检查与部分回答改造：信息不完整时回答有依据的内容并追问，区分知识缺失、待顾客确认和检查故障。工具保持注册中心动态发现与绑定；本机验收使用 Qwen3.8-Flash `medium`。退款、换码真实复测及 647 项离线测试通过，见 [Issue #35 验收记录](dev-notes/evidence-check.md)和 [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
+
+第九章原始本机验收：自动化测试 588 项通过，真实模型跑通问题收集、审核发布、再次回答和旧轮反馈；置信度校准与两轮 pet300 完整评估已完成。结果见 [第九章开发与验收记录](dev-notes/ch09.md)，需求见 [Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30)，部署与使用见 [第九章运行说明](#第九章观测与数据飞轮)。
 
 2026-10-27 补齐业务数据路径的常见问题引用：全套离线测试 610 项及来源浮层浏览器测试通过，见 [引用修复与验收](dev-notes/faq-citations.md)。
 
@@ -31,6 +33,8 @@
 内置工具在启动时自动扫描登记。新增工具模块只需定义工具并提供 `register(registry)`，不用修改核心名单；新增文件后重启客服服务。运行时调用注册中心的 `register` 后，下次模型决策即可使用新工具。示例为优惠查询工具。
 
 两个 MCP Server 使用官方 Python SDK，通过 Streamable HTTP 独立提供物流、在保与退货进度查询。启动和升级步骤见[快速开始](#快速开始)及[从第七章升级](#从第七章升级)。客服用 `MultiServerMCPClient` 在模型绑定和工具执行前重新发现工具，不缓存清单。新工具只需重启对应 MCP Server，客服服务无需重启。内置物流工具已退出生产注册。
+
+工具名称、用途和参数通过 `bind_tools` 提供给模型，Agent 自行选择调用。新增 MCP 工具沿用注册中心和权限规则，提示词与证据自评结构不维护工具名单。
 
 ```bash
 uv run python -m scripts.mcp_services status
@@ -118,8 +122,14 @@ rg '层1 降级|summary (trigger|start|done|skipped|failed)' log/app.log
 
 1. 系统在回复下显示五张演示订单卡片，包含订单号、商品、规格、状态和金额。
 2. 点选订单后，系统在同一条回复下继续查政策并回答。你也可以不选订单，直接发新问题；旧卡片随即停用。
-3. 政策支持退款时，回复下出现“申请退款”。订单号已经填好且不可改；退款原因必选，补充说明选填。
+3. 政策支持退款且所需条件已确认时，回复下出现“申请退款”。订单号已经填好且不可改；退款原因必选，补充说明选填。
 4. 提交成功后显示工单号。退款单等待客服处理，系统不执行真实退款。
+
+聊天页退款表单所需的信息见 [MewHelp 退款申请](knowledge/mewhelp-refund-form.md)。已有环境更新代码后，在 `/kb` 的材料清单中为该文件点“重试入库”，再点“补齐待向量化”，让客服检索到这条知识。退款售后证据自评同时参考本轮查到的订单，但订单状态不能代替退款政策或商品状态。
+
+顾客描述与所选商品不一致，或订单缺少判断资格的信息时，如果知识中有相关通用政策，客服可以先说明政策，再请顾客确认订单或条件。换尺码是否属于同款换货需看政策是否明确规定，未规定时联系客服确认。
+
+默认开启的证据自评未确认退款资格，或标记所选订单待确认时，程序会移除退款表单建议，并把实际保留的动作回传模型。客服仍可说明准备材料；订单待确认时先说明通用政策并确认订单，避免无关查询。正文命中不可用退款按钮指引或系统校验检查时，先重写一次，仍不合格则兜底。关闭自评时保留原有退款入口，由 Agent 按政策和已确认条件建议表单。
 
 订单工具仍使用已有演示商品。已签收订单缺少商品完好、拆封情况或签收日期时，客服需要说明条件或追问。
 
@@ -128,6 +138,8 @@ rg '层1 降级|summary (trigger|start|done|skipped|failed)' log/app.log
 问“退货运费谁承担”时，不需要先选订单。系统用完整问题和三条扩写查询检索政策；商品咨询则保留单次查询理解与同义词扩展。默认检索使用 Milvus 原生 BM25 和语义向量混合召回，再统一重排。
 
 证据闸拒绝弱证据或检索失败的问题，回复固定兜底并把原话写入低置信度问题池。过闸后的知识与政策回答至少带一个本轮 `[n]` 引用；漏引或乱引先受控重写一次，仍不合格时只发固定兜底，不显示来源和动作。
+
+证据自评区分完整可答、部分可答和关键知识不足。完整可答进入 Agent；部分可答只使用自评选中的本轮过闸知识块，说明已知信息并追问。关键知识不足时兜底并入池，部分可答涉及知识缺失时也入池；仅需顾客确认时不自动入池，顾客反馈未解决仍可入池。自评调用或结果校验失败时提示稍后重试，记录错误类型，不作为知识缺口。
 
 问“运费怎么算”时，即使系统把问题分到物流路径，只要查到了带来源的常见问题，回答也必须包含本轮有效引用。订单状态和物流轨迹等业务数据不要求知识引用。编号校验与重写机制见 [ADR 0004](docs/adr/0004-workflow-react-agent.md#主力-react-agent)。
 
@@ -345,7 +357,8 @@ curl --fail -sS --max-time 5 http://127.0.0.1:8000/health
 | `EVIDENCE_SELFCHECK` | `true` | 过闸后调用模型检查证据充分性 |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` | 空 | 三项齐全才启用自部署链路观测 |
 | `FLYWHEEL_DIR` | `data/ch09` | 飞轮报表、作业锁和日志目录 |
-| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识强制检索、退款扩写与 `query_faq` 的超时；内置工具默认使用 `TOOL_TIMEOUT_SECONDS`，MCP 使用 `MCP_TOOL_TIMEOUT_SECONDS` |
+| `RETRIEVAL_TIMEOUT_SECONDS` | 60 | 知识强制检索、退款扩写、证据充分性自评与 `query_faq` 的超时；内置工具默认使用 `TOOL_TIMEOUT_SECONDS`，MCP 使用 `MCP_TOOL_TIMEOUT_SECONDS` |
+| `COREFERENCE_TIMEOUT_SECONDS` | 5 | 指代消解等待上限；开启思考后可调至 30 秒，意图分类预算保持原值 |
 | `MINING_BATCH_SIZE` | 20 | 每批送给模型的会话数 |
 | `DEDUPE_THRESHOLD` | 0.92 | 挖掘去重的相似度下限 |
 | `KNOWLEDGE_DIR` | `knowledge` | 知识库录入页读写的材料目录；CLI 建库时用 `--docs` 指向同一目录 |
@@ -440,6 +453,15 @@ uv run python -m app.knowledge.mine --input /path/to/reviewed-human-history
 | Ollama | `http://127.0.0.1:11434/v1` | `function_calling` | 密钥可填任意非空值；模型必须支持工具调用 |
 
 推理强度通过 `LLM_REASONING_EFFORT` 设置，可选 `none`、`low`、`medium`、`high`，默认 `medium`。聊天、意图聊天模型和后台摘要共用此项。嵌入模型单独由 `EMBEDDING_*` 配置，不跟随聊天模型。
+
+2026-10-28 的本机 Qwen3.8-Flash 验收使用以下配置。关闭思考时曾出现编造工具、无关查询和退款正文与按钮不一致，背景与取舍见 [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
+
+```dotenv
+LLM_REASONING_EFFORT=medium
+COREFERENCE_TIMEOUT_SECONDS=30
+```
+
+`COREFERENCE_TIMEOUT_SECONDS` 只影响指代消解；意图聊天分类仍为 5 秒，Jev 范围判断与复判预算见[意图配置](#从第五章升级)。修改 `.env` 后重启客服进程生效。
 
 `none` 会按实际模型名选择关闭思考的参数：Qwen 系列（模型名包含 `qwen`，不区分大小写）发送 `extra_body={"enable_thinking": false}`；其他模型发送 DeepSeek 兼容的 `extra_body={"thinking":{"type":"disabled"}}`，这些上游需要支持该字段。两种写法都会省略 `reasoning_effort`。`low`、`medium`、`high` 仍按原值发送给上游。参数说明见 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 和 [Qwen 思考模式](https://platform.qianwenai.com/docs/developer-guides/text-generation/thinking)。
 
@@ -774,7 +796,7 @@ dev-notes/
 
 ## 六份知识文档与恢复
 
-当前 `knowledge/` 包含 `product-specs.md`、`product-faq.md`、`after-sales-manual.md`、`returns-policy.md`、`billing-shipping.md`、`member-benefits.md`。初始文档来自 `/Users/yycy/Downloads/python/data/kb`；当前正文已按 [pet300-v2 修正标准](evaluations/pet300/README.md)统一运费并说明未规定的费用、功能和时限。
+基础知识包括 `product-specs.md`、`product-faq.md`、`after-sales-manual.md`、`returns-policy.md`、`billing-shipping.md`、`member-benefits.md`。初始文档来自 `/Users/yycy/Downloads/python/data/kb`；当前正文已按 [pet300-v2 修正标准](evaluations/pet300/README.md)统一运费并说明未规定的费用、功能和时限。`knowledge/` 还包含 MewHelp 退款表单说明及后来录入的知识材料。
 
 2026-10-23 的 [替换与修正记录](dev-notes/pet300-conflicts.md)保存了集合 `knowledge_pet_20261023_083455_ba90fe` 的验收状态：52 个知识块，待向量化为 0。旧 `qa_mined` 与抽取暂存候选已备份后退出在线库。当前集合由 `MILVUS_COLLECTION` 配置，知识块和待补数量可在 `/kb` 查看；旧演示历史保持离线。
 

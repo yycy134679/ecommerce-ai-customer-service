@@ -34,12 +34,15 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 - `app/web/` 由 `app.frontend()` 同源托管，保持零构建，不额外引入 Node 或前端框架。离线测试使用假模型、临时 SQLite 和内存向量库；MCP 集成测试使用本机子进程和回环 HTTP。
 - 知识块原文以 MySQL 为准，Milvus 保存可重建的检索副本；SQLite 检查点只保存运行时会话状态。
 - `create_ticket` 只有顾客明确要求且前端确认才执行；原投诉与退款表单保留。转人工仅在前端模拟。修改工具注册、MCP、权限、工具审计或建单确认前，读 [ADR 0007](docs/adr/0007-dynamic-tools-and-ticket-confirmation.md)；修改退款售后或订单选择器前，读 [ADR 0005](docs/adr/0005-intent-routing-refund-flow.md)。
+- 工具由注册中心动态发现，经出口权限筛选后通过 `bind_tools` 传递定义；提示词和证据自评结构不维护工具名单。修改证据自评、退款正文检查或模型思考配置前，读 [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
 - 修改历史预算、摘要、消息审计或历史恢复前，读 [ADR 0006](docs/adr/0006-three-layer-context-and-summary.md)。
 - 文档、代码注释和提交消息使用中文；不提交 `.env`，不把密钥写进日志和错误响应。
 
 ## 当前状态
 
 第九章已完成本机自动化、真实飞轮闭环及两轮 pet300 验收，见 [开发与验收记录](dev-notes/ch09.md)；[Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30) 已关闭。定时任务需按 README 配置，不会自动安装。
+
+证据自评与部分回答改造已通过退款、换码真实复测及离线测试，工具保持动态发现与绑定，见 [Issue #35 验收记录](dev-notes/evidence-check.md)。
 
 三层上下文历史验收见 [第七章开发记录](dev-notes/ch07.md)，第六章历史评估见 [开发记录](dev-notes/ch06.md)；任务状态以 GitHub issue 为准。
 

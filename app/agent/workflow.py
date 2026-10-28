@@ -91,6 +91,10 @@ EVIDENCE_FALLBACK = (
     "当前没有足够可靠的依据回答这个问题，我无法确认。"
     "你可以补充商品型号或具体情况，我会按补充信息继续查询。"
 )
+REFUND_EVIDENCE_FALLBACK = (
+    "当前没有足够可靠的依据回答这个问题，我无法确认。"
+    "你可以补充退款或售后的具体情况，我会继续帮你查询。"
+)
 SCOPE_FALLBACK = (
     "这个问题不在本店售后范围内，我无法回答。"
     "你可以问订单、物流、退款、发票或商品相关的问题。"
@@ -427,7 +431,8 @@ class WorkflowNodes:
                     HumanMessage(content=json.dumps({
                         "当前原话": original, "近期对话": recent, "近期订单号": sorted(known),
                     }, ensure_ascii=False)),
-                ]), timeout=self.intent_timeout_seconds,
+                ]), timeout=(self.settings.coreference_timeout_seconds
+                             if self.settings else self.intent_timeout_seconds),
             )
             parsed = raw
             if isinstance(raw, dict) and "parsed" in raw:
@@ -713,6 +718,9 @@ class WorkflowNodes:
         )
         entry_point = "retrieval_low_conf"
         confidence_trace = {}
+        selfcheck_trace = {"outcome": "not_run"}
+        selfcheck_error = False
+        partial_missing = []
         threshold = getattr(self.settings, "evidence_confidence_threshold", None)
         if strategy == "hybrid_rerank" and threshold is not None and not diagnostics.get("error") and not diagnostics.get("out_of_scope"):
             from ..flywheel.confidence import compute_evidence_confidence
@@ -724,11 +732,30 @@ class WorkflowNodes:
         if decision.passed and getattr(self.settings, "evidence_selfcheck", False):
             from ..flywheel.selfcheck import check_sufficient
             try:
-                sufficient = await asyncio.wait_for(check_sufficient(self.model, state.get("resolved_query") or state["user_message"], list(decision.candidates), self.structured_output_method), timeout=self.retrieval_timeout_seconds)
-            except Exception:
-                from ..flywheel.selfcheck import Sufficiency
-                sufficient = Sufficiency(sufficient=False, reason="证据充分性检查暂时不可用")
-            if not sufficient.sufficient:
+                args = (self.model, state.get("resolved_query") or state["user_message"],
+                        list(decision.candidates), self.structured_output_method)
+                if state.get("route") == ExitRoute.REFUND.value:
+                    args += (state.get("order_data"),)
+                sufficient = await asyncio.wait_for(check_sufficient(*args), timeout=self.retrieval_timeout_seconds)
+                if sufficient.outcome == "partial":
+                    ids = set(sufficient.source_ids)
+                    valid = {item.get("id") for item in decision.candidates}
+                    if not ids or not ids <= valid or not sufficient.missing:
+                        raise ValueError("部分回答的证据或待补信息无效")
+                    partial_missing = sufficient.missing
+                    entry_point = "self_check"
+                    decision = EvidenceGateDecision(True, sufficient.reason, None,
+                        tuple(item for item in decision.candidates if item.get("id") in ids), decision.criterion)
+                selfcheck_trace = {"outcome": sufficient.outcome, "reason": sufficient.reason,
+                                   "missing": sufficient.missing,
+                                   "source_ids": sufficient.source_ids,
+                                   "order_confirmation_required": sufficient.order_confirmation_required,
+                                   "refund_eligibility_confirmed": sufficient.refund_eligibility_confirmed}
+            except Exception as exc:
+                selfcheck_error = True
+                selfcheck_trace = {"outcome": "error", "error_type": type(exc).__name__}
+                decision = EvidenceGateDecision(False, "证据充分性检查暂时不可用", "knowledge_self_check_error", (), decision.criterion)
+            if not selfcheck_error and sufficient.outcome == "insufficient":
                 entry_point = "self_check"
                 decision = EvidenceGateDecision(False, sufficient.reason, "knowledge_self_check", (), decision.criterion)
         sources = (
@@ -758,9 +785,10 @@ class WorkflowNodes:
             "out_of_scope": diagnostics.get("out_of_scope"),
             "scope_reason": diagnostics.get("scope_reason"),
             "eligible_count": len(sources),
+            "self_check": selfcheck_trace,
         }
         trace = _merge_trace(state, evidence_gate=gate_trace)
-        if not decision.passed:
+        if (not decision.passed and not selfcheck_error) or (decision.passed and "knowledge" in partial_missing):
             conversation_id = state["conversation_id"]
             await asyncio.to_thread(
                 ensure_conversation, self.database, conversation_id
@@ -779,6 +807,7 @@ class WorkflowNodes:
                 "entry_point": entry_point,
                 "reason": decision.reason,
             }
+        if not decision.passed:
             return {
                 "evidence": [],
                 "evidence_context": "",
@@ -831,6 +860,10 @@ class WorkflowNodes:
         text = (
             SCOPE_FALLBACK
             if stop_reason == "knowledge_out_of_scope"
+            else "证据检查暂时不可用，请稍后重试。"
+            if stop_reason == "knowledge_self_check_error"
+            else REFUND_EVIDENCE_FALLBACK
+            if state.get("route") == ExitRoute.REFUND.value
             else EVIDENCE_FALLBACK
         )
         return self._fixed_response(
