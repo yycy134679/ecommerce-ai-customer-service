@@ -1,0 +1,166 @@
+# API 参考
+
+[返回项目首页](../README.md) · [运行指南](运行指南.md) · [评估与验收](评估与验收.md)
+
+启动应用后可访问 [交互式 API 文档](http://127.0.0.1:8000/docs)。下面补充聊天事件、暂停恢复、顾客确认和数据表约定。
+
+## 接口说明
+
+### `POST /chat/stream`
+
+请求体：
+
+```json
+{"message": "顾客消息", "session_id": "可选"}
+```
+
+响应为 `text/event-stream`：
+
+| 事件 | 内容 |
+| --- | --- |
+| `session` | 本轮的会话 ID |
+| `token` | 本次新增的文本 |
+| `tool_start` | `{id, name, label, args}`，工具开始执行 |
+| `tool_end` | `{id, name, ok, attempts, status}`；`attempts` 为执行次数，统一工具节点的 `status` 为成功、失败、超时、校验拦下或权限拒绝；订单前置节点暂为 `null` |
+| `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，来自知识或退款政策证据闸，或业务出口成功的 `query_faq`，在首个 Agent `token` 前发送 |
+| `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id` |
+| `interrupt` | 订单选择为 `{kind:"select_order", orders:[...]}`；工单确认为 `{kind:"confirm_ticket", tool_call_id, confirmation_id, preview:{ticket_type, description}}`。本轮暂停，流正常结束，不发 `done` |
+| `done` | 本轮消息审计写入成功后发送，携带 `{turn_id:"稳定轮次标识"}`，用于后续反馈 |
+| `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，清理该会话检查点，恢复以 MySQL 已提交历史为准 |
+
+`message` 为空返回 422。传不存在的 `session_id` 时，以该 ID 新建会话。
+
+知识回答的 `token` 在证据闸通过、Agent 生成完成且引用校验通过后发送；前端仍逐字显示。漏引或乱引时先按本轮证据重写一次，仍不合格才只发送固定兜底，不发送 `sources`。`sources` 在第一个 Agent `token` 前发送，编号只对本轮回答有效；业务出口调用 `query_faq` 时，结果同样带本轮编号并发送来源。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。点击回答中的引用编号，会在编号附近展示来源浮层，内容为回答时随响应携带的原文。再次点击该编号、点击浮层外、点击“关闭”或按 Esc 可收起；滚动对话、调整窗口或开始新对话也会收起。浮层内可滚动长原文，并通过“打开原文知识块”查看原文页面。
+
+一轮正常事件的相对顺序是：`session` → 工具事件（如有）→ `sources`（如有）→ `token` → `actions`（如有）→ `done`。`sources` 可能在知识证据过闸后出现，也可能在业务出口成功调用 `query_faq` 后出现；两者都在首个 Agent token 前。`actions` 只来自最终 State，放在最后一段 token 之后；没有动作时不发这个事件。分类 JSON、工具参数和工具回合正文不会进入 `token`。
+
+### 检查点与失败清理
+
+同一会话的普通请求与恢复请求共用一把锁，不同会话可以并行。订单选择或工单预览暂停时都保留检查点、不写本轮消息审计，恢复成功后再提交原问题、工具调用记录和回答。
+
+暂停时改发新消息：订单选择记录原问题和“请选择要办理的订单”；工单预览记录取消提示，并将待确认调用以“权限拒绝”写入工具审计。之后删除旧检查点，从 MySQL 重建历史；旧卡片不能继续恢复。
+
+成功轮在最后的 `audit` 节点把用户消息、最终回答和 assistant 消息上的工具调用参数一次提交到 MySQL，之后才发送 `done`。工具结果只留在完整检查点中，不回灌历史时作为新消息原样发送。步数用尽、空回答或知识引用不合格时，系统改用固定兜底完成本轮，照常审计。
+
+未受控异常、取消或未完成时客户端断开会触发该会话的 SQLite 检查点清理；正常发完 `interrupt` 后结束请求会保留暂停态。消息审计提交前出错时，本轮不保存部分消息；已经提交的成功记录保留。下一轮缺少检查点时，系统从 MySQL 已提交历史与分层锚点恢复；只有工具调用、没有工具结果的消息会转成文字标识。
+
+有检查点后，检查点保留完整历史。每次调模型前另按层 1、层 2、层 3 和滑窗预算拼一份精简上下文，裁剪结果不写回检查点。旧会话没有分层锚点时退化为单层原文加 token 裁剪。
+
+检查点文件只适合当前单进程本机运行。保留该文件并继续使用相同 `session_id`，应用重启后可续接会话；刷新聊天页后，侧栏会从 MySQL 列出已存会话，可点选继续。聊天检查点与评估结果分开保存，评估续跑使用 `RAG_EVAL_DIR` 中的快照。
+
+### 对话工具参数
+
+Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `query_faq`，退款售后出口不重复绑定订单、商品与知识查询；`create_ticket` 只在业务数据出口可用，执行仍须顾客明确要求和前端确认。
+
+| 工具 | 入参 | 返回与约束 |
+| --- | --- | --- |
+| `query_order` | `order_id` | 订单状态、商品、金额、收货城市和 `tracking_no`；未发货或已取消订单的 `tracking_no` 为空 |
+| `query_logistics`（物流 MCP） | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
+| `query_product` | `product_id` | P1000 系列演示商品的价格和库存；MH- 系列型号规格走知识检索 |
+| `query_faq` | `keyword`、可选 `category` | 业务数据出口的常见问题工具；成功结果会按知识块 ID 去重并映射为 `sources`；知识和退款售后出口不绑定，由强制检索代替 |
+| `query_warranty`（售后 MCP） | `order_id` | 演示在保状态和保修期限 |
+| `query_return_status`（售后 MCP） | `order_id` | 演示退货处理进度 |
+| `query_promotions` | 无 | 演示优惠活动，也是新增内置模块的登记示例 |
+| `create_ticket` | `ticket_type`、`description` | 类型须为诉求类型枚举，描述为 1–500 字且非全空白；先展示预览，确认后返回真实工单号 |
+| `suggest_actions` | `actions`，1–3 个合法动作 | 只写动作建议；退款动作的订单号由状态提供，不转接、不建单 |
+
+### `POST /api/actions/resume`
+
+两个暂停流程共用此入口，响应仍为 SSE；请求体只选其中一种：
+
+```json
+{"session_id":"当前会话 ID","order_id":"本次卡片中的订单号"}
+```
+
+```json
+{"session_id":"当前会话 ID","confirmation_id":"本次工单预览返回的标识","confirmed":true}
+```
+
+工单取消时传 `confirmed:false`。确认值必须是布尔值，不能与 `order_id` 同传，否则返回 422。`confirmation_id` 由服务端为每次预览独立生成，不能用模型的 `tool_call_id` 代替；参数仍取服务端保存的预览，恢复请求不接受修改工单内容。
+
+没有待恢复操作、操作类型不匹配、确认标识过期或跨会话使用时，返回 HTTP 409。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写消息审计。恢复成功后发送工具结果、回答、可选动作和 `done`；重复恢复不能再次创建工单。取消的工具结果为权限拒绝，主力 Agent 回复取消。
+
+### `POST /api/actions/create-refund`
+
+```json
+{"session_id":"当前会话 ID","order_id":"1003","reason":"不想要了（七天无理由）","description":"可选补充说明"}
+```
+
+`reason` 固定为不想要了（七天无理由）、质量问题、尺码或规格不合适、与描述不符、发错货、少件漏件、其他。订单号沿用业务工具的 1–32 位字母数字格式，补充说明最长 500 字。
+
+成功返回 HTTP 200 和 `{"ticket_no":"TK..."}`。工单类型固定为“退货退款”，保存订单号、原因和补充说明；会话不存在返回 404，参数无效返回 422。和普通建单一样，接口当前没有服务端幂等键，前端会禁用重复提交。
+
+### `POST /api/actions/create-ticket`
+
+顾客在工单表单确认后调用：
+
+```json
+{"session_id":"当前会话 ID","ticket_type":"投诉","description":"订单一直未处理，希望人工跟进。"}
+```
+
+`ticket_type` 固定为退货退款、仅退款、换货、补发、维修、投诉、咨询、其他之一；`session_id` 和 `description` 不能为空白，描述最长 500 字。成功返回 HTTP 200 和 `{"ticket_no":"TK..."}`，只写一张工单，不改变会话状态，也不代表转人工。无效类别或空白字段返回 422，会话不存在返回 404。当前接口没有幂等键：前端会禁用重复提交，但网络重试仍可能创建第二张工单。
+
+### `POST /aftersales/extract`
+
+请求体 `{"text": "售后描述"}`，返回 `order_id`、`request_type`、`expected_solution`。`request_type` 固定为：退货退款、仅退款、换货、补发、维修、投诉、咨询、其他。模型输出不符合约定格式时返回 502。
+
+### 会话侧栏接口
+
+`GET /api/conversations?user_id=guest` 返回最多 50 个会话，新的在前。每项含 `id`、`created_at`、首条用户消息预览 `preview` 和 `has_summary`。`user_id` 省略时为 `guest`。
+
+`GET /api/conversations/{id}/messages` 按消息 ID 升序返回该会话的 user、assistant 正文，不返回工具字段；会话不存在时返回 404。传 `?include_ids=true` 时额外返回消息 `id`；聊天页用它与轮次证据关联，不改变旧调用的返回结构。两个接口只读，当前本机演示不做鉴权。
+
+### 反馈、缺口审核与观测接口
+
+| 方法与路径 | 请求与用途 |
+| --- | --- |
+| `POST /api/feedback` | `{conversation_id, turn_id, rating:"up"或"down"}`；服务器校验轮次归属，原问题取自该轮记录；成功返回 `{ok:true}`，重复点踩不重复入池 |
+| `GET /api/feedback/turns/{conversation_id}` | 返回 `{turn_id, message_id}` 数组，用于恢复历史回答的反馈入口 |
+| `GET /api/review/queue` | `status=待审`（还支持通过、驳回、全部）、`page=1`；按出现次数降序返回缺口 |
+| `GET /api/review/{id}` | 缺口详情及归并原话、入口、原因和召回快照；`page` 分页查看原话 |
+| `POST /api/review/{id}/approve` | `{approved_answer:"核准答案"}`；同步写入知识材料并向量化，成功后才通过 |
+| `POST /api/review/{id}/reject` | 驳回待审缺口，不发布知识 |
+| `GET /api/observability/overview` | 成本与校准报表、最近十轮评估、审核数量和作业状态 |
+| `POST /api/observability/jobs/{name}` | 白名单 `cost-report`、`eval-flywheel`、`calibrate-confidence`；评估和校准须传 `{confirmed:true}`，受理返回 202 |
+
+反馈引用的轮次或审核项不存在时返回 404，重复审核、发布中换答或作业冲突返回 409，发布故障返回 502 并保留待审状态。上述接口沿用本机可信后台边界，没有独立的人员权限系统。
+
+### `GET /health`
+
+返回 `{"status":"ok"}`，不调用模型。
+
+### 知识库管理接口
+
+| 方法与路径 | 作用 |
+| --- | --- |
+| `GET /api/kb/materials` | 材料清单和全库统计 |
+| `GET /api/kb/materials/{name}` | 材料原文和切块 |
+| `POST /api/kb/materials/preview` | 手工内容切块预览，不写库 |
+| `POST /api/kb/materials/preview/upload` | 上传内容切块预览，不写库 |
+| `POST /api/kb/materials/manual` | 保存手工材料 |
+| `POST /api/kb/materials/upload` | 保存上传材料 |
+| `POST /api/kb/materials/{name}/retry` | 重试单份材料入库 |
+| `GET /api/kb/status` | 知识块、补齐任务和检索阈值 |
+| `POST /api/kb/vectorize` | 启动或复用全库补齐任务 |
+| `GET /api/kb/vectorize` | 查询补齐进度 |
+| `POST /api/kb/search` | 检索自测，请求支持 `{"query":"问题", "category":"精确品类，可省略"}`；品类在召回前过滤 |
+
+## 数据表
+
+| 表 | 内容 |
+| --- | --- |
+| `knowledge_chunks` | 知识块原文、分类、问法、答案、章节路径、关键条款标记、前后块指针和向量化状态 |
+| `qa_extraction_staging` | 历史对话抽取的暂存问答，按批次记录抽取、保留或丢弃状态 |
+| `conversations` | 会话壳：会话 ID、用户、处理状态、最近梗概投影、摘要覆盖锚点和层 1 起点锚点 |
+| `messages` | 消息流水：user / assistant 及历史 tool 行；新轮保存正文和 assistant 工具调用参数，工具结果留在检查点 |
+| `conversation_summaries` | 只追加的会话梗概段：会话、段号、起止消息 ID、内容和创建时间 |
+| `tool_audit_logs` | 调用所属会话、tool_call_id、工具名、来源与 MCP Server、参数、500 字结果摘要、状态、错误、重试次数、耗时和时间；无外键，写入失败不影响执行 |
+| `tickets` | 工单号、关联会话、可空的 `order_id`、问题描述、类型、状态、创建时间；退款工单保存订单号 |
+| `low_confidence_questions` | 原话、会话、入池入口、原因、时间，及 `retrieved_chunks` 召回快照、`matched_review_id` 归并落点、`turn_id`；同入口同轮不重复入池 |
+| `turn_evidence` | 成功轮的稳定 ID、用户问题、最终回答、召回快照、意图和客服消息 ID；用于旧轮反馈，独立于检查点 |
+| `review_queue` | 标准化问题、示例答案、出现次数、审核状态（待审／通过／驳回）和核准答案；一行一个去重缺口 |
+| `eval_runs` | 完成轮次的触发方式、题数、指标 JSON 和时间；指标包含有效样本数及版本信息 |
+
+原 `faq` 表在迁移 `0004` 中退役，常见问题改写为知识文档。表结构由 Alembic 管理；`python -m app.db.seed` 可重复执行，不会重复插入演示数据。
+
+LangGraph 检查点不在 MySQL 表里，单独存放在 `CHECKPOINT_PATH` 指向的 SQLite 文件。它保存完整运行时 State，包括检查点内的工具结果；MySQL 的 `messages` 只保存用户正文、客服正文和 assistant 消息上的工具调用参数。成功轮的历史原文和分层锚点仍以 MySQL 为准。

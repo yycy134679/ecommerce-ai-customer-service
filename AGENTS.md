@@ -8,7 +8,7 @@ MewHelp 是面向电商售后的智能客服。唯一 LangGraph 图负责九类�
 
 ```bash
 uv sync
-cp .env.example .env   # 仅首次配置；已有 .env 按 README 补新项，保留原配置
+cp .env.example .env   # 仅首次配置；已有 .env 按运行指南补新项，保留原配置
 docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m app.db.seed
@@ -19,7 +19,7 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest -q
 ```
 
-只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`；后台从 `/admin` 进入，另有 `/kb`、`/review`、`/observability` 和 `/rag-eval`。已有环境升级见 [README](README.md#从第八章升级)，Langfuse 独立启停见 [第九章运行说明](README.md#第九章观测与数据飞轮)。
+只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`；后台从 `/admin` 进入，另有 `/kb`、`/review`、`/observability` 和 `/rag-eval`。已有环境升级见 [运行指南](docs/运行指南.md#从第八章升级)，Langfuse 独立启停见 [第九章运行说明](docs/运行指南.md#观测与数据飞轮)。
 
 ## 技术栈
 
@@ -29,7 +29,7 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 
 - `app/agent/` 持有唯一聊天图；`app/api/`、`app/services/`、`app/repositories/`、`app/tools/`、`app/db/` 分别处理接口、服务、读写、工具和数据库。
 - 模型只在 `app/model.py` 构造；`app/routes.py` 保留兼容路由和测试依赖导出，聊天运行时通过 `get_agent_runtime_dep` 注入。
-- `app/knowledge/` 管知识库，`app/rag_eval/` 管隔离评估。两者共用检索；评估生成与聊天图生成的区别见 [README](README.md#怎样读生成指标)。
+- `app/knowledge/` 管知识库，`app/rag_eval/` 管隔离评估。两者共用检索；评估生成与聊天图生成的区别见 [评估与验收](docs/评估与验收.md#怎样读生成指标)。
 - `app/flywheel/` 管轮次证据、反馈、审核、观测和白名单作业；修改证据闸、反馈身份、查重或知识发布前，读 [ADR 0008](docs/adr/0008-observability-and-flywheel.md)。
 - `app/web/` 由 `app.frontend()` 同源托管，保持零构建，不额外引入 Node 或前端框架。离线测试使用假模型、临时 SQLite 和内存向量库；MCP 集成测试使用本机子进程和回环 HTTP。
 - 知识块原文以 MySQL 为准，Milvus 保存可重建的检索副本；SQLite 检查点只保存运行时会话状态。
@@ -40,15 +40,15 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 
 ## 当前状态
 
-第九章已完成本机自动化、真实飞轮闭环及两轮 pet300 验收，见 [开发与验收记录](dev-notes/ch09.md)；[Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30) 已关闭。定时任务需按 README 配置，不会自动安装。
+第九章已完成本机自动化、真实飞轮闭环及两轮 pet300 验收，见 [开发与验收记录](dev-notes/ch09.md)；[Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30) 已关闭。定时任务需按[运行指南](docs/运行指南.md#生成报表与定期运行)配置，不会自动安装。
 
 证据自评与部分回答改造已通过退款、换码真实复测及离线测试，工具保持动态发现与绑定，见 [Issue #35 验收记录](dev-notes/evidence-check.md)。
 
 三层上下文历史验收见 [第七章开发记录](dev-notes/ch07.md)，第六章历史评估见 [开发记录](dev-notes/ch06.md)；任务状态以 GitHub issue 为准。
 
-维护知识库前，读 [六份知识文档与恢复](README.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
+维护知识库前，读 [六份知识文档与恢复](docs/运行指南.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
 
-RAG 评估前，读 [评估运行说明](README.md#rag-检索与生成质量评估) 和 [pet300 标注](evaluations/pet300/README.md)；分流、指代或扩写评估前，读 [意图评估说明](evaluations/intents/README.md)。真实模型评估需用户授权；知识、标注、模型、阈值或相关实现变化后新建运行，旧报告和快照保持原样。RAG 页面保持报告和个案台账，不增加全部题目的逐题明细。
+RAG 评估前，读 [评估运行说明](docs/评估与验收.md#rag-检索与生成质量评估) 和 [pet300 标注](evaluations/pet300/README.md)；分流、指代或扩写评估前，读 [意图评估说明](evaluations/intents/README.md)。真实模型评估需用户授权；知识、标注、模型、阈值或相关实现变化后新建运行，旧报告和快照保持原样。RAG 页面保持报告和个案台账，不增加全部题目的逐题明细。
 
 ## Agent skills
 
