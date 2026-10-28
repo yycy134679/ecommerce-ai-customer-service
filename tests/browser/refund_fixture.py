@@ -28,7 +28,13 @@ model = FakeChatModel(
     coreference_queue=[{'resolved_query': '我要退款', 'order_id': None, 'about_specific_order': True}],
     structured_queue=[
         {'intent': '退款退货', 'confidence': .99},
-        {'sufficient': True, 'reason': '政策明确说明未发货订单可以申请退款'},
+        {
+            'outcome': 'complete',
+            'reason': '政策明确说明未发货订单可以申请退款',
+            'missing': [],
+            'source_ids': [],
+            'refund_eligibility_confirmed': True,
+        },
     ],
     turns=[
         {'tool_calls': [{'name': 'suggest_actions', 'args': {'actions': ['refund_form']}, 'id': 'apply'}]},
