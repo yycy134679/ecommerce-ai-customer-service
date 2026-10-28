@@ -146,6 +146,7 @@ class AgentRuntime:
         self,
         *,
         model: BaseChatModel,
+        coreference_model: BaseChatModel | None = None,
         intent_model: BaseChatModel | IntentClassifier | None = None,
         summary_model: BaseChatModel | None = None,
         registry: ToolRegistry,
@@ -168,6 +169,7 @@ class AgentRuntime:
             workflow = WorkflowNodes(
                 model=model,
                 settings=self.settings,
+                coreference_model=coreference_model,
                 intent_model=intent_model,
                 registry=registry,
                 tool_timeout_seconds=self.settings.tool_timeout_seconds,

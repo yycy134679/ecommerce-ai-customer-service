@@ -120,6 +120,32 @@ def test_existing_output_directory_rejects_calls_before_credentials(tmp_path, mo
     assert error.value.code == 2 and sentinel.read_text() == 'old report'
 
 
+def test_live_pipeline_uses_separate_coreference_model(tmp_path, monkeypatch):
+    from app.config import Settings
+    from scripts import compare_intents as module
+    from types import SimpleNamespace
+    from tests.fakes import FakeChatModel
+
+    settings = Settings(_env_file=None, llm_base_url='http://upstream.test/v1',
+                        llm_api_key='test-key', llm_model='test-model',
+                        embedding_api_key='test-key', jev_api_key='test-jev-key',
+                        database_url='sqlite+pysqlite:///:memory:')
+    chat, coreference = SimpleNamespace(max_retries=2), FakeChatModel()
+    monkeypatch.setattr('app.config.load_settings', lambda: settings)
+    monkeypatch.setattr('app.model.build_chat_model', lambda _: chat)
+    monkeypatch.setattr('app.model.build_coreference_model', lambda _: coreference)
+    monkeypatch.setattr('app.model.build_intent_model', lambda _, model: model)
+    async def execute_stub(workflows, cases, tasks, emit):
+        assert all(workflow.coreference_model is coreference for workflow in workflows.values())
+        assert all(workflow.model is chat for workflow in workflows.values())
+        return 'completed'
+    monkeypatch.setattr(module, 'execute', execute_stub)
+    output = tmp_path / 'report'
+    assert main(['--live', '--output-dir', str(output)]) == 0
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['coreference_reasoning_effort'] == 'none'
+
+
 def test_latency_uses_median_and_interpolated_p95():
     assert latency([]) is None
     assert latency([10]) == {'n': 1, 'mean_ms': 10, 'p50_ms': 10, 'p95_ms': 10}

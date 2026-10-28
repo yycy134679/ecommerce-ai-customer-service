@@ -364,6 +364,7 @@ class WorkflowNodes:
         *,
         model: BaseChatModel,
         knowledge: KnowledgeBase,
+        coreference_model: BaseChatModel | None = None,
         intent_model: BaseChatModel | IntentClassifier | None = None,
         registry: ToolRegistry | None = None,
         tool_timeout_seconds: float = 3.0,
@@ -378,6 +379,7 @@ class WorkflowNodes:
     ) -> None:
         self.settings = settings
         self.model = model
+        self.coreference_model = coreference_model if coreference_model is not None else model
         self.intent_model = intent_model or model
         self.intent_classifier = (
             self.intent_model if isinstance(self.intent_model, IntentClassifier)
@@ -424,7 +426,7 @@ class WorkflowNodes:
         usage = state.get("token_usage")
         try:
             raw = await asyncio.wait_for(
-                self.model.with_structured_output(
+                self.coreference_model.with_structured_output(
                     CoreferenceDecision, method=self.structured_output_method, include_raw=True,
                 ).ainvoke([
                     SystemMessage(content=COREFERENCE_PROMPT),

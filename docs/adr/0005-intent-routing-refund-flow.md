@@ -34,6 +34,8 @@ prepare_turn → coreference → classify_intent
 
 模型调用失败时，`resolved_query` 取原话，另外两个字段为空，trace 记录原因。之后的分类和检索都使用 `resolved_query`；审计和低置信度问题池仍保存顾客原话。
 
+指代消解固定关闭思考，并先检查近期对话中省略的商品型号和话题；其思考参数、提示词调整与真实评估见 [ADR 0009](0009-qwen-flash-reasoning-and-tool-boundaries.md)。
+
 ### 八类意图
 
 分类提示词由四部分组成：八类选择题和每类边界、强制 JSON `{intent, confidence}`、边界样例，以及「其他」兜底。解析失败、超时或越界输出一律归「其他」，不再落业务数据出口。`confidence` 写入状态和 trace，本章不用它改判。

@@ -455,12 +455,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         mode = "离线假模型演练"
     else:
         from app.config import load_settings
-        from app.model import build_chat_model, build_intent_model
+        from app.model import build_chat_model, build_coreference_model, build_intent_model
 
         settings = load_settings()
         model = build_chat_model(settings)
         workflow = WorkflowNodes(
-            model=model, intent_model=build_intent_model(settings, model),
+            model=model, coreference_model=build_coreference_model(settings),
+            intent_model=build_intent_model(settings, model),
             knowledge=cast(Any, None), database=cast(Any, None),
             structured_output_method=settings.structured_output_method,
             retrieval_timeout_seconds=settings.retrieval_timeout_seconds,
