@@ -166,6 +166,8 @@
     let receivedText = false;
     let streamError = "";
     let actions = [];
+    const activeTools = new Set();
+    assistant.typing.hidden = false;
 
     try {
       const response = await fetch(url, {
@@ -220,12 +222,17 @@
         }
 
         if (event === "tool_start" && typeof data.id === "string") {
+          activeTools.add(data.id);
+          assistant.typing.hidden = true;
           assistant.addToolStart(data);
           return;
         }
 
         if (event === "tool_end" && typeof data.id === "string") {
+          activeTools.delete(data.id);
           assistant.finishTool(data);
+          if (!activeTools.size && !receivedText && !paused && !completed && !streamError)
+            assistant.typing.hidden = false;
           return;
         }
 
@@ -264,11 +271,13 @@
         if (event === "done") {
           assistant.turnId = data.turn_id;
           completed = true;
+          assistant.typing.hidden = true;
           return;
         }
 
         if (event === "error") {
           streamError = data.message || "模型服务暂时不可用，请稍后重试。";
+          assistant.typing.hidden = true;
         }
       });
 
@@ -301,6 +310,7 @@
       assistant.showError(message);
       announce(message);
     } finally {
+      assistant.typing.hidden = true;
       typewriter.finish();
       if (activeController === controller) {
         activeController = null;
@@ -394,12 +404,17 @@
     const text = document.createTextNode("");
     const typing = document.createElement("span");
     typing.className = "typing";
-    typing.setAttribute("aria-label", "客服正在输入");
-    typing.append(
+    typing.setAttribute("role", "status");
+    typing.append(document.createTextNode("思考中"));
+    const dots = document.createElement("span");
+    dots.className = "typing-dots";
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(
       document.createElement("span"),
       document.createElement("span"),
       document.createElement("span"),
     );
+    typing.append(dots);
     const cursor = document.createElement("span");
     cursor.className = "cursor";
     cursor.setAttribute("aria-hidden", "true");
