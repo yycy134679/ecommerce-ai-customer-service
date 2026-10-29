@@ -167,7 +167,7 @@
     const summary = $('generation-summary'); summary.replaceChildren();
     const pipeline = $('pipeline-summary'); pipeline.replaceChildren();
     $('generation-stat').textContent = enabled ? `完成 ${q.completed}/${q.total} 题 · ${q.failed} 失败` : '未运行生成评估';
-    $('generation-model').textContent = enabled ? `生成 / 裁判模型：${q.model}` : '';
+    $('generation-model').textContent = enabled ? `生成 / 裁判模型：${q.model}；裁判版本：${q.rubric_label}。${q.rubric_definition}` : '';
     const empty = enabled ? '尚无有效样本' : '未运行生成评估';
     for (const [key, label] of [['answer_coverage', '答案要点覆盖率'], ['answer_complete', '完整回答率']]) {
       const cell = q?.metrics?.[key];
@@ -175,7 +175,7 @@
     }
     const faith = q?.metrics?.faithfulness, refusal = q?.metrics?.correct_refusal;
     qualityMetric(pipeline, '忠实度', percent(faith?.value), enabled ? `有效样本 ${faith?.n || 0} 题` : empty);
-    qualityMetric(pipeline, '库外问题拒答通过率', percent(refusal?.value), enabled ? `通过 ${q.refusal_passed} / ${refusal?.n || 0} 题` : empty);
+    qualityMetric(pipeline, '库外问题拒答通过率', percent(refusal?.value), enabled ? (q.mixed_versions ? '版本混用，不合并比率' : `通过 ${q.refusal_passed} / ${refusal?.n || 0} 题`) : empty);
     renderPipelineChart(enabled, [['忠实度', faith], ['库外拒答通过率', refusal]]);
     $('generation-chart').hidden = !enabled;
     $('generation-scroll-hint').hidden = !enabled;

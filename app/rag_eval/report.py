@@ -169,6 +169,7 @@ def markdown(report: dict) -> str:
     if quality.get("enabled"):
         lines.extend(["", "## 生成质量（大模型端到端）", "",
                       f"混合 + 重排；生成 / 裁判模型 `{quality['model']}`；完成 {quality['completed']}/{quality['total']}；失败 {quality['failed']}。",
+                      f"裁判版本：{quality['rubric_label']}。{quality['rubric_definition']}",
                       "", "| 分桶 | 答案要点覆盖率 | 有效题数 |", "| --- | ---: | ---: |"])
         for bucket in (*report["buckets"], {"key": "overall", "label": "总体"}):
             cell = quality["coverage"].get(bucket["key"], {"value": None, "n": 0})
@@ -179,7 +180,12 @@ def markdown(report: dict) -> str:
             cell = quality["metrics"][key]
             value = "—" if cell["value"] is None else f"{cell['value']:.1%}"
             lines.append(f"- {label}：{value}（有效样本 {cell['n']}）")
-        lines.append(f"- 库外问题拒答通过：{quality['refusal_passed']}/{quality['metrics']['correct_refusal']['n']} 题。")
+        if quality['mixed_versions']:
+            lines.append("- 裁判版本混用，不合并拒答通过率。")
+        else:
+            lines.append(f"- 库外问题拒答通过：{quality['refusal_passed']}/{quality['metrics']['correct_refusal']['n']} 题。")
+        if quality['completed'] != 300 or run['failed'] != 0 or quality['metrics']['correct_refusal']['n'] != 60:
+            lines.append("- 质量验收要求完成 300 题、失败 0、拒答有效题数 60；当前结果未满足。")
         lines.append("- 可答误拒的要点覆盖为 0；拒答和无事实答案不计忠实度；应拒答按题目标注判断。失败不计分。")
     return "\n".join(lines) + "\n"
 
@@ -189,19 +195,29 @@ def generation_report(run: dict, results: list[dict]) -> dict:
     enabled = run.get("mode") == "end_to_end"
     selected = [r for r in results if r.get("strategy") == "hybrid_rerank"] if enabled else []
     done = [r for r in selected if r.get("status") == "completed"]
+    versions = sorted({r.get("judgment", {}).get("rubric_version") or "旧版未记录" for r in done})
+    if not versions and run["snapshot"].get("rubric_version"):
+        versions = [run["snapshot"]["rubric_version"]]
+    mixed = len(versions) > 1
     cases = {c["id"]: c for c in run["snapshot"]["cases"]}
     coverage = {}
     for key in (*dict(BUCKETS), ABSENT, "overall"):
         group = [r for r in done if r["id"] in cases and (key == "overall" or cases[r["id"]]["bucket"] == key)]
-        value, n = _mean([r.get("metrics", {}).get("answer_coverage") for r in group])
+        value, n = _mean([] if mixed else [r.get("metrics", {}).get("answer_coverage") for r in group])
         coverage[key] = {"value": value, "n": n}
     metrics = {}
     for key in ("answer_coverage", "answer_complete", "faithfulness", "correct_refusal"):
-        value, n = _mean([r.get("metrics", {}).get(key) for r in done])
+        value, n = _mean([] if mixed else [r.get("metrics", {}).get(key) for r in done])
         metrics[key] = {"value": value, "n": n}
-    return {"enabled": enabled, "strategy": "hybrid_rerank",
+    label = "、".join(versions) if versions else "旧版未记录"
+    definition = ("版本混用，不可比较，不合并比率。" if mixed else
+                  "核心所问事项均明确未知且事实均有依据才通过。" if versions == ["evidence-statements-v4"] else
+                  "v3 要求整题拒答且事实均有依据。" if versions == ["evidence-statements-v3"] else
+                  "按该运行保存的历史裁判口径展示。")
+    return {"enabled": enabled, "strategy": "hybrid_rerank", "rubric_versions": versions,
+            "rubric_label": label, "rubric_definition": definition, "mixed_versions": mixed,
             "model": run["snapshot"]["config"].get("llm_model"),
             "total": run.get("generation_total", 0), "generated": sum("generation" in r for r in selected),
             "completed": len(done), "failed": sum(r.get("status") == "failed" for r in selected),
             "coverage": coverage, "metrics": metrics,
-            "refusal_passed": sum(r.get("metrics", {}).get("correct_refusal") == 1 for r in done)}
+            "refusal_passed": None if mixed else sum(r.get("metrics", {}).get("correct_refusal") == 1 for r in done)}

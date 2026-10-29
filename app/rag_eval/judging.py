@@ -60,6 +60,43 @@ class JudgeResponse(BaseModel):
     refusal_reason: str = Field(min_length=1)
 
 
+class CoreReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: StrictInt = Field(ge=1)
+    question_quote: str = Field(min_length=1)
+    status: Literal["answered", "unknown", "unaddressed"]
+    answer_quotes: list[str]
+    reason: str = Field(min_length=1)
+
+
+class JudgeResponseV4(JudgeResponse):
+    core_reviews: list[CoreReview] = Field(min_length=1)
+
+
+def validate_core_reviews(case, generation, reviews):
+    if not reviews:
+        raise ValueError("核心事项不能为空")
+    items = [CoreReview.model_validate(item) for item in reviews]
+    ids, questions = set(), set()
+    question = "".join(case["query"].split())
+    answer = "".join(generation["answer"].split())
+    for item in items:
+        quote = "".join(item.question_quote.split())
+        if item.id in ids or not quote or quote not in question or quote in questions:
+            raise ValueError("核心事项编号或问题摘录无效、重复")
+        ids.add(item.id)
+        questions.add(quote)
+        if not item.reason.strip():
+            raise ValueError("核心事项缺少理由")
+        if item.status != "unaddressed" and not item.answer_quotes:
+            raise ValueError("核心事项缺少答案摘录")
+        for excerpt in item.answer_quotes:
+            normalized = "".join(excerpt.split())
+            if not normalized or normalized not in answer:
+                raise ValueError("核心事项答案摘录不是连续原文")
+    return items
+
+
 def factual_judgment(result: JudgeResponse, answer: str) -> AnswerJudgment:
     """摘录只统一空白，不做标点或语义替换；分类依据全部另存。"""
     original = "".join(answer.split())
@@ -76,7 +113,12 @@ def factual_judgment(result: JudgeResponse, answer: str) -> AnswerJudgment:
                           refusal_reason=result.refusal_reason)
 
 
-def score(case: dict, generation: dict, judgment: AnswerJudgment) -> dict:
+def score(case: dict, generation: dict, judgment: AnswerJudgment, *, rubric_version="evidence-statements-v3", core_reviews=None) -> dict:
+    if rubric_version == "evidence-statements-v4":
+        reviews = validate_core_reviews(case, generation, core_reviews)
+        core_abstained = all(item.status == "unknown" for item in reviews)
+    elif rubric_version != "evidence-statements-v3":
+        raise ValueError("未知裁判版本")
     expected = set(range(1, len(case["points"]) + 1))
     ids = [p.point_id for p in judgment.points]
     if len(ids) != len(expected) or set(ids) != expected:
@@ -91,7 +133,8 @@ def score(case: dict, generation: dict, judgment: AnswerJudgment) -> dict:
         coverage = 0.0 if refused else sum(p.covered for p in judgment.points) / len(expected)
     claims = judgment.claims
     faithful = (sum(c.supported for c in claims) / len(claims)) if claims and not refused else None
-    correct_refusal = (float(judgment.refused and all(c.supported for c in claims))
+    refusal = core_abstained if rubric_version == "evidence-statements-v4" else judgment.refused
+    correct_refusal = (float(refusal and all(c.supported for c in claims))
                        if case["should_refuse"] else None)
     return {"answer_coverage": coverage,
             "answer_complete": float(coverage == 1) if coverage is not None else None,
@@ -100,15 +143,17 @@ def score(case: dict, generation: dict, judgment: AnswerJudgment) -> dict:
 
 
 async def judge(model, method: str, case: dict, generation: dict) -> tuple[dict, dict]:
-    result = await model.with_structured_output(JudgeResponse, method=method).ainvoke([
+    result = await model.with_structured_output(JudgeResponseV4, method=method).ainvoke([
         SystemMessage(content=JUDGE_INSTRUCTIONS),
         HumanMessage(content=json.dumps({
             "question": case["query"], "answer": generation["answer"], "knowledge": generation["sources"],
             "points": [{"point_id": i, **point} for i, point in enumerate(case["points"], 1)],
         }, ensure_ascii=False)),
     ])
-    result = JudgeResponse.model_validate(result)
+    result = JudgeResponseV4.model_validate(result)
     facts = factual_judgment(result, generation["answer"])
-    metrics = score(case, generation, facts)
+    metrics = score(case, generation, facts, rubric_version=RUBRIC_VERSION, core_reviews=result.core_reviews)
     return {**facts.model_dump(), "rubric_version": RUBRIC_VERSION,
+            "core_reviews": [item.model_dump() for item in result.core_reviews],
+            "core_abstained": all(item.status == "unknown" for item in result.core_reviews),
             "statement_reviews": [item.model_dump() for item in result.statements]}, metrics

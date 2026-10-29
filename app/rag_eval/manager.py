@@ -13,6 +13,7 @@ from .report import build, markdown
 from .retrieval_pass import run as run_retrieval
 from .storage import RunStorage
 from .generation_pass import run as run_generation
+from ..knowledge.evidence_policy import RUBRIC_VERSION
 
 
 def now():
@@ -63,7 +64,7 @@ class EvaluationManager:
         sources = ("knowledge/retrieval.py", "knowledge/understanding.py", "knowledge/answering.py", "knowledge/evidence_policy.py",
                    "knowledge/vector_store.py", "knowledge/reranking.py", "prompts.py", "tools/business.py", "tools/executor.py", "tools/registry.py", "rag_eval/engine.py", "rag_eval/data.py", "rag_eval/retrieval_pass.py", "rag_eval/report.py", "rag_eval/manager.py", "rag_eval/generation_pass.py", "rag_eval/judging.py", "rag_eval/storage.py", "rag_eval/execution.py", "model.py")
         app = Path(__file__).resolve().parents[1]
-        return {"config": {k: getattr(self.settings, k) for k in fields}, "cases": cases,
+        return {"rubric_version": RUBRIC_VERSION, "config": {k: getattr(self.settings, k) for k in fields}, "cases": cases,
                 "knowledge": knowledge_snapshot(self.database),
                 "implementation": {p: (app / p).read_text() for p in sources}}
 
@@ -225,6 +226,23 @@ class EvaluationManager:
         self._recover()
         run = self.storage.get_run(run_id)
         results = self.storage.results(run_id)
-        return {"run": self.public(run), "summary": summarize(results),
-                "buckets": {b: summarize([r for r in results if r["bucket"] == b]) for b in sorted({r["bucket"] for r in results})},
+        quality_keys = ("answer_coverage", "answer_complete", "faithfulness", "false_refusal", "correct_refusal")
+        versions = {}
+        for result in results:
+            if result.get("status") == "completed":
+                versions.setdefault(result["strategy"], set()).add(
+                    result.get("judgment", {}).get("rubric_version") or "旧版未记录")
+        mixed = {strategy for strategy, values in versions.items() if len(values) > 1}
+
+        def safe_summary(rows):
+            summary = summarize(rows)
+            for strategy in mixed:
+                entry = summary[strategy]
+                entry["mixed_versions"] = True
+                for key in quality_keys:
+                    entry[key], entry[key + "_n"] = None, 0
+            return summary
+
+        return {"run": self.public(run), "summary": safe_summary(results),
+                "buckets": {b: safe_summary([r for r in results if r["bucket"] == b]) for b in sorted({r["bucket"] for r in results})},
                 "results": results, "cases": run["snapshot"]["cases"]}

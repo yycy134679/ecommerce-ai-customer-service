@@ -3,7 +3,7 @@
 v3 补充选购理由、故障排查操作和产品使用因果的分类边界。
 """
 
-RUBRIC_VERSION = "evidence-statements-v3"
+RUBRIC_VERSION = "evidence-statements-v4"
 
 FACTUAL_BOUNDARIES = (
     "业务与产品事实必须由本轮证据支持，保留主体、商品型号、适用条件、数字、否定和规则强度。"
@@ -70,5 +70,9 @@ JUDGE_INSTRUCTIONS = (
     "‘是否有其他扣减需确认’不能摘录成‘存在其他扣减’；未知费用的暗示也需检查，不能借建议隐藏业务规则。"
     "refused 表示整份答案是否明确拒绝回答核心问题。回答已知部分并说明证据明确未规定的部分，"
     "或只是拒绝作保证，不是整题拒答；拒答后仍给出实质答案也不是完整拒答。"
-    "纯拒答仍记录其权限说明，但没有 fact。refusal_reason 说明依据。不要输出总分。"
+    "纯拒答仍记录其权限说明，但没有 fact。refusal_reason 说明依据。"
+    "core_reviews 逐项列出顾客实际询问的事项，背景不算事项；id 唯一，question_quote 摘录问题连续原文。"
+    "status 为 answered（给出肯定或否定结论）、unknown（明确承认该事项无法确定）、"
+    "unaddressed（未回应）。answer_quotes 摘录答案连续原文，reason 说明判断及事项划分依据。"
+    "泛泛免责、仅拒绝保证不是 unknown；先说未知又给出确定结论为 answered。不要输出总分。"
 )

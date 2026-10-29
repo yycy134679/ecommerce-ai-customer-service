@@ -51,7 +51,7 @@ def citation_sources(hits: list[dict]) -> list[dict]:
 
 
 async def answer_from_evidence(guard, question: str, sources: list[dict], business_context: str = "") -> EvidenceAnswer:
-    """聊天与评估共用证据回答；上游错误交给调用方处理。"""
+    """独立评估的证据回答入口；上游错误交给调用方处理。"""
     if not sources and not business_context:
         return EvidenceAnswer(sufficient=False, reason="未召回达到置信度下限的知识块", answer="")
     return await guard.answer(question, sources, business_context)

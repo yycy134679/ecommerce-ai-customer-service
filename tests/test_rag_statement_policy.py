@@ -49,6 +49,11 @@ class ScriptedModel:
         item = self.responses.pop(0)
         if isinstance(item, Exception):
             raise item
+        if self.schema is judging.JudgeResponseV4 and 'core_reviews' not in item:
+            payload = json.loads(messages[-1].content)
+            item = {**item, 'core_reviews': [dict(id=1, question_quote=payload['question'],
+                    status='unknown' if item['refused'] else 'answered',
+                    answer_quotes=[payload['answer']], reason='测试事项') ]}
         return self.schema.model_validate(item)
 
 
@@ -197,7 +202,7 @@ def test_generation_and_judgment_share_policy_without_annotations_or_extra_calls
                                                 [dict(id=1, eligible=True, answer='支持 7 天无理由退货。')])
         await judging.judge(model, 'function_calling', {**small_case(), 'points': []}, answer)
     asyncio.run(check())
-    assert [r[0] for r in model.requests] == [EvidenceAnswer, judging.JudgeResponse]
+    assert [r[0] for r in model.requests] == [EvidenceAnswer, judging.JudgeResponseV4]
     assert len(model.requests) == 2 and all(r[1] == 'function_calling' for r in model.requests)
     for _, _, messages in model.requests:
         assert FACTUAL_BOUNDARIES in messages[0].content

@@ -145,6 +145,14 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | `GET /api/kb/vectorize` | 查询补齐进度 |
 | `POST /api/kb/search` | 检索自测，请求支持 `{"query":"问题", "category":"精确品类，可省略"}`；品类在召回前过滤 |
 
+### RAG 评估的版本与裁判结果
+
+`GET /api/rag-eval/runs/{run_id}` 返回总体 `summary`、分桶 `buckets` 和逐题原始 `results`；`GET /api/rag-eval/runs/{run_id}/progress` 沿用汇总，但裁剪逐题字段。某策略混用裁判版本时，对应汇总设 `mixed_versions:true`，答案覆盖、完整回答、忠实度、可答误拒和拒答通过率均为 `null`，有效样本数为 0；检索指标与原始分数继续保留。
+
+`GET /api/rag-eval/runs/{run_id}/report` 的 `quality` 提供 `rubric_versions`、`rubric_label`、`rubric_definition` 和 `mixed_versions`。没有完成结果时取运行快照的裁判版本，有结果时取各结果保存的版本。`GET /api/rag-eval/runs/{run_id}/export` 导出原始答案、证据和裁判记录，旧记录不按当前规则重算。
+
+v4 的 `judgment` 保留 `refused`、`refusal_reason`、`statement_reviews`，并增加 `core_reviews` 与 `core_abstained`。每项核心事项含 `id`、`question_quote`、`status`、`answer_quotes`、`reason`；`status` 为 `answered`、`unknown` 或 `unaddressed`。`refused` 表示整份答案是否拒答，`core_abstained` 表示实际所问事项是否全部明确未知，两者分别保存。完整评分规则与复评命令见[评估与验收](评估与验收.md#怎样读生成指标)。
+
 ## 数据表
 
 | 表 | 内容 |

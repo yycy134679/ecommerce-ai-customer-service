@@ -88,11 +88,14 @@ class RecordingModel:
                     return EvidenceAnswer(sufficient=True, answer="支持七天退货。[1]", reason="有证据")
                 payload = outer.requests[-1][2]
                 has_sources = bool(payload["knowledge"])
-                return judging.JudgeResponse(
+                return judging.JudgeResponseV4(
                     points=[dict(point_id=p["point_id"], covered=has_sources, reason="逐项检查") for p in payload["points"]],
                     statements=[dict(text=payload["answer"], kind="fact" if has_sources else "capability_boundary",
                                      supported=True if has_sources else None, citations=[1] if has_sources else [], reason="分类检查")],
-                    refused=not has_sources, refusal_reason="按最终答案判断")
+                    refused=not has_sources, refusal_reason="按最终答案判断",
+                    core_reviews=[dict(id=1, question_quote=payload["question"],
+                                       status="answered" if has_sources else "unknown",
+                                       answer_quotes=[payload["answer"]], reason="逐项检查")])
         return Bound()
 
 
@@ -266,6 +269,54 @@ def test_end_to_end_manager_report_export_and_resume(make_app, tmp_path, monkeyp
         manager.resume(paused["id"])
 
 
+def test_mixed_versions_are_not_aggregated_in_detail_or_progress(make_app, tmp_path, monkeypatch):
+    app = app_with_knowledge(make_app)
+    cases = [small_case(), {**small_case(), 'id': 'T2', 'bucket': 'B_model'}]
+    manager = EvaluationManager(app.state.settings, app.state.database, tmp_path, lambda: cases, FakeEngine, no_retrieval)
+    app.state.rag_eval = manager
+    run = manager.create(launch=False, mode='end_to_end')
+    monkeypatch.setattr(manager, '_recover', lambda: None)
+    keys = ('answer_coverage', 'answer_complete', 'faithfulness', 'false_refusal', 'correct_refusal')
+    for case, version, value in zip(cases, ('evidence-statements-v3', 'evidence-statements-v4'), (0, 1)):
+        manager.storage.save_result(run['id'], {'id': case['id'], 'bucket': case['bucket'], 'strategy': 'hybrid_rerank',
+            'status': 'completed', 'judgment': {'rubric_version': version},
+            'metrics': {**{key: value for key in keys}, 'recall@5': value}})
+    with TestClient(app) as client:
+        for suffix in ('', '/progress'):
+            body = client.get(f"/api/rag-eval/runs/{run['id']}{suffix}").json()
+            for summary in (body['summary'], *body['buckets'].values()):
+                row = summary['hybrid_rerank']
+                assert row['mixed_versions'] is True
+                for key in keys:
+                    assert row[key] is None and row[key + '_n'] == 0
+            assert body['summary']['hybrid_rerank']['recall@5'] == .5
+            assert len(body['results']) == 2
+
+
+def test_empty_report_uses_snapshot_version_and_old_run_does_not(make_app, tmp_path):
+    app = app_with_knowledge(make_app)
+    manager = EvaluationManager(app.state.settings, app.state.database, tmp_path, lambda: [small_case()], FakeEngine, no_retrieval)
+    app.state.rag_eval = manager
+    run = manager.create(launch=False, mode='end_to_end')
+    with TestClient(app) as client:
+        url = f"/api/rag-eval/runs/{run['id']}/report"
+        quality = client.get(url).json()['quality']
+        assert quality['rubric_label'] == 'evidence-statements-v4'
+        assert quality['rubric_versions'] == ['evidence-statements-v4']
+        manager.storage.save_result(run['id'], {'id': 'T1', 'bucket': 'A_policy', 'strategy': 'hybrid_rerank',
+            'status': 'completed', 'judgment': {'rubric_version': 'evidence-statements-v3'},
+            'metrics': {'correct_refusal': 1}})
+        old_quality = client.get(url).json()['quality']
+        assert old_quality['rubric_label'] == 'evidence-statements-v3'
+        assert old_quality['metrics']['correct_refusal'] == {'value': 1, 'n': 1}
+        saved = manager.storage.get_run(run['id'])
+        saved['snapshot'].pop('rubric_version')
+        manager.storage.save_run(saved)
+        older = manager.create(launch=False, mode='end_to_end')
+        saved = manager.storage.get_run(older['id'])
+        saved['snapshot'].pop('rubric_version')
+        manager.storage.save_run(saved)
+        assert client.get(f"/api/rag-eval/runs/{older['id']}/report").json()['quality']['rubric_label'] == '旧版未记录'
 def test_legacy_default_and_partial_report_denominators(make_app, tmp_path):
     app = app_with_knowledge(make_app)
     manager = EvaluationManager(app.state.settings, app.state.database, tmp_path / "runs", lambda: [small_case()], FakeEngine, no_retrieval)

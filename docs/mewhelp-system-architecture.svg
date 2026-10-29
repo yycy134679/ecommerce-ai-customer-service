@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1230" viewBox="0 0 1600 1230" role="img" aria-labelledby="title desc">
+  <title id="title">智能客服系统架构</title>
+  <desc id="desc">四层架构：展示层、网关层、服务层和数据层。实线表示同步调用，虚线表示后台异步摘要。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#526b82"/></marker>
+    <style>
+      text { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #1d344b; }
+      .title { font-size: 39px; font-weight: 700; letter-spacing: 2px; }
+      .sub { font-size: 19px; fill: #667d91; }
+      .layer { font-size: 25px; font-weight: 700; }
+      .card-title { font-size: 22px; font-weight: 700; }
+      .small { font-size: 17px; fill: #536c80; }
+      .tiny { font-size: 16px; fill: #536c80; }
+      .line { fill: none; stroke: #526b82; stroke-width: 2.5; marker-end: url(#arrow); }
+      .dash { stroke-dasharray: 8 7; }
+    </style>
+  </defs>
+  <rect width="1600" height="1230" fill="#f7fafc"/>
+  <text x="64" y="69" class="title">智能客服系统架构</text>
+  <text x="66" y="101" class="sub">当前实现 · 本机或可信内网</text>
+  <path d="M1190 64 h62" class="line"/>
+  <text x="1264" y="70" class="tiny">同步调用</text>
+  <path d="M1370 64 h62" class="line dash"/>
+  <text x="1444" y="70" class="tiny">异步调用</text>
+
+  <rect x="48" y="130" width="1504" height="154" rx="18" fill="#edf7fd" stroke="#c9e8f8"/>
+  <rect x="48" y="130" width="12" height="154" rx="6" fill="#3498db"/>
+  <text x="88" y="190" class="layer">展示层</text>
+  <text x="88" y="220" class="small">浏览器页面</text>
+  <rect x="330" y="155" width="505" height="104" rx="13" fill="#fff" stroke="#b6dff3"/>
+  <rect x="357" y="177" width="44" height="34" rx="5" fill="none" stroke="#3498db" stroke-width="3"/>
+  <path d="M368 220h22 M379 211v9" fill="none" stroke="#3498db" stroke-width="3" stroke-linecap="round"/>
+  <text x="426" y="193" class="card-title">顾客聊天页</text>
+  <text x="426" y="225" class="small">对话、订单选择、建单确认</text>
+  <rect x="870" y="155" width="630" height="104" rx="13" fill="#fff" stroke="#b6dff3"/>
+  <rect x="899" y="177" width="42" height="42" rx="5" fill="none" stroke="#3498db" stroke-width="3"/>
+  <path d="M908 189h24 M908 198h24 M908 207h15" fill="none" stroke="#3498db" stroke-width="3" stroke-linecap="round"/>
+  <text x="965" y="193" class="card-title">运营与评估页面</text>
+  <text x="965" y="225" class="small">知识维护、审核、观测与评估</text>
+  <path d="M800 284v25" class="line"/>
+
+  <rect x="48" y="310" width="1504" height="132" rx="18" fill="#f3eefb" stroke="#e3d3f2"/>
+  <rect x="48" y="310" width="12" height="132" rx="6" fill="#9b59b6"/>
+  <text x="88" y="365" class="layer">网关层</text>
+  <text x="88" y="395" class="small">应用接口入口</text>
+  <rect x="330" y="331" width="1170" height="90" rx="13" fill="#fff" stroke="#dfc9ef"/>
+  <circle cx="379" cy="376" r="23" fill="#f3eafb" stroke="#9b59b6" stroke-width="2.5"/>
+  <path d="M365 376h28 M379 362v28" stroke="#9b59b6" stroke-width="3" stroke-linecap="round"/>
+  <text x="426" y="372" class="card-title">接口路由与流式响应</text>
+  <text x="426" y="401" class="small">快速接口框架 · 同源页面与业务接口</text>
+  <text x="1115" y="382" class="small">当前无独立网关和登录鉴权</text>
+  <path d="M800 442v25" class="line"/>
+
+  <rect x="48" y="468" width="1504" height="382" rx="18" fill="#effaf4" stroke="#c6ead5"/>
+  <rect x="48" y="468" width="12" height="382" rx="6" fill="#2ecc71"/>
+  <text x="88" y="522" class="layer">服务层</text>
+  <text x="88" y="552" class="small">业务能力</text>
+  <rect x="330" y="490" width="815" height="105" rx="13" fill="#fff" stroke="#aee3c1"/>
+  <circle cx="378" cy="530" r="19" fill="none" stroke="#2bb66a" stroke-width="3"/>
+  <circle cx="378" cy="530" r="5" fill="#2bb66a"/>
+  <path d="M359 530h-11 M397 530h11 M378 511v-9 M378 549v9" stroke="#2bb66a" stroke-width="3" stroke-linecap="round"/>
+  <text x="426" y="525" class="card-title">唯一对话工作流</text>
+  <text x="426" y="556" class="small">指代消解 · 意图分流 · 证据闸 · 主力智能体</text>
+  <text x="426" y="579" class="tiny">证据不足时兜底；建单须顾客明确要求并确认</text>
+  <rect x="1210" y="490" width="290" height="105" rx="13" fill="#fff" stroke="#dfc9ef"/>
+  <circle cx="1255" cy="532" r="20" fill="none" stroke="#9b59b6" stroke-width="3"/>
+  <path d="M1255 520v13l9 6" fill="none" stroke="#9b59b6" stroke-width="3" stroke-linecap="round"/>
+  <text x="1291" y="528" class="card-title">后台摘要</text>
+  <text x="1291" y="558" class="small">按需异步生成</text>
+  <path d="M1145 542h62" class="line dash"/>
+  <rect x="330" y="623" width="270" height="166" rx="13" fill="#fff" stroke="#aee3c1"/>
+  <text x="354" y="662" class="card-title">知识检索</text>
+  <text x="354" y="692" class="small">向量与关键词混合检索</text>
+  <text x="354" y="719" class="small">排名融合与重排</text>
+  <rect x="628" y="623" width="270" height="166" rx="13" fill="#fff" stroke="#aee3c1"/>
+  <text x="652" y="662" class="card-title">业务工具</text>
+  <text x="652" y="692" class="small">动态发现与权限筛选</text>
+  <text x="652" y="719" class="small">内置工具与工具协议</text>
+  <rect x="926" y="623" width="270" height="166" rx="13" fill="#fff" stroke="#aee3c1"/>
+  <text x="950" y="662" class="card-title">上下文与观测</text>
+  <text x="950" y="692" class="small">原文、截短内容、梗概</text>
+  <text x="950" y="719" class="small">可选链路与用量观测</text>
+  <rect x="1224" y="623" width="276" height="166" rx="13" fill="#fff" stroke="#aee3c1"/>
+  <text x="1248" y="662" class="card-title">知识改进</text>
+  <text x="1248" y="692" class="small">未解决问题与顾客反馈</text>
+  <text x="1248" y="719" class="small">归并查重 → 人工审核 → 发布</text>
+  <text x="330" y="821" class="tiny">按需调用外部模型和业务能力；后台摘要在成功轮次后按需触发。</text>
+  <path d="M800 850v25" class="line"/>
+
+  <rect x="48" y="876" width="1504" height="205" rx="18" fill="#fff5eb" stroke="#f4dbc3"/>
+  <rect x="48" y="876" width="12" height="205" rx="6" fill="#e67e22"/>
+  <text x="88" y="930" class="layer">数据层</text>
+  <text x="88" y="960" class="small">存储与检索</text>
+  <rect x="330" y="900" width="350" height="145" rx="13" fill="#fff" stroke="#f0cca9"/>
+  <ellipse cx="373" cy="934" rx="19" ry="7" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+  <path d="M354 934v35c0 9 38 9 38 0v-35 M354 950c0 9 38 9 38 0" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+  <text x="412" y="937" class="card-title">关系数据库</text>
+  <text x="412" y="969" class="small">会话、业务数据、知识原文</text>
+  <rect x="710" y="900" width="350" height="145" rx="13" fill="#fff" stroke="#f0cca9"/>
+  <ellipse cx="753" cy="934" rx="19" ry="7" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+  <path d="M734 934v35c0 9 38 9 38 0v-35 M734 950c0 9 38 9 38 0" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+  <text x="792" y="937" class="card-title">向量数据库</text>
+  <text x="792" y="969" class="small">可重建的知识检索副本</text>
+  <rect x="1090" y="900" width="410" height="145" rx="13" fill="#fff" stroke="#f0cca9"/>
+  <ellipse cx="1133" cy="934" rx="19" ry="7" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+  <path d="M1114 934v35c0 9 38 9 38 0v-35 M1114 950c0 9 38 9 38 0" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+  <text x="1172" y="937" class="card-title">本地检查点</text>
+  <text x="1172" y="969" class="small">跨轮状态 · 暂停与恢复</text>
+  <rect x="48" y="1106" width="1504" height="86" rx="13" fill="#fff" stroke="#e2eaf0"/>
+  <circle cx="83" cy="1148" r="7" fill="#e74c3c"/>
+  <text x="104" y="1155" class="small">运行边界：单应用进程；当前没有负载均衡和高可用部署。</text>
+  <text x="1030" y="1155" class="small">基础数据服务由容器编排启动</text>
+</svg>
