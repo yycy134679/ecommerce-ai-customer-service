@@ -1,8 +1,11 @@
+import asyncio
 import json
 
 import httpx
 from openai import OpenAI
+from openai import AsyncOpenAI
 import pytest
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.config import Settings
 from app.services.context import budget_for
@@ -151,6 +154,77 @@ def test_chat_model_requests_streaming_usage():
     model = build_chat_model(_settings())
     assert model.stream_usage is True
     assert model.max_tokens == 10000
+
+
+def test_deepseek_stream_preserves_reasoning_for_tool_followup_and_legacy_history():
+    requests = []
+    model = build_chat_model(_settings(llm_base_url="https://api.deepseek.com/v1", llm_model="deepseek-flash"))
+    tools = [{"type": "function", "function": {"name": "query_order", "parameters": {"type": "object", "properties": {}}}}]
+
+    def respond(request):
+        payload = json.loads(request.content)
+        requests.append(payload)
+        if len(requests) == 1:
+            deltas = [
+                {"role": "assistant", "reasoning_content": "先查询"},
+                {"reasoning_content": "订单。"},
+                {"tool_calls": [{"index": 0, "id": "call-1", "type": "function", "function": {"name": "query_order", "arguments": "{}"}}]},
+            ]
+        else:
+            deltas = [{"role": "assistant", "reasoning_content": "已查到。"}, {"content": "订单已发货。"}]
+        chunks = [{"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 0, "model": "deepseek-flash", "choices": [{"index": 0, "delta": delta, "finish_reason": None}]} for delta in deltas]
+        chunks.append({"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 0, "model": "deepseek-flash", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, text="".join("data: " + json.dumps(chunk, ensure_ascii=False) + "\n\n" for chunk in chunks) + "data: [DONE]\n\n")
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            model.async_client = AsyncOpenAI(api_key="test-key", base_url="https://api.deepseek.com/v1", http_client=client).chat.completions
+            bound = model.bind_tools(tools)
+            history = [HumanMessage(content="上一轮"), AIMessage(content="旧客服回答"), HumanMessage(content="查订单"),
+                       AIMessage(content="", tool_calls=[{"name": "query_order", "args": {"order_id": "1001"}, "id": "workflow-1"}]),
+                       ToolMessage(content="订单数据", tool_call_id="workflow-1")]
+            chunks = [chunk async for chunk in bound.astream(history)]
+            message = chunks[0]
+            for chunk in chunks[1:]:
+                message += chunk
+            assert message.additional_kwargs["reasoning_content"] == "先查询订单。"
+            followup = [*history, message, ToolMessage(content="已发货", tool_call_id="call-1")]
+            result = [chunk async for chunk in bound.astream(followup)]
+            assert any(chunk.content == "订单已发货。" for chunk in result)
+
+    asyncio.run(run())
+    first, second = requests
+    assert not any(m["role"] == "assistant" for m in first["messages"])
+    assert "旧客服回答" in json.dumps(first["messages"], ensure_ascii=False)
+    assert "订单数据" in json.dumps(first["messages"], ensure_ascii=False)
+    assistant = next(m for m in second["messages"] if m["role"] == "assistant")
+    assert assistant["reasoning_content"] == "先查询订单。"
+    assert assistant["tool_calls"][0]["id"] == "call-1"
+
+
+def test_deepseek_nonstream_reasoning_is_retained_for_later_requests():
+    model = build_chat_model(_settings(llm_base_url="https://api.deepseek.com/v1", llm_model="deepseek-flash"))
+
+    def respond(request):
+        return httpx.Response(200, json={
+            "id": "response", "object": "chat.completion", "created": 0, "model": "deepseek-flash",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {
+                "role": "assistant", "content": "回答", "reasoning_content": "思考过程",
+            }}],
+        })
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        model.client = OpenAI(api_key="test-key", base_url="https://api.deepseek.com/v1", http_client=client).chat.completions
+        response = model.invoke("问题")
+    payload = model._get_request_payload([HumanMessage(content="问题"), response, HumanMessage(content="追问")], tools=[{"type": "function", "function": {"name": "lookup"}}])
+    assert payload["messages"][1]["reasoning_content"] == "思考过程"
+
+
+def test_deepseek_non_thinking_mode_keeps_existing_tool_protocol():
+    model = build_chat_model(_settings(llm_base_url="https://api.deepseek.com/v1", llm_model="deepseek-flash", llm_reasoning_effort="none"))
+    messages = [HumanMessage(content="查订单"), AIMessage(content="", tool_calls=[{"name": "query_order", "args": {}, "id": "call-1"}]), ToolMessage(content="已发货", tool_call_id="call-1")]
+    payload = model._get_request_payload(messages, tools=[{"type": "function", "function": {"name": "query_order"}}])
+    assert [message["role"] for message in payload["messages"]] == ["user", "assistant", "tool"]
 
 
 def test_app_factory_constructs_separate_coreference_model_and_preserves_injection():

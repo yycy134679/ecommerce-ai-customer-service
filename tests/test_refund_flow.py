@@ -11,6 +11,7 @@ from langchain_core.tools import tool
 from sqlalchemy import select
 
 from app.agent.runtime import NoPendingOrderSelection
+from app.model import build_chat_model
 from app.db.models import LowConfidenceQuestion, Ticket
 from app.knowledge.retrieval import KnowledgeBase
 from app.knowledge.chunking import parse_document
@@ -102,6 +103,14 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         assert any(call["name"] == "query_order" for _, _, calls, _ in rows for call in calls)
         assert set(model.bind_calls[0]["names"]) == {"query_logistics", "suggest_actions", "query_promotions"}
         assert len(model.structured_seen) == 3  # 恢复不重跑指代消解、分类。
+        deepseek = build_chat_model(app.state.settings.model_copy(update={
+            "llm_base_url": "https://api.deepseek.com/v1", "llm_model": "deepseek-flash",
+            "llm_reasoning_effort": "medium",
+        }))
+        payload = deepseek._get_request_payload(model.seen[0], tools=[{"type": "function", "function": {"name": "query_logistics"}}])
+        assert all(message["role"] != "assistant" for message in payload["messages"])
+        assert chosen["order_id"] in json.dumps(payload["messages"], ensure_ascii=False)
+        assert "系统查询结果" in json.dumps(payload["messages"], ensure_ascii=False)
         ticket = client.post("/api/actions/create-refund", json={
             "session_id": "refund", "order_id": chosen["order_id"], "reason": "不想要了（七天无理由）",
             "description": "暂时不需要了",

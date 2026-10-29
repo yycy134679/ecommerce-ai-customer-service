@@ -2,7 +2,7 @@
 
 2026-10-28，[Issue #35](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/35) 的退款与换码验收中，本项目的 `qwen3.8-flash` 在 `LLM_REASONING_EFFORT=none` 时多次编造不存在的工具，包括 `query_refund_eligibility`、`query_refund_policy`、`query_refund_status` 和 `lookup_policy`。它还在只问退款材料或所选商品待确认时查询保修，并在退款资格未确认、按钮未显示时要求顾客点击“申请退款”，提及未实现的系统校验。明确工具名单和补充提示词后仍出现这些行为，见[真实验收记录](../../dev-notes/evidence-check.md)。
 
-本机继续使用 `qwen3.8-flash`，思考强度采用 `medium`。现有模型工厂发送 `reasoning_effort=medium`；关闭思考时发送 `enable_thinking=false`。[千问思考模式](https://platform.qianwenai.com/docs/developer-guides/text-generation/thinking)和 [Chat API 参数](https://platform.qianwenai.com/docs/api-reference/chat/openai-chat)说明了对应开关与强度。
+2026-10-28 验收时，本机使用 `qwen3.8-flash`，思考强度采用 `medium`。模型工厂发送 `reasoning_effort=medium`；关闭思考时发送 `enable_thinking=false`。[千问思考模式](https://platform.qianwenai.com/docs/developer-guides/text-generation/thinking)和 [Chat API 参数](https://platform.qianwenai.com/docs/api-reference/chat/openai-chat)说明了对应开关与强度。
 
 历史对比固定两题的首次决策输入与完整工具名单，每题每档各调用两次，不执行所选工具。该轮提示词还重复列出了可用工具：`none` 的 4 次中有 3 次选错工具，分别为不存在的退款资格工具、无关物流和无关保修；另一次正文根据待发货状态声称符合退款条件。`medium` 的 4 次均直接回答，没有工具调用，返回的思考 token 数为 93、257、188、57。这组小样本支持采用 `medium`；其中一次原始回答仍指引点击未显示的退款按钮，正文检查继续保留。原始结果与输入条件见验收记录的“同一输入的思考强度对比”。
 

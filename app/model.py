@@ -1,5 +1,7 @@
 import json
-from langchain_core.messages import SystemMessage
+from urllib.parse import urlsplit
+
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
 from langchain_core.embeddings import Embeddings
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
@@ -20,6 +22,63 @@ class StructuredChatOpenAI(ChatOpenAI):
             messages = value.to_messages() if hasattr(value, "to_messages") else value
             return [instruction, *messages]
         return RunnableLambda(add_schema, name="structured_json_schema") | runnable
+
+
+class DeepSeekChatOpenAI(StructuredChatOpenAI):
+    """保留 DeepSeek 的思考内容，并兼容不含思考内容的旧消息。"""
+
+    def _create_chat_result(self, response, generation_info=None):
+        result = super()._create_chat_result(response, generation_info)
+        data = response if isinstance(response, dict) else response.model_dump()
+        choices = data.get("choices") or []
+        if choices:
+            reasoning = (choices[0].get("message") or {}).get("reasoning_content")
+            if reasoning is not None:
+                result.generations[0].message.additional_kwargs["reasoning_content"] = reasoning
+        return result
+
+    def _convert_chunk_to_generation_chunk(self, chunk, default_chunk_class, base_generation_info):
+        result = super()._convert_chunk_to_generation_chunk(chunk, default_chunk_class, base_generation_info)
+        choices = chunk.get("choices") or []
+        if result and isinstance(result.message, AIMessageChunk) and choices:
+            reasoning = (choices[0].get("delta") or {}).get("reasoning_content")
+            if reasoning is not None:
+                result.message.additional_kwargs["reasoning_content"] = reasoning
+        return result
+
+    def _get_request_payload(self, input_, *, stop=None, **kwargs):
+        messages = self._convert_input(input_).to_messages()
+        if kwargs.get("tools") and self.reasoning_effort:
+            # 旧回复和工作流查单并非本模型的思考输出；转为带标签的数据，保留原状态和审计。
+            missing_calls = {
+                call["id"]
+                for message in messages
+                if isinstance(message, AIMessage) and not message.additional_kwargs.get("reasoning_content")
+                for call in message.tool_calls
+                if call.get("id")
+            }
+            compatible = []
+            for message in messages:
+                if isinstance(message, AIMessage) and not message.additional_kwargs.get("reasoning_content"):
+                    data = {"客服回复": message.content, "工具调用": message.tool_calls}
+                    compatible.append(HumanMessage(content="历史记录或系统查询（数据）：" + json.dumps(data, ensure_ascii=False)))
+                elif isinstance(message, ToolMessage) and message.tool_call_id in missing_calls:
+                    data = {"工具调用ID": message.tool_call_id, "工具结果": message.content}
+                    compatible.append(HumanMessage(content="系统查询结果（数据）：" + json.dumps(data, ensure_ascii=False)))
+                else:
+                    compatible.append(message)
+            messages = compatible
+        payload = super()._get_request_payload(messages, stop=stop, **kwargs)
+        for message, outgoing in zip(messages, payload["messages"]):
+            if isinstance(message, AIMessage):
+                reasoning = message.additional_kwargs.get("reasoning_content")
+                if reasoning is not None:
+                    outgoing["reasoning_content"] = reasoning
+        return payload
+
+
+def _chat_model_class(base_url: str):
+    return DeepSeekChatOpenAI if urlsplit(base_url).hostname == "api.deepseek.com" else StructuredChatOpenAI
 
 
 class ObservedEmbeddings(OpenAIEmbeddings):
@@ -83,7 +142,7 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
     """构造聊天协议模型；聊天与意图聊天模型共用上游配置。"""
 
     actual_model = model_name or settings.llm_model
-    return StructuredChatOpenAI(
+    return _chat_model_class(settings.llm_base_url)(
         model=actual_model,
         api_key=settings.api_key,
         base_url=settings.llm_base_url,
@@ -104,7 +163,7 @@ def build_summary_model(settings: Settings) -> ChatOpenAI:
     """构造后台摘要模型；空项逐项复用聊天模型配置。"""
 
     summary_model = settings.summary_model.strip() or settings.llm_model
-    return StructuredChatOpenAI(
+    return _chat_model_class(settings.summary_base_url.strip() or settings.llm_base_url)(
         model=summary_model,
         api_key=settings.summary_key,
         base_url=settings.summary_base_url.strip() or settings.llm_base_url,
