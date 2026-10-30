@@ -197,7 +197,10 @@ def test_current_knowledge_copy_reads_source_without_writing_it(tmp_path):
 
 def test_original_snapshot_rows_are_loaded_and_filtered_for_sqlite():
     root = Path(__file__).resolve().parents[1]
-    rows = load_original_rows(root / 'data/original-project-20261029/mysql-data.json')
+    snapshot = root / 'data/original-project-20261029/mysql-data.json'
+    if not snapshot.exists():
+        pytest.skip("本机原项目快照未安装")
+    rows = load_original_rows(snapshot)
 
     assert len(rows) == 52
     assert vectorized_count(rows) == 52
