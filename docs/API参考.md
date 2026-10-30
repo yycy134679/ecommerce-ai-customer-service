@@ -19,20 +19,22 @@
 | 事件 | 内容 |
 | --- | --- |
 | `session` | 本轮的会话 ID |
+| `progress_start` | `{id, label}`，知识检索或 Agent 步骤开始 |
+| `progress_end` | `{id, ok, result}`，对应步骤结束；模型异常时可能只有 `progress_start`，随后直接 `error` |
 | `token` | 本次新增的文本 |
 | `tool_start` | `{id, name, label, args}`，工具开始执行 |
-| `tool_end` | `{id, name, ok, attempts, status}`；`attempts` 为执行次数，统一工具节点的 `status` 为成功、失败、超时、校验拦下或权限拒绝；订单前置节点暂为 `null` |
+| `tool_end` | `{id, name, ok, attempts, status}`；`attempts` 为执行次数，统一工具节点的 `status` 为成功、失败、超时、校验拦下或权限拒绝；订单前置节点不携带 `status` |
 | `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，来自知识或退款政策证据闸，或业务出口成功的 `query_faq`，在首个 Agent `token` 前发送 |
-| `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id` |
+| `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id`。`refund_form` 只在退款售后出口、证据自检结果为完整或部分、退款资格已确认、不需要再确认订单且退款判定允许时出现；其他情况从最终动作和 `suggest_actions` 结果中一并过滤 |
 | `interrupt` | 订单选择为 `{kind:"select_order", orders:[...]}`；工单确认为 `{kind:"confirm_ticket", tool_call_id, confirmation_id, preview:{ticket_type, description}}`。本轮暂停，流正常结束，不发 `done` |
 | `done` | 本轮消息审计写入成功后发送，携带 `{turn_id:"稳定轮次标识"}`，用于后续反馈 |
 | `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，清理该会话检查点，恢复以 MySQL 已提交历史为准 |
 
-`message` 为空返回 422。传不存在的 `session_id` 时，以该 ID 新建会话。
+`message` 为空、超过 8000 字或超过单轮 token 上限时返回 422；`session_id` 长度为 1–128。传不存在的 `session_id` 时，以该 ID 新建会话。
 
 知识回答的 `token` 在证据闸通过、Agent 生成完成且引用校验通过后发送；前端仍逐字显示。漏引或乱引时先按本轮证据重写一次，仍不合格才只发送固定兜底，不发送 `sources`。`sources` 在第一个 Agent `token` 前发送，编号只对本轮回答有效；业务出口调用 `query_faq` 时，结果同样带本轮编号并发送来源。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。点击回答中的引用编号，会在编号附近展示来源浮层，内容为回答时随响应携带的原文。再次点击该编号、点击浮层外、点击“关闭”或按 Esc 可收起；滚动对话、调整窗口或开始新对话也会收起。浮层内可滚动长原文，并通过“打开原文知识块”查看原文页面。
 
-一轮正常事件的相对顺序是：`session` → 工具事件（如有）→ `sources`（如有）→ `token` → `actions`（如有）→ `done`。`sources` 可能在知识证据过闸后出现，也可能在业务出口成功调用 `query_faq` 后出现；两者都在首个 Agent token 前。`actions` 只来自最终 State，放在最后一段 token 之后；没有动作时不发这个事件。分类 JSON、工具参数和工具回合正文不会进入 `token`。
+一轮正常事件的相对顺序是：`session` 先发；知识出口的 `sources` 在 Agent 开始前发出，业务出口的 `sources` 在 `query_faq` 成功后发出；`progress_start`、`progress_end` 和工具事件随实际执行插入，可重复出现，也可能位于知识出口 `sources` 前后；`token` 只在最终回答时发出；`actions` 只来自最终 State，放在最后一段 token 之后；`done` 最后。没有对应内容时不发该事件。分类 JSON、工具参数和工具回合正文不会进入 `token`。
 
 ### 检查点与失败清理
 
@@ -54,9 +56,9 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 
 | 工具 | 入参 | 返回与约束 |
 | --- | --- | --- |
-| `query_order` | `order_id` | 订单状态、商品、金额、收货城市和 `tracking_no`；未发货或已取消订单的 `tracking_no` 为空 |
+| `query_order` | `order_id` | 订单状态、商品、金额和 `tracking_no`；`shipping_city` 当前未填充；状态为待付款、已付款、已发货或已签收，待付款和已付款订单的 `tracking_no` 为空；只允许查询当前演示顾客名下订单，陌生订单按权限拒绝返回“没有找到您的这笔订单” |
 | `query_logistics`（物流 MCP） | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
-| `query_product` | `product_id` | P1000 系列演示商品的价格和库存；MH- 系列型号规格走知识检索 |
+| `query_product` | `product_id` 或 `product_name`，至少提供一个 | P1000 系列演示商品的价格和库存；`product_name` 支持“猫粮”这类名称；MH- 系列型号规格走知识检索 |
 | `query_faq` | `keyword`、可选 `category` | 业务数据出口的常见问题工具；成功结果会按知识块 ID 去重并映射为 `sources`；知识和退款售后出口不绑定，由强制检索代替 |
 | `query_warranty`（售后 MCP） | `order_id` | 演示在保状态和保修期限 |
 | `query_return_status`（售后 MCP） | `order_id` | 演示退货处理进度 |
@@ -78,7 +80,7 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 
 工单取消时传 `confirmed:false`。确认值必须是布尔值，不能与 `order_id` 同传，否则返回 422。`confirmation_id` 由服务端为每次预览独立生成，不能用模型的 `tool_call_id` 代替；参数仍取服务端保存的预览，恢复请求不接受修改工单内容。
 
-没有待恢复操作、操作类型不匹配、确认标识过期或跨会话使用时，返回 HTTP 409。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写消息审计。恢复成功后发送工具结果、回答、可选动作和 `done`；重复恢复不能再次创建工单。取消的工具结果为权限拒绝，主力 Agent 回复取消。
+没有待恢复操作、操作类型不匹配、确认标识过期或跨会话使用时，返回 HTTP 409。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写消息审计。恢复成功后的 SSE 事件与普通轮相同：先发工具和进度事件，退款恢复还会在 Agent 前发 `sources`，随后是 `token`、可选 `actions` 和 `done`；`tool_end` 只带执行状态，不重复结果正文。重复恢复不能再次创建工单。取消的工具结果为权限拒绝，主力 Agent 回复取消。
 
 ### `POST /api/actions/create-refund`
 
@@ -102,7 +104,7 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 
 ### `POST /aftersales/extract`
 
-请求体 `{"text": "售后描述"}`，返回 `order_id`、`request_type`、`expected_solution`。`request_type` 固定为：退货退款、仅退款、换货、补发、维修、投诉、咨询、其他。模型输出不符合约定格式时返回 502。
+请求体 `{"text": "售后描述"}`，返回 `order_id`、`request_type`、`expected_solution`。`request_type` 固定为：退货退款、仅退款、换货、补发、维修、投诉、咨询、其他。文本不能为空白且最长 8000 字，否则返回 422；模型输出不符合约定格式时返回 502。
 
 ### 会话侧栏接口
 
@@ -121,7 +123,7 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | `POST /api/review/{id}/approve` | `{approved_answer:"核准答案"}`；同步写入知识材料并向量化，成功后才通过 |
 | `POST /api/review/{id}/reject` | 驳回待审缺口，不发布知识 |
 | `GET /api/observability/overview` | 成本与校准报表、最近十轮评估、审核数量和作业状态 |
-| `POST /api/observability/jobs/{name}` | 白名单 `cost-report`、`eval-flywheel`、`calibrate-confidence`；评估和校准须传 `{confirmed:true}`，受理返回 202 |
+| `POST /api/observability/jobs/{name}` | 白名单 `cost-report`、`eval-flywheel`、`calibrate-confidence`、`flywheel`、`refresh-suggestions`；`eval-flywheel`、`calibrate-confidence`、`refresh-suggestions` 须传 `{confirmed:true}`，受理返回 202 |
 
 反馈引用的轮次或审核项不存在时返回 404，重复审核、发布中换答或作业冲突返回 409，发布故障返回 502 并保留待审状态。上述接口沿用本机可信后台边界，没有独立的人员权限系统。
 
@@ -145,7 +147,29 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | `GET /api/kb/vectorize` | 查询补齐进度 |
 | `POST /api/kb/search` | 检索自测，请求支持 `{"query":"问题", "category":"精确品类，可省略"}`；品类在召回前过滤 |
 
+手工材料请求体为 `{"title","content_type","content"}`：标题 1–100 字且不能为空白；`content_type` 为 `faq`、`policy` 或 `manual`，默认 `manual`；正文不能为空白。请求层正文上限为 4 MiB 字符，存储层再按 UTF-8 字节限制 1 MiB。上传接口使用 multipart 的 `file` 字段，只接受 `.md` 和 `.txt`、UTF-8 编码且不超过 1 MiB 的文件；文件头可写 `content_type: spec`。检索问题 1–2000 字。
+
+材料文件不存在返回 404；内容不合约定返回 422；已有向量化任务运行时保存或重试返回 409；材料已保存但知识块入库失败返回 500，可按提示重试入库；检索时嵌入服务或向量库不可用返回 503。`POST /api/kb/vectorize` 受理返回 202。
+
 ### RAG 评估的版本与裁判结果
+
+| 方法与路径 | 作用 |
+| --- | --- |
+| `GET /api/rag-eval/dataset` | 当前题集、标注解析数、冲突数、模型与并发配置 |
+| `GET /api/rag-eval/runs` | 历史运行列表 |
+| `POST /api/rag-eval/runs` | 创建运行；请求支持 `mode`、`ids`、`buckets`，受理返回 202 |
+| `GET /api/rag-eval/runs/{run_id}` | 运行详情、分桶汇总和逐题结果 |
+| `GET /api/rag-eval/runs/{run_id}/progress` | 运行进度，裁剪逐题字段和题集快照 |
+| `POST /api/rag-eval/runs/{run_id}/stop` | 请求停止；当前组合结束后进入已停止 |
+| `POST /api/rag-eval/runs/{run_id}/resume` | 按同一快照续跑，受理返回 202 |
+| `GET /api/rag-eval/runs/{run_id}/report` | 汇总、分桶和报告结构 |
+| `GET /api/rag-eval/runs/{run_id}/export?format=json` | 导出逐题答案、证据、裁判和人工结论；`format=markdown` 导出报告与台账 |
+| `GET /api/rag-eval/runs/{run_id}/cases/{case_id}` | 单题详情和各策略结果 |
+| `GET /api/rag-eval/ledger?run_id=...` | 编造个案台账，`status` 支持 `pending`、`confirmed`、`false_positive`、`uncertain`、`all`，`page` 分页 |
+| `GET /api/rag-eval/runs/{run_id}/ledger/{case_id}/{strategy}` | 个案详情、裁判陈述和证据 |
+| `PUT /api/rag-eval/runs/{run_id}/ledger/{case_id}/{strategy}/claims/{claim_index}` | 保存单条人工结论和可选备注 |
+
+创建运行和续跑受理返回 202，停止请求返回当前运行状态。运行、题目或个案不存在返回 404；有运行正在进行等冲突返回 409；题集、模式、标注或导出格式不合约定返回 422；导出仅支持 `json` 和 `markdown`。
 
 `GET /api/rag-eval/runs/{run_id}` 返回总体 `summary`、分桶 `buckets` 和逐题原始 `results`；`GET /api/rag-eval/runs/{run_id}/progress` 沿用汇总，但裁剪逐题字段。某策略混用裁判版本时，对应汇总设 `mixed_versions:true`，答案覆盖、完整回答、忠实度、可答误拒和拒答通过率均为 `null`，有效样本数为 0；检索指标与原始分数继续保留。
 
@@ -160,7 +184,7 @@ v4 的 `judgment` 保留 `refused`、`refusal_reason`、`statement_reviews`，�
 | `knowledge_chunks` | 知识块原文、分类、问法、答案、章节路径、关键条款标记、前后块指针和向量化状态 |
 | `qa_extraction_staging` | 历史对话抽取的暂存问答，按批次记录抽取、保留或丢弃状态 |
 | `conversations` | 会话壳：会话 ID、用户、处理状态、最近梗概投影、摘要覆盖锚点和层 1 起点锚点 |
-| `messages` | 消息流水：user / assistant 及历史 tool 行；新轮保存正文和 assistant 工具调用参数，工具结果留在检查点 |
+| `messages` | 消息流水：新轮只写 user 和 assistant 正文，以及 assistant 消息上的工具调用参数；工具结果留在检查点；种子数据和旧演示历史中可能出现 tool 行 |
 | `conversation_summaries` | 只追加的会话梗概段：会话、段号、起止消息 ID、内容和创建时间 |
 | `tool_audit_logs` | 调用所属会话、tool_call_id、工具名、来源与 MCP Server、参数、500 字结果摘要、状态、错误、重试次数、耗时和时间；无外键，写入失败不影响执行 |
 | `tickets` | 工单号、关联会话、可空的 `order_id`、问题描述、类型、状态、创建时间；退款工单保存订单号 |

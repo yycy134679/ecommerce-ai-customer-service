@@ -14,7 +14,9 @@
 
 ## 33 道题如何修正
 
-| 主题 | 题号 | 当前标准 |
+下表是 pet300-v2 当时的标准，不是当前知识库政策。该版本的运费为未满 6 元；当前知识库已改为满 99 元包邮、未满 10 元，当前评估使用 `evaluations/current-shipping-20261029.json` 更新 A27、A28，不套用本表。
+
+| 主题 | 题号 | pet300-v2 标准 |
 | --- | --- | --- |
 | 运费 | A5、E1、E41 | 单笔实付满 99 元免基础运费；未满收 6 元；指定偏远地区附加 12 元，不参与包邮；有效会员权益只抵基础运费 |
 | 退款到账 | A8、C2、E2、E24 | 原路退回，具体到账时间取决于支付渠道，不把处理时限当作到账承诺 |
@@ -30,8 +32,7 @@ D3（纸质发票）和 D30（日本配送）有明确答案，改为可答；A2
 ## 检查与历史依据
 
 ```bash
-uv run python evaluations/pet300/validate.py
-uv run python evaluations/pet300/validate.py --kb-dir /path/to/current-docs
+uv run python evaluations/pet300/validate.py --kb-dir tests/fixtures/pet300-v2-knowledge
 ```
 
-检查旧版时，使用 `--annotations evaluations/pet300/annotations.v1.json --kb-dir /path/to/original-docs`。旧版引文对应修正前知识，不能用当前知识重新解释旧分数。
+默认的 `--kb-dir knowledge` 指向当前知识库；当前运费等政策已变化，pet300-v2 的修正引文对不上，会报告 37 项失败。检查旧版时，使用 `--annotations evaluations/pet300/annotations.v1.json --kb-dir /path/to/original-docs`，并把 `--kb-dir` 指向 pet300-v2 对应的历史知识快照；旧版引文对应修正前知识，不能用当前知识重新解释旧分数。
