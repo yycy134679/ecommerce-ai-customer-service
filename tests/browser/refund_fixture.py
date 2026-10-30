@@ -30,17 +30,17 @@ model = FakeChatModel(
         {'intent': '退款退货', 'confidence': .99},
         {
             'outcome': 'complete',
-            'reason': '政策明确说明未发货订单可以申请退款',
+            'reason': '政策与订单条件齐全',
             'missing': [],
-            'source_ids': [],
+            'source_ids': [1],
             'refund_eligibility_confirmed': True,
             'eligibility_source_id': 1,
-            'eligibility_quote': '订单未发货时可以申请退款。',
+            'eligibility_quote': '自签收之日起 7 天内',
         },
     ],
     turns=[
         {'tool_calls': [{'name': 'suggest_actions', 'args': {'actions': ['refund_form']}, 'id': 'apply'}]},
-        {'text': '这单尚未发货，可申请退款。[1]'},
+        {'text': '已签收且条件满足时可以申请退款。[1]'},
     ],
 )
 app = create_app(settings, chat_model=model, intent_model=model, summary_model=FakeChatModel(fail=True))
@@ -48,7 +48,25 @@ Base.metadata.create_all(app.state.database.engine)
 app.state.vector_store = InMemoryVectorStore()
 app.state.embeddings = FakeEmbeddings()
 app.state.knowledge = KnowledgeBase(app.state.database, app.state.vector_store, app.state.embeddings, min_score=-1)
-index_chunks(app, [dict(category='退款政策', questions='未发货订单如何退款', answer='订单未发货时可以申请退款。')])
+index_chunks(app, [dict(
+    category='退款政策',
+    questions='已签收订单如何退款',
+    answer=(
+        '自签收之日起 7 天内，商品完好且不影响二次销售可以申请退款；'
+        '定制类、生鲜类商品除外；猫砂等消耗品不支持退货。'
+    ),
+)])
+
+original_stream_turn = app.state.agent_runtime.stream_turn
+
+
+async def stream_turn(conversation_id, message):
+    """浏览器验收使用顾客 b 的已签收订单 9995；聊天接口默认顾客为 guest。"""
+    async for event in original_stream_turn(conversation_id, message, customer_id='b'):
+        yield event
+
+
+app.state.agent_runtime.stream_turn = stream_turn
 
 
 @app.get('/__test__/tickets')

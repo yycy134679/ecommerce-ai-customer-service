@@ -179,13 +179,16 @@ test('退款端到端：真实 SSE 接口、LangGraph 暂停恢复和工单落�
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 960 }, reducedMotion: 'reduce' });
   await page.goto(base);
-  await page.locator('#message').fill('我要退款');
+  await page.locator('#message').fill(
+    '订单9995昨天收到，商品完好，不影响二次销售，普通商品，不是猫砂，也不是消耗品，页面没有标注不支持无理由退货，我要退款',
+  );
   await page.locator('#send').click();
   await page.locator('.order-card').first().waitFor();
   await page.waitForFunction(() => !document.querySelector('#send').disabled);
   const count = await page.locator('.order-card').count();
   assert.ok(count >= 4 && count <= 6);
-  const card = page.locator('.order-card').first();
+  const card = page.locator('[data-order-id="9995"]');
+  assert.match(await card.innerText(), /已签收/);
   const orderId = await card.getAttribute('data-order-id');
   await card.click();
   const apply = page.getByRole('button', { name: '申请退款', exact: true });
