@@ -44,7 +44,7 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 
 证据自评与部分回答改造已通过退款、换码真实复测及离线测试，工具保持动态发现与绑定，见 [Issue #35 验收记录](dev-notes/evidence-check.md)。
 
-多轮对话与退款售后体验的记录见 [Issue #38 记录](dev-notes/dialogue-experience.md)。2026-10-30 的离线运行仍有 11 项失败，真实模型检查也记录了正文核对、检索和动作一致性方面的遗留问题；修改相关内容时先核对这份记录。
+多轮对话与退款售后体验的记录见 [Issue #38 记录](dev-notes/dialogue-experience.md)。2026-10-30 的全量离线运行收集 818 项并全部通过；真实模型检查仍记录了正文核对、检索和动作一致性方面的遗留问题；修改相关内容时先核对这份记录。
 
 三层上下文历史验收见 [第七章开发记录](dev-notes/ch07.md)，第六章历史评估见 [开发记录](dev-notes/ch06.md)；任务状态以 GitHub issue 为准。
 
