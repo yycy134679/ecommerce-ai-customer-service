@@ -153,7 +153,7 @@ git diff --check
 
 2026-10-28 的证据检查改造通过 647 项离线测试，以及退款选单、商品不一致换码两条真实复测，见[验收记录](dev-notes/evidence-check.md)。真实模型评估需先获得授权；知识、标注、模型或相关实现变化后新建运行，保留历史报告与快照。
 
-2026-10-30 的多轮对话与退款售后改造记录见[多轮对话与售后体验](dev-notes/dialogue-experience.md)。离线测试当前收集 805 项并全部通过；真实模型检查仍记录了检索和动作一致性方面的遗留问题。正文发送改造的离线验证与真实流式验收结果见[开发记录](dev-notes/streaming-answer-delivery.md)。
+2026-10-30 的多轮对话与退款售后改造记录见[多轮对话与售后体验](dev-notes/dialogue-experience.md)。离线测试当前收集 815 项并全部通过；修复后的七组真实对话复测全部通过，见[复测报告](data/dialogue-acceptance/20261030-232753/report.md)；较早的真实模型检查仍记录了检索和动作一致性方面的遗留问题。正文发送改造的离线验证与真实流式验收结果见[开发记录](dev-notes/streaming-answer-delivery.md)。
 
 ## 项目结构
 

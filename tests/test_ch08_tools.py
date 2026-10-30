@@ -64,6 +64,118 @@ def test_missing_description_is_returned_without_preview(make_app):
     assert not ticket_rows(app)
 
 
+def test_order_required_ticket_asks_before_preview_and_accepts_later_order(make_app):
+    model = FakeChatModel(structured_args={"intent": "人工", "confidence": .99}, turns=[
+        {"tool_calls": [{"id": "ticket-1", "name": "create_ticket",
+                         "args": {"ticket_type": "维修", "description": "自动饮水机漏水，需要维修"}}]},
+        {"text": "请提供购买自动饮水机的订单号。"},
+        {"tool_calls": [{"id": "ticket-2", "name": "create_ticket",
+                         "args": {"ticket_type": "维修", "description": "自动饮水机漏水，需要维修"}}]},
+        {"text": "已受理。"},
+    ])
+    app = make_app(model)
+    with TestClient(app) as client:
+        first = parse_sse(client.post('/chat/stream', json={
+            "session_id": "need-order", "message": "自动饮水机漏水了，帮我建个工单维修",
+        }).text)
+        assert not any(name == "interrupt" for name, _ in first)
+        state = client.portal.call(
+            app.state.agent_runtime.graph.aget_state, {"configurable": {"thread_id": "need-order"}},
+        ).values
+        assert state["ticket_draft"]["status"] == "needs_order"
+        assert state["ticket_requested"] is True
+        assert not ticket_rows(app)
+        second = parse_sse(client.post('/chat/stream', json={
+            "session_id": "need-order", "message": "订单 2002 的自动饮水机漏水了，帮我建个工单维修",
+        }).text)
+        assert second[-1][0] == "interrupt"
+        preview = second[-1][1]
+        assert preview["preview"]["order_id"] == "2002"
+        assert preview["preview"]["product_name"] == "自动饮水机"
+        result = client.post('/api/actions/resume', json={
+            "session_id": "need-order", "confirmed": True,
+            "confirmation_id": preview["confirmation_id"],
+        })
+        assert result.status_code == 200
+    rows = ticket_rows(app)
+    assert len(rows) == 1 and rows[0].order_id == "2002"
+    assert [row.status for row in audits(app) if row.tool_name == 'create_ticket'] == ['权限拒绝', '成功']
+
+
+def test_ticket_uses_order_from_recent_dialogue(make_app):
+    model = FakeChatModel(
+        structured_queue=[{"intent": "售后", "confidence": .95}, {"intent": "人工", "confidence": .99}],
+        turns=[
+            {"tool_calls": [{"id": "ticket-1", "name": "create_ticket",
+                             "args": {"ticket_type": "补发", "description": "智能猫砂盆缺少电源适配器，需要补发"}}]},
+            {"text": "已受理。"},
+        ],
+    )
+    app = make_app(model, evidence_selfcheck=False)
+    with TestClient(app) as client:
+        parse_sse(client.post('/chat/stream', json={
+            "session_id": "recent-order", "message": "订单 1001 的智能猫砂盆收到时少了电源适配器，怎么办？",
+        }).text)
+        events = parse_sse(client.post('/chat/stream', json={
+            "session_id": "recent-order", "message": "帮我建个工单登记一下。",
+        }).text)
+        assert events[-1][0] == "interrupt"
+        preview = events[-1][1]
+        assert preview["preview"]["order_id"] == "1001"
+        assert preview["preview"]["product_name"] == "智能猫砂盆"
+        result = client.post('/api/actions/resume', json={
+            "session_id": "recent-order", "confirmed": True,
+            "confirmation_id": preview["confirmation_id"],
+        })
+        assert result.status_code == 200
+    rows = ticket_rows(app)
+    assert len(rows) == 1 and rows[0].order_id == "1001" and rows[0].ticket_type == "补发"
+
+
+def test_ticket_rejects_order_with_different_product(make_app):
+    model = FakeChatModel(structured_args={"intent": "人工", "confidence": .99}, turns=[
+        {"tool_calls": [{"id": "ticket-1", "name": "create_ticket",
+                         "args": {"ticket_type": "维修", "description": "自动饮水机漏水，需要维修"}}]},
+        {"text": "请提供购买自动饮水机的订单号。"},
+    ])
+    app = make_app(model)
+    with TestClient(app) as client:
+        events = parse_sse(client.post('/chat/stream', json={
+            "session_id": "mismatch-order",
+            "message": "订单 1001 的自动饮水机漏水了，帮我建个工单维修",
+        }).text)
+        state = client.portal.call(
+            app.state.agent_runtime.graph.aget_state, {"configurable": {"thread_id": "mismatch-order"}},
+        ).values
+    assert not any(name == "interrupt" for name, _ in events)
+    assert state["ticket_draft"]["status"] == "order_mismatch"
+    assert not ticket_rows(app)
+    assert [row.status for row in audits(app) if row.tool_name == 'create_ticket'] == ['权限拒绝']
+
+
+def test_consult_ticket_does_not_require_order(make_app):
+    model = FakeChatModel(structured_args={"intent": "人工", "confidence": .99}, turns=[
+        {"tool_calls": [{"id": "ticket-1", "name": "create_ticket",
+                         "args": {"ticket_type": "咨询", "description": "咨询猫粮保存方法"}}]},
+        {"text": "已记录。"},
+    ])
+    app = make_app(model)
+    with TestClient(app) as client:
+        events = parse_sse(client.post('/chat/stream', json={
+            "session_id": "consult", "message": "帮我建个工单咨询猫粮保存方法",
+        }).text)
+        assert events[-1][0] == "interrupt"
+        preview = events[-1][1]
+        assert "order_id" not in preview["preview"]
+        result = client.post('/api/actions/resume', json={
+            "session_id": "consult", "confirmed": True,
+            "confirmation_id": preview["confirmation_id"],
+        })
+        assert result.status_code == 200
+    rows = ticket_rows(app)
+    assert len(rows) == 1 and rows[0].ticket_type == "咨询" and rows[0].order_id is None
+
+
 def test_unsolicited_ticket_is_denied(make_app):
     app = make_app(ticket_model())
     with TestClient(app) as client:

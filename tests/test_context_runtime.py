@@ -206,13 +206,15 @@ def test_resume_finishes_with_layer_settlement_and_summary(make_app):
     app.state.knowledge = PolicyKnowledge()
     app.state.summary_model = FakeChatModel(turns=[{"text": '{"summary":"顾客要求退款，尚未完成申请。"}'}])
     with TestClient(app) as client:
-        for question in ("我要退款", "继续退款"):
-            response = client.post("/chat/stream", json={"message": question, "session_id": "context-session"})
-            events = parse_sse(response.text)
-            assert events[-1][0] == "interrupt"
-            order = events[-1][1]["orders"][0]["order_id"]
-            resumed = client.post("/api/actions/resume", json={"session_id": "context-session", "order_id": order})
-            assert parse_sse(resumed.text)[-1][0] == "done"
+        response = client.post("/chat/stream", json={"message": "我要退款", "session_id": "context-session"})
+        events = parse_sse(response.text)
+        assert events[-1][0] == "interrupt"
+        order = events[-1][1]["orders"][0]["order_id"]
+        resumed = client.post("/api/actions/resume", json={"session_id": "context-session", "order_id": order})
+        assert parse_sse(resumed.text)[-1][0] == "done"
+        # 同一笔退款再次追问时沿用已确认订单，不再重复选单。
+        response = client.post("/chat/stream", json={"message": "继续退款", "session_id": "context-session"})
+        assert parse_sse(response.text)[-1][0] == "done"
         client.portal.call(app.state.agent_runtime.wait_for_summaries)
         assert summary_rows(app)
 

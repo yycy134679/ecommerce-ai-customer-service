@@ -35,6 +35,7 @@ COREFERENCE_PROMPT = """先判断本轮原话能否独立理解，再结合近�
 例如，前文谈到某型号饮水机的滤芯，追问「滤芯能水洗吗」时补上该型号；前文谈到退款到账的工作日，追问「周末算吗」时补上退款到账话题。没有这些前文时不添加商品型号或退款话题。
 保留商品名、型号、数字、否定和限制条件；不得引入输入里没有的事实。
 order_id 只能从输入明确出现过的订单号中选择，不能把金额、商品型号或物流单号当订单号；没有则填 null。
+近期对话正在确认订单，顾客回复「就 1001 吧」这类明确选择时，把订单号补入完整问题，order_id 填该订单号，about_specific_order=true。
 「我要退款」「它能退吗」「少了一件要补发」在处理具体购买，about_specific_order=true，即使没有单号。
 「我想申请退款，需要准备哪些信息？」表达了本人办理退款的意图，应判 about_specific_order=true，即使同时询问准备材料且没有单号。
 「退货政策是什么」「退款多久到账」「维修政策是什么」是一般规则，about_specific_order=false。
@@ -71,6 +72,26 @@ def mentioned_order_ids(text: str) -> set[str]:
     if re.fullmatch(r"\d{1,32}", text.strip()):
         identifiers.add(text.strip())
     return {value for value in identifiers if not value.upper().startswith("TRK")}
+
+
+ORDER_SELECTION_PATTERN = re.compile(
+    r"\s*(?:就|选|用|那)?\s*(?:订单\s*)?(\d{1,32})\s*(?:吧|号|的)?[。！!，,\s]*"
+)
+
+
+def is_order_selection(text: str) -> bool:
+    """判断本轮是否是只给出订单号的选择回复。"""
+
+    return ORDER_SELECTION_PATTERN.fullmatch(text) is not None
+
+
+def explicit_selected_order_id(text: str) -> str | None:
+    """识别顾客在确认订单时直接说出的唯一订单号。"""
+    identifiers = mentioned_order_ids(text)
+    if len(identifiers) == 1:
+        return next(iter(identifiers))
+    match = ORDER_SELECTION_PATTERN.fullmatch(text)
+    return match.group(1) if match else None
 
 
 def recent_order_ids(messages: list[BaseMessage], limit: int) -> set[str]:

@@ -40,8 +40,9 @@ from .intent import (
     IntentDecision, IntentLabel, INTENT_PROMPT,
 )
 from .query import (
-    COREFERENCE_PROMPT, CoreferenceDecision, mentioned_order_ids,
-    mentioned_product_models, mentioned_product_models_ordered, recent_order_ids,
+    COREFERENCE_PROMPT, CoreferenceDecision, explicit_selected_order_id,
+    is_order_selection, mentioned_order_ids, mentioned_product_models,
+    mentioned_product_models_ordered, recent_order_ids,
 )
 from .refund import (
     build_refund_case, finalize_refund_case, model_refund_case, refund_order_from_history,
@@ -613,7 +614,23 @@ class WorkflowNodes:
                 elif product_ambiguous:
                     product_models = ordered_models or sorted(names)
                     product_reference = "ambiguous"
-            order_id = decision.order_id if decision.about_specific_order and not rejected and not ambiguous else None
+            explicit_selection = explicit_selected_order_id(original)
+            selected_order = (explicit_selection if is_order_selection(original)
+                              and explicit_selection in known
+                              and not rejected and not ambiguous else None)
+            if selected_order:
+                product_ambiguous = False
+                resolved = (decision.resolved_query or "").strip()
+                if resolved == original.strip() or str(selected_order) not in resolved:
+                    prior_question = next(
+                        (item["content"] for item in reversed(user_turns) if item["content"].strip()),
+                        original,
+                    )
+                    query = f"订单 {selected_order}：{prior_question}"
+            order_id = selected_order or (
+                decision.order_id if decision.about_specific_order and not rejected and not ambiguous else None
+            )
+            about_specific_order = decision.about_specific_order or bool(selected_order)
             active_refund_order_id = state.get("active_refund_order_id")
             if (not active_refund_order_id and order_id is None
                     and (request_kind(query) in {"return_refund", "refund_only"}
@@ -621,7 +638,7 @@ class WorkflowNodes:
                 active_refund_order_id = refund_order_from_history(messages, state.get("customer_id"))
             return {
                 "resolved_query": query, "order_id": order_id,
-                "about_specific_order": decision.about_specific_order,
+                "about_specific_order": about_specific_order,
                 "active_refund_order_id": active_refund_order_id,
                 "turn_resolution": {
                     "order_candidates": sorted(recent_ids),
@@ -675,6 +692,13 @@ class WorkflowNodes:
             "intent_primary_error": None,
         }
         recent = self._context_dialogue(state)
+        recent_orders = recent_order_ids(state.get("messages") or [], self.recent_message_limit)
+        recent_orders.update(
+            order_id
+            for item in recent if item.get("role") == "user"
+            for order_id in mentioned_order_ids(item["content"])
+        )
+        unique_recent_order = next(iter(recent_orders)) if len(recent_orders) == 1 else None
         from ..tools.ticket_request import ticket_request_state, ticket_topic_switched
         requested = ticket_request_state(state.get("ticket_requested", False), state["user_message"])
         explicit_request = ticket_request_state(False, state["user_message"])
@@ -706,14 +730,23 @@ class WorkflowNodes:
                 candidate = next(iter(current_orders))
                 if owns_demo_order(state["customer_id"], candidate):
                     ticket_order_candidate = candidate
+            if (requested and not state.get("order_id") and not ticket_order_candidate
+                    and unique_recent_order
+                    and owns_demo_order(state["customer_id"], unique_recent_order)):
+                ticket_order_candidate = unique_recent_order
             refund_continuation = (
                 looks_like_refund_followup(state["user_message"])
                 or request_kind(state["user_message"]) in {"return_refund", "refund_only"}
             )
+            if (not active_order and refund_continuation and not state.get("order_id")
+                    and state.get("about_specific_order") and not current_orders
+                    and unique_recent_order
+                    and owns_demo_order(state["customer_id"], unique_recent_order)):
+                active_order = unique_recent_order
             if (not pure_small_talk and not requested and not state.get("order_id")
                     and not (state.get("trace") or {}).get("order_ambiguous")
                     and not (state.get("trace") or {}).get("product_ambiguous")
-                    and active_order
+                    and state.get("about_specific_order") and active_order
                     and intent not in {IntentLabel.COMPLAINT, IntentLabel.HUMAN,
                                        IntentLabel.SMALL_TALK, IntentLabel.LOGISTICS}
                     and refund_continuation
@@ -859,7 +892,11 @@ class WorkflowNodes:
                 "trace": _merge_trace(state, order_fetch="failed", order_id=order_id),
             }
         order_data = outcome.data
-        if mode == "selected" and isinstance(order_data, dict):
+        selected_by_customer = mode == "selected" or (
+            bool(order_id)
+            and explicit_selected_order_id(state["user_message"]) == str(order_id)
+        )
+        if selected_by_customer and isinstance(order_data, dict):
             order_data = {**order_data, "selection_source": "customer_selected"}
         messages = [AIMessage(content="", tool_calls=[call]),
                     ToolMessage(content=outcome.as_tool_content(), tool_call_id=call["id"])]

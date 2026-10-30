@@ -710,6 +710,122 @@ def test_refund_followup_passes_order_and_recent_dialogue_to_selfcheck(make_app)
     assert not state["action_suggestions"]
 
 
+def test_refund_followup_reuses_active_order_without_selector(make_app):
+    model = FakeChatModel(
+        coreference_queue=[
+            coref("订单 2002 的自动饮水机漏水了，能退吗", "2002"),
+            coref("那帮我退款吧", None, specific=True),
+        ],
+        structured_queue=[
+            {"intent": "退款退货", "confidence": 0.95},
+            {"outcome": "complete", "reason": "已有订单与退款政策", "missing": [], "source_ids": []},
+            {"intent": "其他", "confidence": 0.6},
+            {"outcome": "complete", "reason": "延续上一轮退款", "missing": [], "source_ids": []},
+        ],
+        turns=[
+            {"text": "订单 2002 已签收，可以按退货政策申请退款。[1]"},
+            {"text": "已按订单 2002 继续办理退款。"},
+        ],
+    )
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        first = post_chat(client, "订单 2002 的自动饮水机漏水了，能退吗", "active-order")
+        assert not any(name == "interrupt" for name, _ in first)
+        second = post_chat(client, "那帮我退款吧", "active-order")
+        state = snapshot(client, app, "active-order").values
+
+    assert not any(name == "interrupt" for name, _ in second)
+    assert state["route"] == "退款售后"
+    assert state["order_id"] == "2002"
+    assert state["trace"]["refund_followup_reused_order"] == "2002"
+    assert "订单 2002" in state["resolved_query"]
+    assert sum(
+        name == "tool_start" and data["name"] == "query_order" and data["args"]["order_id"] == "2002"
+        for name, data in second
+    ) == 1
+
+
+def test_refund_followup_reuses_only_recent_order_without_selfcheck(make_app):
+    model = FakeChatModel(
+        coreference_queue=[coref("订单 2002 状态", "2002"), coref("那帮我退款吧", None, specific=True)],
+        structured_queue=[{"intent": "订单", "confidence": 0.95}, {"intent": "其他", "confidence": 0.6}],
+        turns=[
+            {"text": "订单 2002 待付款。"},
+            {"text": "已按订单 2002 继续办理退款。"},
+        ],
+    )
+    app = make_app(model)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        first = post_chat(client, "订单 2002 状态", "recent-refund")
+        assert first[-1][0] == "done"
+        second = post_chat(client, "那帮我退款吧", "recent-refund")
+        state = snapshot(client, app, "recent-refund").values
+
+    assert not any(name == "interrupt" for name, _ in second)
+    assert state["order_id"] == "2002"
+    assert state["trace"]["refund_followup_reused_order"] == "2002"
+
+
+def test_general_refund_policy_question_does_not_reuse_active_order(make_app):
+    model = FakeChatModel(
+        coreference_queue=[
+            coref("订单 2002 的自动饮水机漏水了，能退吗", "2002"),
+            coref("退款多久到账", None, specific=False),
+        ],
+        structured_queue=[
+            {"intent": "退款退货", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+        ],
+        turns=[
+            {"text": "订单 2002 可以按退货政策核对条件。[1]"},
+            {"text": "退款一般原路退回，具体到账时间以支付渠道为准。[1]"},
+        ],
+    )
+    app = make_app(model)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        first = post_chat(client, "订单 2002 的自动饮水机漏水了，能退吗", "general-policy")
+        assert first[-1][0] == "done"
+        second = post_chat(client, "退款多久到账", "general-policy")
+        state = snapshot(client, app, "general-policy").values
+
+    assert state["order_id"] is None
+    assert state["trace"].get("refund_followup_reused_order") is None
+    assert not any(
+        name == "tool_start" and data["name"] == "query_order"
+        for name, data in second
+    )
+
+
+def test_order_selection_updates_query_and_selfcheck_source(make_app):
+    model = refund_model("我要退款")
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "complete", "reason": "已选订单且有退款政策", "missing": [], "source_ids": []},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client, "我要退款", "selected-order")
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        response = client.post(
+            "/api/actions/resume", json={"session_id": "selected-order", "order_id": chosen},
+        )
+        assert response.status_code == 200
+        state = snapshot(client, app, "selected-order").values
+
+    assert state["order_id"] == chosen
+    assert f"订单 {chosen}" in state["resolved_query"]
+    assert state["trace"]["order_ambiguous"] is False
+    assert state["trace"]["product_ambiguous"] is False
+    assert state["turn_resolution"]["order_source"] == "customer_selected"
+    request = json.loads(model.structured_seen[-1][-1].content)
+    assert request["order_data"]["selection_source"] == "customer_selected"
+    assert "不得仅因近期对话出现多笔订单而再次要求选择" in model.structured_seen[-1][0].content
+
+
 def test_ambiguous_followup_does_not_choose_between_recent_orders(make_app):
     model = FakeChatModel(
         coreference_queue=[
@@ -736,6 +852,44 @@ def test_ambiguous_followup_does_not_choose_between_recent_orders(make_app):
     assert events[-1][0] == "interrupt"
     assert {"1001", "2002"} <= {order["order_id"] for order in events[-1][1]["orders"]}
     assert not any(name == "tool_start" and data["name"] == "query_order" for name, data in events)
+
+
+def test_typed_order_choice_after_ambiguity_binds_selected_order(make_app):
+    model = FakeChatModel(
+        coreference_queue=[
+            coref("帮我看下订单 1001 和 2002", None, specific=False),
+            coref("它能退吗", None, specific=True),
+            coref("就 1001 吧", None, specific=False),
+        ],
+        structured_queue=[
+            {"intent": "订单", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+            {"outcome": "complete", "reason": "顾客已明确选择订单", "missing": [], "source_ids": []},
+        ],
+        turns=[
+            {"text": "订单 1001 已发货，订单 2002 待付款。"},
+            {"text": "请按订单 1001 的退货政策核对条件。[1]"},
+        ],
+    )
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        first = post_chat(client, "帮我看下订单 1001 和 2002", "typed-choice")
+        assert first[-1][0] == "done"
+        second = post_chat(client, "它能退吗", "typed-choice")
+        assert second[-1][0] == "interrupt"
+        assert second[-1][1]["kind"] == "select_order"
+        third = post_chat(client, "就 1001 吧", "typed-choice")
+        state = snapshot(client, app, "typed-choice").values
+
+    assert not any(name == "interrupt" for name, _ in third)
+    assert state["order_id"] == "1001"
+    assert state["resolved_query"].startswith("订单 1001：")
+    assert state["trace"]["order_ambiguous"] is False
+    assert state["trace"]["product_ambiguous"] is False
+    request = json.loads(model.structured_seen[-1][-1].content)
+    assert request["order_data"]["selection_source"] == "customer_selected"
 
 
 def test_unowned_refund_order_only_shows_customer_orders(make_app):

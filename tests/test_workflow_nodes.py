@@ -237,6 +237,24 @@ def test_product_recommendations_do_not_make_customer_reference_ambiguous(make_a
     assert state['trace']['product_ambiguous'] is False
 
 
+def test_plural_product_reference_expands_every_mentioned_model(make_app):
+    model = FakeChatModel(coreference_queue=[{
+        'resolved_query': '它们分别多久换一次滤芯', 'order_id': None, 'about_specific_order': False,
+    }])
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state('它们分别多久换一次滤芯？', messages=[
+        HumanMessage(content='MH-W20 和 MH-W40 的滤芯多久换一次？'),
+        AIMessage(content='MH-W20 建议 2 到 4 周，MH-W40 建议 4 周。'),
+        HumanMessage(content='它们分别多久换一次滤芯？'),
+    ])
+    state.update(run_node(nodes.resolve_coreference(state)))
+    assert state['trace']['product_ambiguous'] is False
+    assert state['trace']['product_reference'] == 'plural'
+    assert state['trace']['product_models'] == ['MH-W20', 'MH-W40']
+    assert 'MH-W20' in state['resolved_query'] and 'MH-W40' in state['resolved_query']
+    assert '它们' not in state['resolved_query']
+
+
 def test_knowledge_fallback_does_not_request_a_known_model_again(make_app):
     _, nodes = workflow_nodes(make_app, FakeChatModel())
     state = turn_state('滤芯能水洗吗', resolved_query='MH-W20 滤芯能水洗吗',
