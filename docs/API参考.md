@@ -21,20 +21,22 @@
 | `session` | 本轮的会话 ID |
 | `progress_start` | `{id, label}`，知识检索或 Agent 步骤开始 |
 | `progress_end` | `{id, ok, result}`，对应步骤结束；模型异常时可能只有 `progress_start`，随后直接 `error` |
-| `token` | 本次新增的文本 |
+| `token` | 模型生成中持续发送的正文分片，固定兜底也使用该事件；包含工具回合前言；分类 JSON、工具参数和 reasoning 内容不进入 |
 | `tool_start` | `{id, name, label, args}`，工具开始执行 |
 | `tool_end` | `{id, name, ok, attempts, status}`；`attempts` 为执行次数，统一工具节点的 `status` 为成功、失败、超时、校验拦下或权限拒绝；订单前置节点不携带 `status` |
-| `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，来自知识或退款政策证据闸，或业务出口成功的 `query_faq`，在首个 Agent `token` 前发送 |
-| `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id`。`refund_form` 只在退款售后出口、证据自检结果为完整或部分、退款资格已确认、不需要再确认订单且退款判定允许时出现；其他情况从最终动作和 `suggest_actions` 结果中一并过滤 |
-| `interrupt` | 订单选择为 `{kind:"select_order", orders:[...]}`；工单确认为 `{kind:"confirm_ticket", tool_call_id, confirmation_id, preview:{ticket_type, description}}`。本轮暂停，流正常结束，不发 `done` |
+| `sources` | `{sources: [{citation, id, answer, section_path, category, url, ...}]}`，完整累积来源集合。知识或退款政策来源在证据闸放行后、首个 Agent `token` 前发送；业务出口成功的 `query_faq` 来源在查询完成后、随后首个 Agent `token` 前发送，可以晚于工具回合前言；暂停前补发已确定但尚未公布的来源 |
+| `actions` | `{items: [...]}`，按 `refund_form`、`transfer_human`、`create_ticket` 排序；退款动作另带 `order_id`。`refund_form` 只在退款售后出口、证据自检结果为完整或部分、退款资格已确认、不需要再确认订单且退款判定允许时出现；其他情况从最终动作和 `suggest_actions` 结果中一并过滤。事件在全部正文与消息审计之后发送，没有动作时省略 |
+| `interrupt` | 订单选择为 `{kind:"select_order", orders:[...]}`；工单确认为 `{kind:"confirm_ticket", tool_call_id, confirmation_id, preview:{ticket_type, description}}`。这是本次连接的终止事件，之前可补发已确定的来源；之后不再发送 `token`、`actions` 或 `done` |
 | `done` | 本轮消息审计写入成功后发送，携带 `{turn_id:"稳定轮次标识"}`，用于后续反馈 |
-| `error` | 模型或数据库等未受控异常，流结束；不发送 `done`，清理该会话检查点，恢复以 MySQL 已提交历史为准 |
+| `error` | 模型或数据库等未受控异常，是本次连接的终止事件；不发送 `done`，之前已经发送的正文保留；清理该会话检查点，恢复以 MySQL 已提交历史为准 |
 
 `message` 为空、超过 8000 字或超过单轮 token 上限时返回 422；`session_id` 长度为 1–128。传不存在的 `session_id` 时，以该 ID 新建会话。
 
-知识回答的 `token` 在证据闸通过、Agent 生成完成且引用校验通过后发送；前端仍逐字显示。漏引或乱引时先按本轮证据重写一次，仍不合格才只发送固定兜底，不发送 `sources`。`sources` 在第一个 Agent `token` 前发送，编号只对本轮回答有效；业务出口调用 `query_faq` 时，结果同样带本轮编号并发送来源。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。点击回答中的引用编号，会在编号附近展示来源浮层，内容为回答时随响应携带的原文。再次点击该编号、点击浮层外、点击“关闭”或按 Esc 可收起；滚动对话、调整窗口或开始新对话也会收起。浮层内可滚动长原文，并通过“打开原文知识块”查看原文页面。
+知识、退款政策与退款售后回答在证据闸通过和生成前自检后，退款售后在自评开启时还须完成资格核对，随后随模型生成持续发送正文；工具回合的前言也属于正文。分类 JSON、工具参数和 reasoning 内容不进入 `token`。提示词要求知识事实使用本轮来源编号，程序不在生成后校验引用、重写退款正文、检查重复追问或核对售后事实；漏引、乱引或无依据内容会随正文直接显示。`sources` 采用完整累积集合，在首个使用该来源的 Agent 正文前公布；业务出口调用 `query_faq` 时，结果同样带本轮编号，后续查询保持已有编号不变。`GET /knowledge/chunks/{id}` 返回当前知识块 JSON，`GET /knowledge/chunks/{id}/view` 显示原文页面；知识块删除后返回 404。点击回答中的引用编号，会在编号附近展示来源浮层，内容为回答时随响应携带的原文。再次点击该编号、点击浮层外、点击“关闭”或按 Esc 可收起；滚动对话、调整窗口或开始新对话也会收起。浮层内可滚动长原文，并通过“打开原文知识块”查看原文页面。
 
-一轮正常事件的相对顺序是：`session` 先发；知识出口的 `sources` 在 Agent 开始前发出，业务出口的 `sources` 在 `query_faq` 成功后发出；`progress_start`、`progress_end` 和工具事件随实际执行插入，可重复出现，也可能位于知识出口 `sources` 前后；`token` 只在最终回答时发出；`actions` 只来自最终 State，放在最后一段 token 之后；`done` 最后。没有对应内容时不发该事件。分类 JSON、工具参数和工具回合正文不会进入 `token`。
+一轮正常事件的相对顺序是：`session` 先发；知识或退款政策出口的 `sources` 在证据检查放行后、首个 Agent `token` 前发出；业务出口的 `sources` 在 `query_faq` 成功后、使用该来源的后续 Agent 正文前发出，工具回合前言可以早于查询结果和来源；`progress_start`、`progress_end` 和工具事件随实际执行插入，可重复出现；Agent 模型生成期间持续发送 `token`，工具回合前言也进入正文；`actions` 只来自最终 State，放在全部正文与消息审计之后；`done` 最后。没有对应内容时不发该事件。分类 JSON、工具参数和 reasoning 内容不会进入 `token`。
+
+`interrupt` 与 `error` 都是本次连接的终止事件，终止后不再发送 `token`、`actions` 或 `done`。暂停连接在 `interrupt` 前公布已经确定但尚未发送的来源；错误连接保留此前已经发送的正文，前端冲刷显示队列后展示错误。
 
 ### 检查点与失败清理
 
@@ -42,7 +44,7 @@
 
 暂停时改发新消息：订单选择记录原问题和“请选择要办理的订单”；工单预览记录取消提示，并将待确认调用以“权限拒绝”写入工具审计。之后删除旧检查点，从 MySQL 重建历史；旧卡片不能继续恢复。
 
-成功轮在最后的 `audit` 节点把用户消息、最终回答和 assistant 消息上的工具调用参数一次提交到 MySQL，之后才发送 `done`。工具结果只留在完整检查点中，不回灌历史时作为新消息原样发送。步数用尽、空回答或知识引用不合格时，系统改用固定兜底完成本轮，照常审计。
+成功轮在最后的 `audit` 节点把用户消息、各次 assistant 正文和 assistant 消息上的工具调用参数一次提交到 MySQL，之后才发送 `actions` 与 `done`。本条成功轮写入 MySQL 的 assistant 正文依序拼接，等于该轮各次连接收到的全部 `token.content` 依序拼接；工具回合前言分别保存在对应的 assistant 消息中，`final_answer` 是最终收敛回答或固定兜底。工具结果只留在完整检查点中，不回灌历史时作为新消息原样发送。Agent 空回答、达到步数上限、证据检查失败或工具路径失败时，系统改用固定兜底完成本轮，兜底正文追加在已经显示的工具前言之后；尚未公布的来源清空，已经公布的来源保留给此前显示的正文，照常审计。
 
 未受控异常、取消或未完成时客户端断开会触发该会话的 SQLite 检查点清理；正常发完 `interrupt` 后结束请求会保留暂停态。消息审计提交前出错时，本轮不保存部分消息；已经提交的成功记录保留。下一轮缺少检查点时，系统从 MySQL 已提交历史与分层锚点恢复；只有工具调用、没有工具结果的消息会转成文字标识。
 
@@ -80,7 +82,7 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 
 工单取消时传 `confirmed:false`。确认值必须是布尔值，不能与 `order_id` 同传，否则返回 422。`confirmation_id` 由服务端为每次预览独立生成，不能用模型的 `tool_call_id` 代替；参数仍取服务端保存的预览，恢复请求不接受修改工单内容。
 
-没有待恢复操作、操作类型不匹配、确认标识过期或跨会话使用时，返回 HTTP 409。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写消息审计。恢复成功后的 SSE 事件与普通轮相同：先发工具和进度事件，退款恢复还会在 Agent 前发 `sources`，随后是 `token`、可选 `actions` 和 `done`；`tool_end` 只带执行状态，不重复结果正文。重复恢复不能再次创建工单。取消的工具结果为权限拒绝，主力 Agent 回复取消。
+没有待恢复操作、操作类型不匹配、确认标识过期或跨会话使用时，返回 HTTP 409。所选订单不属于本次列表时，流返回 `error` 并清理检查点，原问题不写消息审计。恢复连接再次发送 `session`，先发当前步骤的工具和进度事件，从暂停状态带回本轮来源，并在首个 Agent 正文前重新公布；新轮次从本轮来源开始，不继承上一轮来源。暂停前的正文不重新发送，随后继续 `token`、可选 `actions` 和 `done`。`tool_end` 只带执行状态，不重复结果正文。同一轮暂停与恢复沿用同一消息气泡，已经显示的正文和来源保留。重复恢复不能再次创建工单。取消的工具结果为权限拒绝，主力 Agent 回复取消。
 
 ### `POST /api/actions/create-refund`
 

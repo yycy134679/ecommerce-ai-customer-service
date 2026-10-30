@@ -154,13 +154,12 @@
   }
 
   async function streamReply(assistant, url, payload) {
-    const typewriter = new Typewriter(assistant.text, assistant.cursor);
+    const buffer = new FrameBuffer(assistant.text, assistant.cursor);
     const controller = new AbortController();
     activeController = controller;
     setBusy(true);
     scrollToBottom("smooth");
 
-    let sources = [];
     let completed = false;
     let paused = false;
     let receivedText = false;
@@ -203,11 +202,14 @@
           typeof data.content === "string" &&
           data.content
         ) {
+          // 本连接已暂停、完成或报错后到达的正文一律忽略。
+          if (paused || completed || streamError) return;
           if (!receivedText) {
             receivedText = true;
             assistant.typing.hidden = true;
           }
-          typewriter.push(data.content);
+          assistant.rawText += data.content;
+          buffer.push(data.content);
           return;
         }
 
@@ -237,7 +239,7 @@
         }
 
         if (event === "sources" && Array.isArray(data.sources)) {
-          sources = data.sources;
+          assistant.sources = data.sources;
           return;
         }
 
@@ -253,7 +255,7 @@
         ) {
           paused = true;
           assistant.typing.hidden = true;
-          assistant.text.textContent = "请选择要办理的订单";
+          assistant.showPrompt("请选择要办理的订单");
           assistant.showOrders(data.orders);
           announce("请选择要办理的订单。");
           return;
@@ -262,7 +264,7 @@
         if (event === "interrupt" && data.kind === "confirm_ticket" && data.preview) {
           paused = true;
           assistant.typing.hidden = true;
-          assistant.text.textContent = "请核对工单内容，确认后才会提交";
+          assistant.showPrompt("请核对工单内容，确认后才会提交");
           assistant.showTicketPreview(data);
           announce("请确认是否提交工单。");
           return;
@@ -281,37 +283,37 @@
         }
       });
 
-      await typewriter.drain();
+      buffer.drain();
       assistant.typing.hidden = true;
 
       if (streamError) {
         assistant.showError(streamError);
         announce(streamError);
       } else if (paused) {
-        // 正常暂停，输入框仍可用；本轮尚未完成。
+        // 正常暂停，输入框仍可用；暂停期间不展示最终动作和反馈。
       } else if (!completed) {
         assistant.showError("连接提前结束，请再发一次或重试。");
         announce("连接提前结束，请再试一次。");
       } else {
-        if (!receivedText) {
+        if (!assistant.rawText) {
           assistant.text.textContent = "这轮没有收到文字回复，请再试一次。";
         }
-        if (receivedText || actions.length)
-          assistant.complete(sources, actions);
+        if (assistant.rawText || actions.length)
+          assistant.complete(actions);
         announce(assistant.plainText() || "客服回复完成。");
         void refreshConversations();
       }
     } catch (error) {
       if (error.name === "AbortError") return;
       assistant.typing.hidden = true;
-      await typewriter.drain();
+      buffer.drain();
       const message =
         error instanceof Error ? error.message : "连接中断，请稍后再试。";
       assistant.showError(message);
       announce(message);
     } finally {
       assistant.typing.hidden = true;
-      typewriter.finish();
+      buffer.close();
       if (activeController === controller) {
         activeController = null;
         setBusy(false);
@@ -398,7 +400,7 @@
     badges.className = "tool-badges";
     badges.hidden = true;
     badges.setAttribute("aria-label", "本轮处理步骤");
-    // 打字机只往这个不挂载的文本节点追加原文；每次变化后按 Markdown 重绘到 textBox。
+    // 按帧缓冲只往这个不挂载的文本节点追加原文；每次变化后按 Markdown 重绘到 textBox。
     const textBox = document.createElement("div");
     textBox.className = "bubble-text markdown";
     const text = document.createTextNode("");
@@ -418,11 +420,16 @@
     const cursor = document.createElement("span");
     cursor.className = "cursor";
     cursor.setAttribute("aria-hidden", "true");
-    bubble.append(badges, textBox, typing);
+    // 暂停提示单独占一个元素，恢复后隐藏，不覆盖已经收到的正文。
+    const prompt = document.createElement("p");
+    prompt.className = "message-prompt";
+    prompt.hidden = true;
+    bubble.append(badges, textBox, typing, prompt);
     article.append(head, bubble);
     elements.messages.append(article);
     const toolNodes = new Map();
     let sourceMap = new Map();
+    let finalized = false;
 
     const citationButton = (number) => {
       const source = sourceMap.get(number);
@@ -450,6 +457,8 @@
       )
         host = host.lastElementChild;
       host.append(cursor);
+      // 重绘之后容器高度才是最新值，跟随滚动必须放在这里，不能用旧高度计算。
+      scrollIfFollowing();
     };
     new MutationObserver(render).observe(text, { characterData: true });
     render();
@@ -458,8 +467,19 @@
       text,
       cursor,
       typing,
+      // 本轮来源与原始正文挂在消息对象上，暂停恢复的多次 streamReply 共用。
+      rawText: "",
+      sources: [],
       plainText() {
         return textBox.textContent.trim();
+      },
+      showPrompt(message) {
+        prompt.textContent = message;
+        prompt.hidden = false;
+      },
+      clearPrompt() {
+        prompt.hidden = true;
+        prompt.textContent = "";
       },
       showOrders(orders) {
         article.classList.add("message--with-orders");
@@ -472,7 +492,7 @@
         bubble.append(pendingSelection.panel);
       },
       prepareResume() {
-        text.textContent = "";
+        this.clearPrompt();
         typing.hidden = false;
         bubble.append(textBox, typing);
       },
@@ -525,11 +545,14 @@
         announce(`${item.label}失败`);
       },
       turnId: null,
-      complete(sources, actions = []) {
+      complete(actions = []) {
+        // 最终连接 drain 之后只执行一次，重复调用直接返回。
+        if (finalized) return;
+        finalized = true;
         const turnId = this.turnId;
         const feedbackSessionId = sessionId;
         sourceMap = new Map(
-          sources.map((item) => [String(item.citation), item]),
+          (this.sources || []).map((item) => [String(item.citation), item]),
         );
         render();
         if (actions.length) {
@@ -1298,78 +1321,51 @@
     return text.length > 24 ? `${text.slice(0, 24)}…` : text;
   }
 
-  class Typewriter {
+  // 按动画帧合并收到的正文：每帧只追加一次，长回答不再逐个字符排定时器。
+  class FrameBuffer {
     constructor(textNode, cursor) {
       this.textNode = textNode;
       this.cursor = cursor;
       this.queue = "";
-      this.timer = null;
-      this.waiters = [];
+      this.frame = 0;
+      this.closed = false;
     }
 
     push(text) {
-      if (!text) return;
+      if (!text || this.closed) return;
       this.queue += text;
-      if (this.timer === null) this.tick();
+      if (!reduceMotion) this.cursor.classList.add("is-live");
+      if (this.frame === 0) {
+        this.frame = window.requestAnimationFrame(this.flush);
+      }
     }
 
-    tick = () => {
-      this.timer = null;
-      if (!this.queue) {
-        this.cursor.classList.remove("is-live");
-        this.resolveWaiters();
-        return;
-      }
-
-      if (reduceMotion) {
-        this.textNode.appendData(this.queue);
-        this.queue = "";
-        this.cursor.classList.remove("is-live");
-        scrollIfFollowing();
-        this.resolveWaiters();
-        return;
-      }
-
-      const next = this.takeCharacter();
-      this.textNode.appendData(next);
-      this.cursor.classList.add("is-live");
-      scrollIfFollowing();
-
-      if (this.queue) {
-        this.timer = window.setTimeout(this.tick, 17);
-      } else {
-        this.cursor.classList.remove("is-live");
-        this.resolveWaiters();
-      }
+    flush = () => {
+      this.frame = 0;
+      if (this.closed || !this.queue) return;
+      this.textNode.appendData(this.queue);
+      this.queue = "";
     };
 
-    takeCharacter() {
-      const first = this.queue[0];
-      const code = first.charCodeAt(0);
-      const length =
-        code >= 0xd800 && code <= 0xdbff && this.queue.length > 1 ? 2 : 1;
-      const character = this.queue.slice(0, length);
-      this.queue = this.queue.slice(length);
-      return character;
-    }
-
     drain() {
-      if (!this.queue && this.timer === null) return Promise.resolve();
-      return new Promise((resolve) => this.waiters.push(resolve));
-    }
-
-    finish() {
-      if (this.timer !== null) window.clearTimeout(this.timer);
-      this.timer = null;
-      this.queue = "";
+      if (this.closed) return;
+      if (this.frame !== 0) {
+        window.cancelAnimationFrame(this.frame);
+        this.frame = 0;
+      }
+      if (this.queue) {
+        this.textNode.appendData(this.queue);
+        this.queue = "";
+      }
       this.cursor.classList.remove("is-live");
-      this.resolveWaiters();
     }
 
-    resolveWaiters() {
-      const waiters = this.waiters;
-      this.waiters = [];
-      waiters.forEach((resolve) => resolve());
+    close() {
+      if (this.frame !== 0) window.cancelAnimationFrame(this.frame);
+      this.frame = 0;
+      this.queue = "";
+      this.closed = true;
+      this.cursor.classList.remove("is-live");
     }
   }
 

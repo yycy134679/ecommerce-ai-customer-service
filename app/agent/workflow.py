@@ -387,7 +387,7 @@ def _stored_tool_calls(message: AIMessage) -> list[dict[str, Any]]:
 
 
 def build_audit_messages(state: Mapping[str, Any]) -> list[NewMessage]:
-    """只序列化最后一条人类消息之后的成功轮消息。"""
+    """只序列化最后一条人类消息之后的成功轮消息，助手正文保留原始首尾空白。"""
 
     messages = list(state.get("messages") or [])
     start = next(
@@ -414,12 +414,12 @@ def build_audit_messages(state: Mapping[str, Any]) -> list[NewMessage]:
                         "assistant", content, tool_calls=calls or None
                     )
                 )
-    final_answer = str(state.get("final_answer") or "").strip()
-    if final_answer:
+    final_answer = str(state.get("final_answer") or "")
+    if final_answer.strip():
         has_final = any(
             isinstance(message, AIMessage)
             and not (message.tool_calls or [])
-            and _text_content(message).strip() == final_answer
+            and _text_content(message).strip() == final_answer.strip()
             for message in current
         )
         if not has_final:
@@ -1260,8 +1260,6 @@ class WorkflowNodes:
             if stop_reason == "order_not_found"
             else "证据检查暂时不可用，请稍后重试。"
             if stop_reason == "knowledge_self_check_error"
-            else "售后回答未能完成核对，请稍后重试。"
-            if stop_reason == "agent_invalid_claim"
             else REFUND_EVIDENCE_FALLBACK
             if state.get("route") == ExitRoute.REFUND.value
             else knowledge_fallback

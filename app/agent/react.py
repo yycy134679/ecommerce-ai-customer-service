@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import re
@@ -29,11 +28,9 @@ from ..db.database import Database
 from ..knowledge.answering import citation_sources
 from ..knowledge.evidence_policy import FACTUAL_BOUNDARIES
 from ..knowledge.retrieval import KnowledgeBase
-from ..services.context import count_tokens, history_window, recent_dialogue, turn_context, truncate_tool_result
-from ..tools.business import PRODUCTS
+from ..services.context import count_tokens, history_window, turn_context, truncate_tool_result
 from ..tools.executor import ToolContext, ToolOutcome, execute_calls, validation_error, MAX_TOOL_CALLS_PER_TURN
 from ..tools.registry import ToolRegistry
-from .query import mentioned_product_models
 from .refund import model_refund_case
 from .state import ConversationState, TokenUsage
 from .usage import accumulate_token_usage
@@ -68,18 +65,6 @@ def _refund_action_blocked(
         check.get("refund_eligibility_confirmed") is True
         and check.get("order_confirmation_required") is not True
         and decision.get("allowed") is True
-    )
-
-
-def _refund_action_unavailable(
-    state: ConversationState, *, selfcheck_enabled: bool = True
-) -> bool:
-    if _refund_action_blocked(state, selfcheck_enabled=selfcheck_enabled):
-        return True
-    return not any(
-        str(action.get("type") or "") == "refund_form"
-        for action in (state.get("action_suggestions") or [])
-        if isinstance(action, Mapping)
     )
 
 
@@ -129,12 +114,6 @@ REFUND_AGENT_RULES = """本轮处理退款或售后。结合当前订单、顾�
 回答不得说“帮您记录转人工”“已转交人工”“人工会跟进”等承诺；本项目转人工仅为页面演示，没有本轮实际转人工动作时不要提供转人工按钮。需要人工协助时，保留知识中可引用的外部商家渠道说明；需要本项目跟进时，请顾客明确说“建工单”。
 """
 
-CITATION_REPAIR_PROMPT = """上一条知识回答没有使用有效的 [编号] 引用。
-请只重写最终回答：保留本轮证据支持的事实，删掉没有依据的内容，
-每个知识事实后使用本轮证据的 [编号]；不要调用工具，也不要解释修改过程。
-"""
-
-CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 UNAVAILABLE_REFUND_INSTRUCTION = re.compile(
     r"(?:点击|点选|点开|点到|点进|点一下|点下|点按|打开|按下|进入"
     r"|点(?=\s*[「『\"'【]|申请退款)|按(?=\s*[「『\"'【]|申请退款)"
@@ -143,90 +122,6 @@ UNAVAILABLE_REFUND_INSTRUCTION = re.compile(
     r"|(?:按钮|入口|链接|表单|选项)[^。！？\n]{0,8}(?:申请退款|退款|退货)"
     r"|系统[^。！？\n]{0,12}校验"
 )
-
-OFF_TOPIC_REFUND_CLAIM = re.compile(
-    r"(?<![不未])(?:可以|能|能够|支持).{0,10}(?:退款|退货|退(?![款货]))"
-    r"|(?:退款|退货).{0,10}(?:可以|能|能够|支持)"
-)
-
-TRANSPORT_PATH_OVERCLAIM = re.compile(
-    r"(?:(?:可以确认|本单适用|已确认|可以按).{0,12}(?:运输破损|破损路径|运输破损路径))"
-    r"|(?:运输破损|破损路径|运输破损路径).{0,12}(?:可以确认|本单适用|已确认)"
-)
-
-LOGISTICS_FAILURE_OVERCLAIM = re.compile(
-    r"(?:系统|订单|物流|物流记录|查询结果)\s*(?:显示|为|是|状态为)?\s*"
-    r"(?:尚未|还没|未|没有)\s*签收"
-    r"|(?:尚未|还没|未|没有)\s*签收\s*(?:[，,。；;]|$)"
-)
-
-MISSING_PARTS_QUERY = re.compile(
-    r"(?:少件|缺件|少发|漏发|漏件"
-    r"|(?:缺少|少了|缺了|少|缺)[^。！？]{0,6}(?:配件|附件)"
-    r"|(?:配件|附件)[^。！？]{0,6}(?:缺少|缺失|少了|缺了|少))"
-)
-ACCESSORY_QUERY = re.compile(r"(?:配件|附件)")
-MISSING_PARTS_EXCHANGE_CLAIM = re.compile(
-    r"(?:(?<![不未])(?:可以|可|能|符合|满足|支持).{0,8}(?:申请)?换货)"
-)
-MISSING_PARTS_CONDITION = re.compile(r"(?:配件(?:是否)?齐全|商品是否完好)")
-MISSING_PARTS_VERIFY = re.compile(r"(?:核实|确认|核验)")
-HUMAN_FOLLOWUP_CLAIM = re.compile(
-    r"(?:帮您|为您|已|已经|我会|我将|我们会|我们为您|客服为您|平台为您)"
-    r".{0,12}(?:记录|安排|转交|转接|转给|转人工|反馈|联系)"
-    r".{0,12}(?:人工|人工客服|客服|跟进)"
-    # 单独的“客服确认”常见于“未规定，需向客服确认”，不属于人工跟进承诺。
-    r"|(?:人工|人工客服|客服)(?:会|将|负责|跟进|联系|处理|回复)"
-    r"|(?:需要|需|由|请|要求|转|交给).{0,8}(?:人工|人工客服).{0,8}"
-    r"(?:确认|处理|核实|回复|跟进)"
-)
-HUMAN_TRANSFER_OFFER = re.compile(
-    r"(?:点击|点选|点开|打开|进入|使用|选择|可以|可).{0,12}转人工(?:演示)?"
-)
-TICKET_BUTTON_MENTION = re.compile(
-    r"(?:点击|点选|点开|打开|进入|使用|选择).{0,12}(?:建工单|创建工单)"
-)
-
-
-def _assertive_condition_clauses(text: str) -> list[str]:
-    """只读取已陈述的条件，不把“是否齐全”之类的问题当成事实。"""
-
-    return [
-        clause.strip()
-        for clause in re.split(r"[，,。；;！？?]", text)
-        if clause.strip()
-        and not re.search(r"(?:吗|呢|是否|是不是|有没有|齐不齐|全不全|缺不缺|少不少)", clause)
-    ]
-
-
-def _text_confirms_missing_parts_conditions(text: str) -> bool:
-    clauses = _assertive_condition_clauses(text)
-    item_intact = any(
-        re.search(r"(?:商品完好|东西完好|完好无损|没有损坏|没坏)", clause)
-        for clause in clauses
-    )
-    accessories_complete = any(
-        re.search(
-            r"(?:配件|附件)(?:都|已经|已)?(?:齐全|完整|都在|不缺)"
-            r"|(?:没有|没|未)(?:缺少|少|缺).{0,2}(?:配件|附件)",
-            clause,
-        )
-        for clause in clauses
-    )
-    return item_intact and accessories_complete
-
-
-def _missing_parts_conditions_confirmed(state: ConversationState) -> bool:
-    case = state.get("refund_case") or {}
-    facts = case.get("customer_statements") or {}
-    item = (facts.get("item_intact") or {}).get("status")
-    accessories = (facts.get("accessories_complete") or {}).get("status")
-    if item == "not_met" or accessories == "not_met":
-        return False
-    if item == "met" and accessories == "met":
-        return True
-    question = str(state.get("resolved_query") or state.get("user_message") or "")
-    return _text_confirms_missing_parts_conditions(question)
 
 
 def _has_action(state: ConversationState, action_type: str) -> bool:
@@ -243,68 +138,6 @@ def _logistics_query_failed(state: ConversationState) -> bool:
         isinstance(order_data, Mapping)
         and order_data.get("logistics_query") in {"failed", "unavailable"}
     )
-
-
-def _human_action_conflicts(state: ConversationState, text: str) -> bool:
-    if HUMAN_FOLLOWUP_CLAIM.search(text):
-        return True
-    if HUMAN_TRANSFER_OFFER.search(text):
-        if not _has_action(state, "transfer_human") or "转人工演示" not in text:
-            return True
-    if TICKET_BUTTON_MENTION.search(text) and not _has_action(state, "create_ticket"):
-        return True
-    return False
-
-
-def _refund_answer_conflicts(
-    state: ConversationState, text: str, *, selfcheck_enabled: bool = True
-) -> bool:
-    if (_refund_action_unavailable(state, selfcheck_enabled=selfcheck_enabled)
-            and UNAVAILABLE_REFUND_INSTRUCTION.search(text)):
-        return True
-    if (state.get("intent") == "物流" and OFF_TOPIC_REFUND_CLAIM.search(text)):
-        return True
-    case = state.get("refund_case") or {}
-    transport_status = (
-        (case.get("conditions") or {}).get("transport_damage") or {}
-    ).get("status")
-    if transport_status != "met" and TRANSPORT_PATH_OVERCLAIM.search(text):
-        return True
-    order_facts = case.get("order_facts") or {}
-    if (order_facts.get("logistics_query") in {"failed", "unavailable"}
-            and LOGISTICS_FAILURE_OVERCLAIM.search(text)):
-        return True
-    question = str(state.get("resolved_query") or state.get("user_message") or "")
-    if _human_action_conflicts(state, text):
-        return True
-    if ((MISSING_PARTS_QUERY.search(question) or ACCESSORY_QUERY.search(question))
-            and not _missing_parts_conditions_confirmed(state)
-            and MISSING_PARTS_EXCHANGE_CLAIM.search(text)
-            and (not MISSING_PARTS_CONDITION.search(text)
-                 or not MISSING_PARTS_VERIFY.search(text))):
-        return True
-    if order_facts.get("stage") in {"unpaid", "unshipped", "shipped", "cancelled"}:
-        early_question = re.search(
-            r"(?:请|麻烦|需要你?|告诉我|确认|有没有|是否).{0,12}(?:签收日期|什么时候签收|收到后|拆封|商品是否完好|影响二次销售)"
-            r"|(?:签收日期|什么时候签收|是否拆封|商品是否完好|是否影响二次销售).{0,8}(?:吗|呢|？|\?)",
-            text,
-        )
-        if early_question:
-            return True
-    known = case.get("customer_statements") or {}
-    known_conditions = {
-        "签收日期": (known.get("received") or {}).get("status") == "met",
-        "拆封": (known.get("packaging") or {}).get("value") in {"opened", "unopened"},
-        "商品是否完好": (known.get("item_intact") or {}).get("status") == "met",
-        "配件是否齐全": (known.get("accessories_complete") or {}).get("status") == "met",
-        "影响二次销售": (known.get("resale_unaffected") or {}).get("status") == "met",
-    }
-    for label, confirmed in known_conditions.items():
-        if confirmed and re.search(
-            r"(?:请|麻烦|需要你?|告诉我|确认).{0,12}" + re.escape(label), text
-        ):
-            return True
-    return False
 
 
 def _route_value(route: str | ExitRoute | None) -> str:
@@ -426,52 +259,6 @@ def _demo_product_note(state: Mapping[str, Any], text: str) -> str | None:
         if price_shown or stock_shown:
             return "以上价格和库存均为演示数据，不代表真实店铺报价或实时库存。"
     return None
-
-
-def _repeats_known_product_question(state: Mapping[str, Any], text: str) -> bool:
-    if (state.get("trace") or {}).get("product_ambiguous"):
-        return False
-    current = state.get("resolved_query") or state.get("user_message") or ""
-    known = mentioned_product_models(current)
-    known_names = {name for name in PRODUCTS if name in current}
-    if not known:
-        for message in reversed(list(state.get("messages") or [])):
-            if isinstance(message, HumanMessage):
-                content = str(message.content)
-                known.update(mentioned_product_models(content))
-                known_names.update(name for name in PRODUCTS if name in content)
-                if known or known_names:
-                    break
-    if not known and not known_names:
-        return False
-    return bool(re.search(
-        r"(?:请|麻烦|需要你?|告诉我).{0,10}(?:补充|提供).{0,6}型号"
-        r"|(?:型号|哪一款|哪款).{0,8}(?:是什么|是哪|是多少|补充)"
-        r"|请问(?:你?的|商品)?型号",
-        text,
-    ))
-
-
-def _knowledge_citations_are_valid(
-    state: Mapping[str, Any], text: str
-) -> bool:
-    """知识回答至少引用一次，且编号来自本轮证据或业务路径的 FAQ 来源。"""
-
-    valid: set[int] = set()
-    sources = (
-        state.get("sources")
-        if _route_value(state.get("route")) == ExitRoute.BUSINESS_DATA.value
-        else state.get("evidence")
-    )
-    for item in sources or []:
-        if not isinstance(item, Mapping):
-            continue
-        try:
-            valid.add(int(item.get("citation")))
-        except (TypeError, ValueError):
-            continue
-    referenced = {int(value) for value in CITATION_PATTERN.findall(text)}
-    return bool(referenced) and referenced <= valid
 
 
 def _merge_sources(
@@ -707,7 +494,7 @@ class ReActNodes:
         )
 
     async def agent_llm(self, state: ConversationState) -> dict[str, Any]:
-        """聚合完整模型响应后判断工具调用；只有最终无工具正文可发 token。"""
+        """模型生成过程中发送正文；工具回合前言进入正文，工具调用按聚合结果判断。"""
 
         if _current_order_not_found(state.get("messages") or []):
             text = ORDER_LOOKUP_NOT_FOUND_REPLY
@@ -756,8 +543,22 @@ class ReActNodes:
         response: AIMessageChunk | None = None
         progress_id = f"agent-{current_step + 1}"
         self._emit({"kind": "progress_start", "id": progress_id, "label": "分析并决定下一步"})
+        pending_leading = ""
+        started = False
         async for chunk in bound.astream(messages):
             response = chunk if response is None else response + chunk
+            piece = chunk.text
+            if not piece:
+                continue
+            if started:
+                self._emit({"kind": "token", "text": piece, "origin": "agent"})
+                continue
+            pending_leading += piece
+            if not pending_leading.strip():
+                continue
+            self._emit({"kind": "token", "text": pending_leading, "origin": "agent"})
+            pending_leading = ""
+            started = True
 
         self._emit({"kind": "progress_end", "id": progress_id, "ok": response is not None})
 
@@ -772,9 +573,11 @@ class ReActNodes:
 
         usage = accumulate_token_usage(state.get("token_usage"), response)
         calls = _normalized_calls(response)
+        message_text = response.text
+        sent_text = message_text if message_text.strip() else ""
         if calls:
             if step >= self.max_steps:
-                return {
+                update: dict[str, Any] = {
                     "agent_steps": step,
                     "token_usage": usage,
                     "turn_status": "failed",
@@ -786,6 +589,10 @@ class ReActNodes:
                         agent_error="达到 Agent 最大步数时模型仍要求调用工具",
                     ),
                 }
+                if sent_text:
+                    update["messages"] = [AIMessage(content=sent_text)]
+                return update
+            response = response.model_copy(update={"content": sent_text})
             return {
                 "tool_catalog": {name: {"source": registry.get(name).source, "mcp_server": registry.get(name).mcp_server}
                                  for name in registry.allowed_names(_route_value(state.get("route")))},
@@ -797,8 +604,7 @@ class ReActNodes:
                 ),
             }
 
-        text = _text_content(response).strip()
-        if not text:
+        if not sent_text:
             return self._failed(
                 "agent_empty_answer",
                 "Agent 最终回答为空白",
@@ -808,168 +614,7 @@ class ReActNodes:
                 token_usage=usage,
             )
 
-        route = _route_value(state.get("route"))
-        requires_citation = route in {ExitRoute.KNOWLEDGE.value, ExitRoute.REFUND.value} or (
-            route == ExitRoute.BUSINESS_DATA.value and bool(state.get("sources"))
-        )
-        invalid_citation = requires_citation and not _knowledge_citations_are_valid(state, text)
-        selfcheck_enabled = bool(
-            self.settings and self.settings.evidence_selfcheck
-        )
-        invalid_action = _refund_answer_conflicts(
-            state, text, selfcheck_enabled=selfcheck_enabled
-        )
-        invalid_followup = _repeats_known_product_question(state, text)
-        if invalid_citation or invalid_action or invalid_followup:
-            repair_prompt = CITATION_REPAIR_PROMPT if invalid_citation else "请只重写最终回答，保留有依据的信息和有效引用，不要调用工具。"
-            if invalid_action:
-                repair_prompt += (
-                    "\n本轮没有申请退款按钮，也没有系统自动校验退款资格的功能。"
-                    "删除让顾客点击、点选、按「申请退款」、选择「申请退款」、打开或进入退款入口的指引，"
-                    "包括单独写“点”再加引号按钮名的表达和系统校验承诺；不要再提未显示的按钮。"
-                    "如果订单已发货但物流查询失败，删除“尚未签收”“物流记录显示未签收”等结论，"
-                    "改为说明订单状态已知、签收状态无法确认，请顾客稍后重试或明确要求建工单；不得沿用历史物流状态。"
-                    "如果本轮问的是物流，只回答本轮物流状态，不要回答退款资格或建议退款。"
-                    "如果订单尚未签收，删除询问签收日期、拆封和收货后商品状况的内容；只说明当前可确认的信息。"
-                    "如果本次只有商品损伤、运输破损事实和证据尚未确认，只能写“如果运输途中破损，可按……”的条件句，"
-                    "不得写“可以确认运输破损路径”或“本单适用运输破损流程”。"
-                    "如果本轮是少件、缺件或漏发，保留换货流程和少发漏发运费规则，同时说明商品完好、配件齐全条件及需要核实，不能直接承诺符合换货条件。"
-                    "如果本轮顾客已经明确商品完好且配件齐全，直接说明条件已满足，不要重复要求核实；缺失的条件才需要追问。"
-                    "顾客只问准备材料时，说明订单号自动填入、退款原因必选、补充说明选填即可；"
-                    "询问资格时再具体追问缺少的条件。"
-                    "删除“帮您记录转人工”“已转交人工”“人工会跟进”等承诺；本项目转人工仅为页面演示。"
-                    "没有本轮实际提供的转人工动作时不要提供转人工按钮；可以建议顾客明确要求建工单，并说明建单需要确认。"
-                )
-            if invalid_followup:
-                repair_prompt += (
-                    "\n顾客已经提供了商品型号；不要再追问型号。"
-                    "如果本轮知识没有覆盖该型号，直接说明资料缺失，并保留有依据的部分。"
-                )
-            failure_reason = ("agent_invalid_action" if invalid_action
-                              else "agent_invalid_citation" if invalid_citation
-                              else "agent_repeated_known")
-            repair_messages = [
-                *messages,
-                AIMessage(content=text),
-                HumanMessage(content=repair_prompt),
-            ]
-            self._log_context(state, repair_messages)
-            repaired: AIMessageChunk | None = None
-            async for chunk in self.model.astream(repair_messages):
-                repaired = chunk if repaired is None else repaired + chunk
-            if repaired is None:
-                return self._failed(
-                    failure_reason,
-                    "回答修复没有返回内容",
-                    state,
-                    agent_steps=step,
-                    token_usage=usage,
-                )
-            usage = accumulate_token_usage(usage, repaired)
-            repaired_text = _text_content(repaired).strip()
-            if (_normalized_calls(repaired) or not repaired_text
-                    or (requires_citation and not _knowledge_citations_are_valid(state, repaired_text))
-                    or _refund_answer_conflicts(
-                        state, repaired_text, selfcheck_enabled=selfcheck_enabled
-                    )
-                    or _repeats_known_product_question(state, repaired_text)):
-                return self._failed(
-                    failure_reason,
-                    "回答修复后仍有无效引用或不可用退款操作",
-                    state,
-                    agent_steps=step,
-                    token_usage=usage,
-                )
-            response = repaired
-            text = repaired_text
-
-        claim_review = None
-        selfcheck = ((state.get("trace") or {}).get("evidence_gate") or {}).get("self_check") or {}
-        needs_claim_review = (
-            (selfcheck.get("outcome") == "partial" and "customer" in selfcheck.get("missing", []))
-            or bool(selfcheck.get("eligibility_review"))
-            or bool(state.get("refund_case"))
-        )
-        if route == ExitRoute.REFUND.value and self.settings and self.settings.evidence_selfcheck and needs_claim_review:
-            from ..flywheel.selfcheck import review_refund_claims
-            no_refund_action = not _has_action(state, "refund_form")
-            review_state = (
-                {**state, "summary": ""}
-                if _logistics_query_failed(state)
-                or (
-                    no_refund_action
-                    and UNAVAILABLE_REFUND_INSTRUCTION.search(str(state.get("summary") or ""))
-                )
-                else state
-            )
-            review_dialogue = recent_dialogue(self.settings, review_state)
-            if _logistics_query_failed(state):
-                review_dialogue = [
-                    item for item in review_dialogue
-                    if not (
-                        item["role"] == "assistant"
-                        and re.search(r"(?:物流|快递|揽件|派送|签收|运输)", item["content"])
-                    )
-                ]
-            if no_refund_action:
-                review_dialogue = [
-                    item for item in review_dialogue
-                    if not (
-                        item["role"] == "assistant"
-                        and UNAVAILABLE_REFUND_INSTRUCTION.search(item["content"])
-                    )
-                ]
-            async def review(candidate):
-                return await asyncio.wait_for(review_refund_claims(
-                    self.model, self.settings.structured_output_method, candidate,
-                    state.get("resolved_query") or state.get("user_message", ""),
-                    state.get("order_data"), state.get("sources") or [],
-                    review_dialogue,
-                    refund_case=model_refund_case(state.get("refund_case")),
-                ), timeout=self.knowledge_timeout_seconds)
-            try:
-                review_result, review_raw = await review(text)
-                usage = accumulate_token_usage(usage, review_raw)
-                claim_review = [item.model_dump() for item in review_result.unsupported]
-                if claim_review:
-                    repair_messages = [*messages, AIMessage(content=text), HumanMessage(content=(
-                        "请重写回答，只保留有依据的事实与有效引用，删除以下无依据的结论："
-                        "顾客原话可以保留，但必须标明“您提到”或“根据您的描述”，不要写成订单或系统已核实。"
-                        "顾客更正为商品有损伤时，明确写出商品完整条件不符合、二次销售条件尚未确认；"
-                        "运输破损政策只有在运输途中破损事实和必要证据条件都确认时才能写成已适用，"
-                        "否则改成“如果运输途中破损，可按……”的条件句，不得写“可以确认运输破损路径”。"
-                        + json.dumps(claim_review, ensure_ascii=False)
-                    ))]
-                    repaired = None
-                    async for chunk in self.model.astream(repair_messages):
-                        repaired = chunk if repaired is None else repaired + chunk
-                    if repaired is None or _normalized_calls(repaired):
-                        raise ValueError("事实修复没有返回正文")
-                    usage = accumulate_token_usage(usage, repaired)
-                    candidate = _text_content(repaired).strip()
-                    if (not candidate
-                            or not _knowledge_citations_are_valid(state, candidate)
-                            or _refund_answer_conflicts(
-                                state, candidate, selfcheck_enabled=selfcheck_enabled
-                            )):
-                        raise ValueError("事实修复后的正文或引用无效")
-                    second_review, second_raw = await review(candidate)
-                    usage = accumulate_token_usage(usage, second_raw)
-                    if second_review.unsupported:
-                        claim_review = [item.model_dump() for item in second_review.unsupported]
-                        raise ValueError("事实修复后仍有无依据的结论")
-                    response, text = repaired, candidate
-            except Exception as exc:
-                safe_reasons = {
-                    "事实检查摘录不属于回答", "事实修复没有返回正文",
-                    "事实修复后的正文或引用无效", "事实修复后仍有无依据的结论",
-                }
-                reason = str(exc) if type(exc) is ValueError and str(exc) in safe_reasons else type(exc).__name__
-                result = self._failed("agent_invalid_claim", f"售后事实检查失败：{reason}",
-                                      state, agent_steps=step, token_usage=usage)
-                result["trace"]["refund_claim_review"] = claim_review
-                return result
-
+        suffix = ""
         for item in reversed(state.get("messages") or []):
             if isinstance(item, HumanMessage):
                 break
@@ -979,15 +624,15 @@ class ReActNodes:
                     ticket_no = result.get("data", {}).get("ticket_no") if result.get("ok") and isinstance(result.get("data"), dict) else None
                 except (ValueError, TypeError, AttributeError):
                     ticket_no = None
-                if ticket_no and ticket_no not in text:
-                    text += f"\n工单号：{ticket_no}。"
-                    response = response.model_copy(update={"content": text})
-        demo_note = _demo_product_note(state, text)
+                if ticket_no and ticket_no not in message_text + suffix:
+                    suffix += f"\n工单号：{ticket_no}。"
+        demo_note = _demo_product_note(state, message_text + suffix)
         if demo_note:
-            text = f"{text}\n\n{demo_note}"
-            response = response.model_copy(update={"content": text})
-        for piece in _token_chunks(text):
-            self._emit({"kind": "token", "text": piece, "origin": "agent"})
+            suffix += f"\n\n{demo_note}"
+        if suffix:
+            self._emit({"kind": "token", "text": suffix, "origin": "agent"})
+        text = message_text + suffix
+        response = response.model_copy(update={"content": text})
         return {
             "messages": [response],
             "agent_steps": step,
@@ -1000,7 +645,6 @@ class ReActNodes:
                 agent_steps=step,
                 token_usage=usage,
                 stop_reason="agent_answered",
-                refund_claim_review=claim_review,
             ),
         }
 

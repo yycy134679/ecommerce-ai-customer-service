@@ -235,6 +235,20 @@ class AgentRuntime:
         except Exception:
             logger.exception("清理会话检查点失败：%s", conversation_id)
 
+    async def _discard_thread_despite_cancel(self, conversation_id: str) -> None:
+        """连接取消时等清理完成再继续抛出取消，避免留下未完成检查点。"""
+
+        task = asyncio.ensure_future(self._discard_thread(conversation_id))
+        cancelled = False
+        while not task.done():
+            try:
+                await asyncio.wait({task})
+            except asyncio.CancelledError:
+                cancelled = True
+        task.result()
+        if cancelled:
+            raise asyncio.CancelledError()
+
     async def _prepare_input(
         self,
         conversation_id: str,
@@ -449,7 +463,7 @@ class AgentRuntime:
             try:
                 state, config = await self._prepare_input(conversation_id, message, customer_id)
             except asyncio.CancelledError:
-                await self._discard_thread(conversation_id)
+                await self._discard_thread_despite_cancel(conversation_id)
                 raise
             except Exception:
                 await self._discard_thread(conversation_id)
@@ -477,13 +491,34 @@ class AgentRuntime:
                 if not order_id or confirmed is not None:
                     raise NoPendingOrderSelection("当前操作需要选择订单")
                 value = order_id
-            async with aclosing(self._stream_graph(conversation_id, Command(resume=value), config)) as events:
+            paused_sources = [
+                dict(source)
+                for source in snapshot.values.get("sources") or []
+                if isinstance(source, dict)
+            ]
+            async with aclosing(
+                self._stream_graph(
+                    conversation_id,
+                    Command(resume=value),
+                    config,
+                    initial_sources=paused_sources,
+                )
+            ) as events:
                 async for event in events:
                     yield event
 
-    async def _stream_graph(self, conversation_id: str, state, config) -> AsyncIterator[ChatEvent]:
+    async def _stream_graph(
+        self,
+        conversation_id: str,
+        state,
+        config,
+        *,
+        initial_sources: list[dict[str, Any]] | None = None,
+    ) -> AsyncIterator[ChatEvent]:
+        """普通轮与恢复轮共用的转发；恢复轮从暂停状态带入本轮来源。"""
+
         finished = False
-        pending_sources: list[dict[str, Any]] = []
+        pending_sources: list[dict[str, Any]] = list(initial_sources or [])
         try:
             yield ChatEvent("session", {"session_id": conversation_id})
             async for part in self.graph.astream(
@@ -503,6 +538,7 @@ class AgentRuntime:
                     origin = event.get("origin")
                     text = event.get("text")
                     if origin == "agent" and isinstance(text, str) and text:
+                        # Agent 正文前公布最新完整来源；业务来源在工具前言之后出现同样允许。
                         if pending_sources:
                             yield ChatEvent(
                                 "sources", {"sources": pending_sources}
@@ -550,6 +586,9 @@ class AgentRuntime:
             final_state = await self._result_state(conversation_id)
             if final_state.get("interrupt") is not None:
                 finished = True
+                # 暂停是本次连接的终止事件：先公布已确定但尚未发送的来源。
+                if pending_sources:
+                    yield ChatEvent("sources", {"sources": pending_sources})
                 yield ChatEvent("interrupt", final_state["interrupt"])
                 return
             await self._settle_context(final_state)
@@ -567,4 +606,4 @@ class AgentRuntime:
             yield ChatEvent("error", {"message": STREAM_ERROR_MESSAGE})
         finally:
             if not finished:
-                await self._discard_thread(conversation_id)
+                await self._discard_thread_despite_cancel(conversation_id)

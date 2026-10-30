@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from app.db.models import LowConfidenceQuestion
 from app.agent.runtime import project_actions
+from app.agent.workflow import EVIDENCE_FALLBACK
 from app.repositories.conversations import ensure_conversation
 from app.tools.business import query_order
 from tests.fakes import FakeChatModel
@@ -157,59 +158,6 @@ def test_policy_forces_retrieval_and_sends_sources_before_first_token(make_app):
     assert state.values["trace"]["retrieval_best_score"] == 0.91
 
 
-@pytest.mark.parametrize(
-    "answer",
-    [
-        "退款会在 1 到 3 个工作日到账。",
-        "退款会在 1 到 3 个工作日到账。[2]",
-    ],
-)
-def test_knowledge_answer_without_only_current_citations_falls_back_without_sources(
-    make_app, answer
-):
-    model = FakeChatModel(
-        structured_args={"intent": "退款退货", "confidence": 0.95},
-        turns=[{"text": answer}, {"text": answer}],
-    )
-    app = make_app(model)
-    app.state.knowledge = StaticKnowledge(strong_report())
-
-    events = chat(app, "退款多久到账？", session_id="invalid-citation")
-
-    names = [name for name, _ in events]
-    assert all(name != "sources" for name in names)
-    assert names[-1] == "done"
-    assert "退款会在 1 到 3 个工作日到账" not in "".join(
-        data["content"] for name, data in events if name == "token"
-    )
-    assert message_rows(app, "invalid-citation")[1][1].startswith(
-        "当前没有足够可靠的依据"
-    )
-
-
-def test_knowledge_answer_without_citation_is_repaired_once(make_app):
-    model = FakeChatModel(
-        structured_args={"intent": "退款退货", "confidence": 0.95},
-        turns=[
-            {"text": "退款会在 1 到 3 个工作日到账。"},
-            {"text": "退款会在 1 到 3 个工作日到账。[1]"},
-        ],
-    )
-    app = make_app(model)
-    app.state.knowledge = StaticKnowledge(strong_report())
-
-    events = chat(app, "退款多久到账？", session_id="citation-repair")
-
-    names = [name for name, _ in events]
-    assert names.index("sources") < names.index("token")
-    assert "".join(
-        data["content"] for name, data in events if name == "token"
-    ) == "退款会在 1 到 3 个工作日到账。[1]"
-    assert message_rows(app, "citation-repair")[1][1] == (
-        "退款会在 1 到 3 个工作日到账。[1]"
-    )
-
-
 def test_weak_evidence_falls_back_without_sources_and_records_pool(make_app):
     model = FakeChatModel(structured_args={"intent": "退款退货", "confidence": 0.95})
     app = make_app(model)
@@ -247,6 +195,29 @@ def test_agent_failure_after_strong_gate_does_not_publish_unused_sources(make_ap
     assert message_rows(app, "gate-failure") == []
 
 
+def test_empty_agent_answer_falls_back_to_one_fixed_reply(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
+        turns=[{"text": "  "}],
+    )
+    app = make_app(model)
+
+    events = chat(app, "查一下订单", session_id="empty-answer")
+
+    assert [name for name, _ in events] == [
+        "session",
+        "progress_start",
+        "progress_end",
+        "token",
+        "done",
+    ]
+    assert events[3][1]["content"] == EVIDENCE_FALLBACK
+    assert message_rows(app, "empty-answer") == [
+        ("user", "查一下订单", [], None),
+        ("assistant", EVIDENCE_FALLBACK, [], None),
+    ]
+
+
 def test_non_stream_agent_model_failure_raises_and_removes_checkpoint(make_app):
     model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"fail": True}])
     app = make_app(model)
@@ -267,7 +238,7 @@ def test_non_stream_agent_model_failure_raises_and_removes_checkpoint(make_app):
     assert message_rows(app, "non-stream-model-failure") == []
 
 
-def test_business_faq_results_publish_deduplicated_sources_before_agent_token(make_app):
+def test_business_faq_preamble_precedes_sources_and_sources_precede_final_answer(make_app):
     hits = [
         {
             "id": 21,
@@ -288,13 +259,14 @@ def test_business_faq_results_publish_deduplicated_sources_before_agent_token(ma
         structured_args={"intent": "订单", "confidence": 0.95},
         turns=[
             {
+                "text": "我先查一下滤芯资料。",
                 "tool_calls": [
                     {
                         "id": "faq-1",
                         "name": "query_faq",
                         "args": {"keyword": "滤芯多久更换"},
                     }
-                ]
+                ],
             },
             {
                 "tool_calls": [
@@ -326,8 +298,17 @@ def test_business_faq_results_publish_deduplicated_sources_before_agent_token(ma
         )
 
     names = [name for name, _ in events]
-    assert names.index("sources") < names.index("token")
-    sources = events[names.index("sources")][1]["sources"]
+    # 工具前言先于 FAQ 查询结果与 sources 发出；后续正文使用来源时来源已公布。
+    first_token = names.index("token")
+    sources_index = names.index("sources")
+    assert first_token < sources_index
+    assert "".join(
+        data["content"] for name, data in events[:sources_index] if name == "token"
+    ) == "我先查一下滤芯资料。"
+    assert "".join(
+        data["content"] for name, data in events if name == "token"
+    ) == "我先查一下滤芯资料。滤芯建议每 2 到 3 个月更换一次。[1] 安装时对准卡槽装入。[2]"
+    sources = events[sources_index][1]["sources"]
     assert [(item["id"], item["citation"]) for item in sources] == [
         (21, 1),
         (22, 2),
@@ -341,6 +322,168 @@ def test_business_faq_results_publish_deduplicated_sources_before_agent_token(ma
     assert len(tool_messages) == 2
     assert all('"citation": 1' in item.content for item in tool_messages)
     assert all('"citation": 2' in item.content for item in tool_messages)
+
+
+def test_ticket_preview_publishes_pending_sources_before_interrupt(make_app):
+    hits = [
+        {
+            "id": 31,
+            "question": "MH-W40 滤芯多久更换？",
+            "answer": "建议每 2 到 3 个月更换一次。",
+            "category": "商品维护",
+            "section_path": "MH-W40 > 滤芯",
+        }
+    ]
+    model = FakeChatModel(
+        structured_args={"intent": "人工", "confidence": 0.95},
+        turns=[
+            {
+                "tool_calls": [
+                    {"id": "faq", "name": "query_faq", "args": {"keyword": "滤芯多久更换"}}
+                ]
+            },
+            {
+                "tool_calls": [
+                    {
+                        "id": "ticket",
+                        "name": "create_ticket",
+                        "args": {"ticket_type": "咨询", "description": "滤芯更换问题"},
+                    }
+                ]
+            },
+            {"text": "工单预览已取消，滤芯建议每 2 到 3 个月更换一次。[1]"},
+        ],
+    )
+    app = make_app(model)
+    app.state.knowledge = FaqKnowledge(hits)
+
+    with TestClient(app) as client:
+        paused = parse_sse(
+            client.post(
+                "/chat/stream",
+                json={
+                    "message": "滤芯多久更换，帮我建个工单",
+                    "session_id": "pause-sources",
+                },
+            ).text
+        )
+        paused_names = [name for name, _ in paused]
+        preview = paused[-1][1]
+        assert preview["kind"] == "confirm_ticket"
+        assert paused_names[-1] == "interrupt"
+        assert paused_names.index("sources") < paused_names.index("interrupt")
+        assert "done" not in paused_names
+        assert not [data for name, data in paused if name == "token"]
+        assert message_rows(app, "pause-sources") == []
+
+        resumed = parse_sse(
+            client.post(
+                "/api/actions/resume",
+                json={
+                    "session_id": "pause-sources",
+                    "confirmed": False,
+                    "confirmation_id": preview["confirmation_id"],
+                },
+            ).text
+        )
+
+    resumed_names = [name for name, _ in resumed]
+    resumed_text = "".join(
+        data["content"] for name, data in resumed if name == "token"
+    )
+    assert resumed_names[-1] == "done"
+    assert resumed_names.index("sources") < resumed_names.index("token")
+    assert resumed_text == "工单预览已取消，滤芯建议每 2 到 3 个月更换一次。[1]"
+    rows = message_rows(app, "pause-sources")
+    assert [row[0] for row in rows] == [
+        "user",
+        "assistant",
+        "assistant",
+        "assistant",
+    ]
+    assert rows[-1][1] == resumed_text
+    assert ticket_rows(app) == []
+
+
+def test_ticket_resume_keeps_preamble_and_sources_without_resending(make_app):
+    hits = [
+        {
+            "id": 31,
+            "question": "MH-W40 滤芯多久更换？",
+            "answer": "建议每 2 到 3 个月更换一次。",
+            "category": "商品维护",
+            "section_path": "MH-W40 > 滤芯",
+        }
+    ]
+    model = FakeChatModel(
+        structured_args={"intent": "人工", "confidence": 0.95},
+        turns=[
+            {
+                "tool_calls": [
+                    {"id": "faq", "name": "query_faq", "args": {"keyword": "滤芯多久更换"}}
+                ]
+            },
+            {
+                "text": "我先整理来源，再为您建单。",
+                "tool_calls": [
+                    {
+                        "id": "ticket",
+                        "name": "create_ticket",
+                        "args": {"ticket_type": "咨询", "description": "滤芯更换问题"},
+                    }
+                ],
+            },
+            {"text": "工单已创建，请保留工单号。"},
+        ],
+    )
+    app = make_app(model)
+    app.state.knowledge = FaqKnowledge(hits)
+
+    with TestClient(app) as client:
+        paused = parse_sse(
+            client.post(
+                "/chat/stream",
+                json={
+                    "message": "滤芯多久更换，帮我建个工单",
+                    "session_id": "pause-preamble",
+                },
+            ).text
+        )
+        paused_names = [name for name, _ in paused]
+        preview = paused[-1][1]
+        paused_text = "".join(
+            data["content"] for name, data in paused if name == "token"
+        )
+        assert paused_names[-1] == "interrupt"
+        assert paused_names.index("sources") < paused_names.index("token")
+        assert paused_text == "我先整理来源，再为您建单。"
+        assert message_rows(app, "pause-preamble") == []
+
+        resumed = parse_sse(
+            client.post(
+                "/api/actions/resume",
+                json={
+                    "session_id": "pause-preamble",
+                    "confirmed": True,
+                    "confirmation_id": preview["confirmation_id"],
+                },
+            ).text
+        )
+
+    resumed_names = [name for name, _ in resumed]
+    resumed_text = "".join(
+        data["content"] for name, data in resumed if name == "token"
+    )
+    ticket_no = ticket_rows(app)[0].ticket_no
+    assert resumed_names[-1] == "done"
+    assert resumed_names.index("sources") < resumed_names.index("token")
+    assert resumed_text == f"工单已创建，请保留工单号。\n工单号：{ticket_no}。"
+    assert "我先整理来源" not in resumed_text
+    rows = message_rows(app, "pause-preamble")
+    assistant_rows = [row[1] for row in rows if row[0] == "assistant"]
+    assert "".join(assistant_rows) == paused_text + resumed_text
+    assert (paused_text + resumed_text).count("我先整理来源，再为您建单。") == 1
+    assert rows[-1][1] == resumed_text
 
 
 def test_business_order_uses_two_tool_rounds_in_dependency_order(make_app):
@@ -373,16 +516,25 @@ def test_business_order_uses_two_tool_rounds_in_dependency_order(make_app):
     starts = [data for name, data in events if name == "tool_start"]
     assert [item["name"] for item in starts] == ["query_order", "query_logistics"]
     assert len([data for name, data in events if name == "tool_end"]) == 2
-    assert "我先查订单" not in "".join(
-        data["content"] for name, data in events if name == "token"
-    )
+    text = "".join(data["content"] for name, data in events if name == "token")
+    assert text == "我先查订单。订单 1001 正在运输中。"
+    assert text.count("我先查订单。") == 1
     assert events[-1][0] == "done"
-    assert [row[0] for row in message_rows(app, "order-session")] == [
+    rows = message_rows(app, "order-session")
+    assert [row[0] for row in rows] == [
         "user",
         "assistant",
         "assistant",
         "assistant",
     ]
+    assert [row[1] for row in rows] == [
+        "订单 1001 的物流到哪了",
+        "我先查订单。",
+        "",
+        "订单 1001 正在运输中。",
+    ]
+    assert rows[1][2][0]["name"] == "query_order"
+    assert rows[2][2][0]["name"] == "query_logistics"
 
 
 def test_complaint_emits_two_actions_after_token_and_writes_no_ticket(make_app):
@@ -434,12 +586,12 @@ def test_agent_action_suggestions_are_projected_without_labels_or_ticket_writes(
     assert "suggest_actions" in model.bind_calls[0]["names"]
 
 
-def test_sse_tokens_exclude_classification_json_and_tool_turn_text(make_app):
+def test_sse_tokens_include_tool_preamble_but_exclude_classification_and_arguments(make_app):
     model = FakeChatModel(
         structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
-                "text": "内部工具回合正文 ORDER-SECRET",
+                "text": "我先查订单。",
                 "tool_calls": [
                     {
                         "id": "order",
@@ -456,9 +608,15 @@ def test_sse_tokens_exclude_classification_json_and_tool_turn_text(make_app):
     events = chat(app, "订单 1001 到哪了", session_id="token-filter-session")
 
     text = "".join(data["content"] for name, data in events if name == "token")
-    assert text == "订单状态已经查到。"
-    for leaked in ("ORDER-SECRET", '"intent"', "query_order", '{"order_id"'):
+    assert text == "我先查订单。订单状态已经查到。"
+    assert text.count("我先查订单。") == 1
+    for leaked in ('"intent"', '"confidence"', "query_order", '{"order_id"', '"order_id"'):
         assert leaked not in text
+    rows = message_rows(app, "token-filter-session")
+    assert rows[1][1] == "我先查订单。"
+    assert rows[1][2][0]["name"] == "query_order"
+    assert rows[1][2][0]["args"] == {"order_id": "1001"}
+    assert rows[2][1] == "订单状态已经查到。"
 
 
 def test_create_ticket_endpoint_writes_one_ticket_without_changing_conversation(make_app):
@@ -550,8 +708,14 @@ def test_audit_failure_cleans_checkpoint_and_next_turn_has_no_failed_text(
     original = workflow.write_successful_turn_audit
     monkeypatch.setattr(workflow, "write_successful_turn_audit", fail_audit)
     failed = chat(app, "第一轮失败问题", session_id="audit-failure")
-    assert failed[-1][0] == "error"
-    assert all(name != "done" for name, _ in failed)
+    failed_names = [name for name, _ in failed]
+    assert failed_names[-1] == "error"
+    assert failed_names.count("error") == 1
+    assert all(name not in {"done", "actions"} for name in failed_names)
+    # 审计失败前的正文已经发送，终止事件之后不再追加文字。
+    assert "".join(
+        data["content"] for name, data in failed if name == "token"
+    ) == "第一轮失败回答"
     assert message_rows(app, "audit-failure") == []
 
     monkeypatch.setattr(workflow, "write_successful_turn_audit", original)
@@ -635,9 +799,44 @@ def test_client_disconnect_removes_unfinished_checkpoint(make_app):
 
         seen, snapshot = client.portal.call(abort_after_token)
 
-    assert [event.name for event in seen] == ["session", "progress_start", "progress_end", "token"]
+    # 正文在模型流结束前到达；客户端断开后不再收到 progress_end、done 或 error。
+    assert [event.name for event in seen] == ["session", "progress_start", "token"]
+    assert seen[-1].data["content"] == "这"
     assert snapshot.values == {}
     assert message_rows(app, "disconnect-session") == []
+
+
+def test_cancelled_stream_removes_unfinished_checkpoint(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "物流", "confidence": 0.95},
+        turns=[{"text": "这段回答尚未正常结束"}],
+    )
+    app = make_app(model)
+
+    with TestClient(app) as client:
+        async def cancel_after_token():
+            seen = []
+            current = asyncio.current_task()
+            async for event in app.state.agent_runtime.stream_turn(
+                "cancelled-session", "断开连接的问题"
+            ):
+                seen.append(event)
+                if event.name == "token":
+                    current.cancel()
+            return seen
+
+        async def run():
+            consumer = asyncio.create_task(cancel_after_token())
+            with pytest.raises(asyncio.CancelledError):
+                await consumer
+            return await app.state.agent_runtime.graph.aget_state(
+                {"configurable": {"thread_id": "cancelled-session"}}
+            )
+
+        snapshot = client.portal.call(run)
+
+    assert snapshot.values == {}
+    assert message_rows(app, "cancelled-session") == []
 
 
 def test_same_conversation_runs_serial_and_second_turn_sees_first_answer(make_app):
@@ -698,14 +897,15 @@ def test_different_conversations_run_in_parallel(make_app):
     assert 0.15 <= elapsed < 0.38
 
 
-def test_step_limit_fallback_has_no_dangling_tool_call_and_checkpoint_continues(make_app):
+def test_step_limit_fallback_appends_after_streamed_preamble_without_dangling_call(make_app):
     model = FakeChatModel(
         structured_args={"intent": "物流", "confidence": 0.95},
         turns=[
             {
+                "text": "先查一下订单。",
                 "tool_calls": [
                     {"id": "limit", "name": "query_order", "args": {"order_id": "1001"}}
-                ]
+                ],
             },
             {"text": "下一轮已经恢复。"},
         ],
@@ -724,13 +924,26 @@ def test_step_limit_fallback_has_no_dangling_tool_call_and_checkpoint_continues(
         message for message in first["messages"] if message.type == "ai"
     ]
     assert all(not message.tool_calls for message in first_assistants)
-    assert [message.type for message in first["messages"]] == ["human", "ai"]
+    assert [message.content for message in first_assistants] == [
+        "先查一下订单。",
+        EVIDENCE_FALLBACK,
+    ]
+    assert first["final_answer"] == EVIDENCE_FALLBACK
+    assert [message.type for message in first["messages"]] == ["human", "ai", "ai"]
     assert second["messages"][-1].content == "下一轮已经恢复。"
     assert [row[0] for row in message_rows(app, "limit-session")] == [
         "user",
         "assistant",
+        "assistant",
         "user",
         "assistant",
+    ]
+    assert [row[1] for row in message_rows(app, "limit-session")] == [
+        "第一轮",
+        "先查一下订单。",
+        EVIDENCE_FALLBACK,
+        "第二轮",
+        "下一轮已经恢复。",
     ]
 
 

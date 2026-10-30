@@ -2,8 +2,9 @@ import sqlite3
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from app.agent.workflow import EVIDENCE_FALLBACK
 from tests.fakes import FakeChatModel
-from tests.helpers import add_history, conversation_status
+from tests.helpers import add_history, conversation_status, message_rows
 
 
 def run_turn(client: TestClient, app, conversation_id: str, message: str) -> dict:
@@ -74,6 +75,57 @@ def test_two_turns_share_messages_and_reset_round_fields(make_app):
     assert state["conversation_id"] == "shared-session"
     assert state["customer_id"] == "guest"
     assert state["user_message"] == "第二轮"
+
+
+def test_successful_turn_audits_each_assistant_body_once(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "物流", "confidence": 0.95},
+        turns=[
+            {
+                "text": "我先查订单。",
+                "tool_calls": [
+                    {"id": "order-1", "name": "query_order", "args": {"order_id": "1001"}}
+                ],
+            },
+            {"text": "订单 1001 已发货。"},
+        ],
+    )
+    app = make_app(model)
+
+    with TestClient(app) as client:
+        state = run_turn(client, app, "audit-consistency", "1001 发货了吗？")
+
+    assistant = [message.content for message in state["messages"] if message.type == "ai"]
+    assert assistant == ["我先查订单。", "订单 1001 已发货。"]
+    rows = message_rows(app, "audit-consistency")
+    assert rows[0] == ("user", "1001 发货了吗？", [], None)
+    assert [row[1] for row in rows[1:]] == assistant
+    assert rows[1][2][0]["name"] == "query_order"
+    assert len(rows) == 3
+    assert all(row[3] is None for row in rows if row[0] == "assistant")
+
+
+def test_empty_agent_answer_is_audited_once_as_fixed_fallback(make_app):
+    model = FakeChatModel(
+        structured_args={"intent": "订单", "confidence": 0.95},
+        turns=[{"text": "   "}],
+    )
+    app = make_app(model)
+
+    with TestClient(app) as client:
+        state = run_turn(client, app, "empty-audit", "查一下")
+
+    assert state["turn_status"] == "succeeded"
+    assert state["stop_reason"] == "agent_empty_answer"
+    assert state["final_answer"] == EVIDENCE_FALLBACK
+    # 空白模型响应不进入审计正文，兜底只保存一条助手消息。
+    assert [
+        message.content for message in state["messages"] if message.type == "ai"
+    ] == ["   ", EVIDENCE_FALLBACK]
+    assert message_rows(app, "empty-audit") == [
+        ("user", "查一下", [], None),
+        ("assistant", EVIDENCE_FALLBACK, [], None),
+    ]
 
 
 def test_different_conversations_do_not_share_messages(make_app):

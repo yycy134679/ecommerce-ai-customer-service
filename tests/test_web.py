@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from tests.fakes import FakeChatModel
@@ -108,11 +110,21 @@ def test_chat_assets_wire_actions_to_ticket_endpoint(make_app):
         script = client.get("/app.js").text
         styles = client.get("/styles.css").text
 
-    assert 'event === "actions"' in script
-    assert '"/api/actions/create-ticket"' in script
-    assert '"transfer_human"' in script
-    assert '"create_ticket"' in script
+    assert "/api/actions/create-ticket" in script
+    assert "/api/actions/resume" in script
+    assert "transfer_human" in script
+    assert "create_ticket" in script
     assert "客服小猫" in script
     assert ".message-actions" in styles
     assert ".ticket-dialog" in styles
     assert "flex-wrap: wrap" in styles
+
+
+def test_chat_script_batches_streaming_text_per_animation_frame(make_app):
+    app = make_app(FakeChatModel())
+    with TestClient(app) as client:
+        script = client.get("/app.js").text
+
+    # 正文按动画帧合并追加：每帧只安排一次回调，冲刷时统一写入。
+    assert re.search(r"requestAnimationFrame\s*\(", script)
+    assert re.search(r"cancelAnimationFrame\s*\(", script)

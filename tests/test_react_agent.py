@@ -4,10 +4,12 @@ import json
 
 import asyncio
 import time
+from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
+from langchain_core.outputs import ChatGenerationChunk
 from langchain_core.tools import tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.graph import END, START, StateGraph
@@ -69,7 +71,50 @@ def run_agent(nodes: ReActNodes, state: dict[str, Any]) -> list[str]:
         apply_update(state, asyncio.run(nodes.agent_tools(state)))
 
 
-def test_simple_agent_uses_one_tool_then_converges_without_leaking_tool_turn_text(make_app):
+def token_text(events: list[dict[str, Any]]) -> str:
+    return "".join(event["text"] for event in events if event["kind"] == "token")
+
+
+def assistant_contents(state: dict[str, Any]) -> list[str]:
+    return [
+        message.content
+        for message in state["messages"]
+        if isinstance(message, AIMessage)
+    ]
+
+
+class BlockChunkModel(FakeChatModel):
+    """按内容块流式返回，用于验证思考内容和非文本块不进入正文。"""
+
+    async def _astream(
+        self,
+        messages,
+        stop=None,
+        run_manager=None,
+        **kwargs,
+    ) -> AsyncIterator[ChatGenerationChunk]:
+        self.seen.append(list(messages))
+        chunks = [
+            AIMessageChunk(content=[{"type": "reasoning", "reasoning": "内部推理"}]),
+            AIMessageChunk(
+                content=[
+                    {
+                        "type": "tool_use",
+                        "id": "raw",
+                        "name": "raw",
+                        "input": {"secret": "工具参数"},
+                    }
+                ],
+                additional_kwargs={"reasoning_content": "内部思考"},
+            ),
+            AIMessageChunk(content=[{"type": "text", "text": "第一段。"}]),
+            AIMessageChunk(content=[{"type": "text", "text": "第二段。"}]),
+        ]
+        for chunk in chunks:
+            yield ChatGenerationChunk(message=chunk)
+
+
+def test_simple_agent_uses_one_tool_then_converges_with_tool_preamble_in_body(make_app):
     model = FakeChatModel(
         turns=[
             {
@@ -94,18 +139,24 @@ def test_simple_agent_uses_one_tool_then_converges_without_leaking_tool_turn_tex
     assert state["final_answer"] == "订单 1001 已发货，商品是轻羽冲锋衣。"
     assert state["turn_status"] == "succeeded"
     assert state["agent_steps"] == 2
-    assert [event["kind"] for event in events if not event["kind"].startswith("progress_")] == ["tool_start", "tool_end", "token"]
-    assert events[-1] == {
-        "kind": "token",
-        "text": "订单 1001 已发货，商品是轻羽冲锋衣。",
-        "origin": "agent",
-    }
-    assert "我先查订单" not in "".join(
-        event["text"] for event in events if event["kind"] == "token"
+    assert token_text(events) == "我先查订单。订单 1001 已发货，商品是轻羽冲锋衣。"
+    kinds = [event["kind"] for event in events]
+    first_progress_end = kinds.index("progress_end")
+    assert kinds[0] == "progress_start"
+    assert kinds.index("token") < first_progress_end < kinds.index("tool_start")
+    assert kinds[-1] == "progress_end"
+    # 工具回合前言与实际调用一起保存，工具元数据仍可执行。
+    tool_turn = next(
+        message
+        for message in state["messages"]
+        if isinstance(message, AIMessage) and message.tool_calls
     )
+    assert tool_turn.content == "我先查订单。"
+    assert tool_turn.tool_calls[0]["name"] == "query_order"
+    assert tool_turn.tool_calls[0]["id"] == tool_messages[0].tool_call_id
 
 
-def test_order_1001_uses_order_tracking_number_then_logistics_before_answering(make_app):
+def test_order_1001_keeps_tool_round_preamble_between_tool_calls(make_app):
     tracking_no = "SF213502378238"
     model = FakeChatModel(
         turns=[
@@ -115,7 +166,7 @@ def test_order_1001_uses_order_tracking_number_then_logistics_before_answering(m
                 ]
             },
             {
-                "text": "这一步正文应该丢弃。",
+                "text": "接着查物流。",
                 "tool_calls": [
                     {
                         "id": "logistics-1",
@@ -144,16 +195,25 @@ def test_order_1001_uses_order_tracking_number_then_logistics_before_answering(m
         {"name": "query_order", "ok": True, "attempts": 1, "error": None},
         {"name": "query_logistics", "ok": True, "attempts": 1, "error": None},
     ]
-    assert [event["kind"] for event in events if not event["kind"].startswith("progress_")] == [
-        "tool_start",
-        "tool_end",
-        "tool_start",
-        "tool_end",
-        "token",
+    text = token_text(events)
+    assert text == "接着查物流。订单 1001 正在运往成都市，承运商是京东物流。"
+    assert text.count("接着查物流。") == 1
+    starts = [index for index, event in enumerate(events) if event["kind"] == "tool_start"]
+    # 第一次模型调用只有工具调用，没有正文事件。
+    assert not [
+        event for event in events[: starts[0]] if event["kind"] == "token"
     ]
-    assert "这一步正文应该丢弃" not in "".join(
-        event["text"] for event in events if event["kind"] == "token"
+    preamble = next(
+        index for index, event in enumerate(events)
+        if event["kind"] == "token" and event["text"] == "接"
     )
+    assert starts[0] < preamble < starts[1]
+    assistant_calls = [
+        message.content
+        for message in state["messages"]
+        if isinstance(message, AIMessage) and message.tool_calls
+    ]
+    assert assistant_calls == ["", "接着查物流。"]
 
 
 def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_ticket(make_app):
@@ -189,41 +249,6 @@ def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_t
     assert "create_ticket" not in model.bind_calls[-1]["names"]
     assert state["final_answer"] == "退款一般在 1 到 3 个工作日到账。[1]"
     assert state["turn_status"] == "succeeded"
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "退款一般在 1 到 3 个工作日到账。",
-        "退款一般在 1 到 3 个工作日到账。[2]",
-    ],
-)
-def test_knowledge_final_answer_requires_only_current_evidence_citations(make_app, text):
-    model = FakeChatModel(turns=[{"text": text}, {"text": text}])
-    _, nodes, events = react_nodes(make_app, model)
-    state = turn_state(
-        "退款多久到账？",
-        route=ExitRoute.KNOWLEDGE.value,
-        evidence=[
-            {
-                "id": 11,
-                "citation": 1,
-                "answer": "退款在 1 到 3 个工作日到账。",
-                "eligible": True,
-            }
-        ],
-        evidence_context="本轮知识证据（只能引用以下编号）：\n\n[1] 章节：售后政策 > 退款\n答案：退款在 1 到 3 个工作日到账。",
-        evidence_strength="strong",
-    )
-
-    update = asyncio.run(nodes.agent_llm(state))
-    apply_update(state, update)
-
-    assert nodes.route_after_agent_llm(state) == "fallback"
-    assert state["turn_status"] == "failed"
-    assert state["stop_reason"] == "agent_invalid_citation"
-    assert state["final_answer"] == ""
-    assert not [event for event in events if event["kind"] == "token"]
 
 
 def test_suggest_actions_only_enters_state_and_does_not_create_a_ticket(make_app):
@@ -283,11 +308,12 @@ def test_token_usage_accumulates_across_every_agent_model_response(make_app):
             },
         ]
     )
-    _, nodes, _ = react_nodes(make_app, model)
+    _, nodes, events = react_nodes(make_app, model)
     state = turn_state("1001 发货了吗？", route=ExitRoute.BUSINESS_DATA.value)
 
     run_agent(nodes, state)
 
+    assert token_text(events) == "订单 1001 已发货。"
     assert state["token_usage"] == {
         "input_tokens": 18,
         "output_tokens": 9,
@@ -308,7 +334,11 @@ def test_missing_order_or_tracking_identifier_returns_a_clarifying_question(make
     assert state["final_answer"] == "请提供订单号，我才能查询物流。"
     assert state["turn_status"] == "succeeded"
     assert state["trace"].get("agent_tools", []) == []
-    assert [event["kind"] for event in events] == ["progress_start", "progress_end", "token"]
+    kinds = [event["kind"] for event in events]
+    assert kinds[0] == "progress_start"
+    assert kinds[-1] == "progress_end"
+    assert set(kinds[1:-1]) == {"token"}
+    assert token_text(events) == "请提供订单号，我才能查询物流。"
 
 
 def test_illegal_create_ticket_call_is_returned_as_error_without_writing_a_ticket(make_app):
@@ -356,6 +386,79 @@ def test_blank_final_answer_fails_and_routes_to_fallback_without_token(make_app)
     assert state["stop_reason"] == "agent_empty_answer"
     assert state["final_answer"] == ""
     assert not [event for event in events if event["kind"] == "token"]
+    assert [event["kind"] for event in events] == ["progress_start", "progress_end"]
+    assert events[-1]["ok"] is True
+
+
+def test_multi_paragraph_answer_preserves_whitespace_in_body_and_state(make_app):
+    raw = "\n  第一段。\n\n第二段。  \n"
+    model = FakeChatModel(turns=[{"text": raw}])
+    _, nodes, events = react_nodes(make_app, model)
+    state = turn_state("怎么保养？", route=ExitRoute.BUSINESS_DATA.value)
+
+    update = asyncio.run(nodes.agent_llm(state))
+    apply_update(state, update)
+
+    assert token_text(events) == raw
+    assert assistant_contents(state) == [raw]
+    assert state["final_answer"] == raw
+    assert {event["kind"] for event in events} == {
+        "progress_start",
+        "token",
+        "progress_end",
+    }
+
+
+def test_reasoning_and_non_text_blocks_stay_out_of_the_body(make_app):
+    model = BlockChunkModel()
+    _, nodes, events = react_nodes(make_app, model)
+    state = turn_state("查一下", route=ExitRoute.BUSINESS_DATA.value)
+
+    update = asyncio.run(nodes.agent_llm(state))
+    apply_update(state, update)
+
+    assert token_text(events) == "第一段。第二段。"
+    assert assistant_contents(state) == ["第一段。第二段。"]
+    assert state["final_answer"] == "第一段。第二段。"
+    visible = token_text(events) + "".join(assistant_contents(state))
+    for hidden in ("内部推理", "内部思考", "工具参数", '"secret"'):
+        assert hidden not in visible
+
+
+def test_demo_product_suffix_is_appended_once_to_emitted_and_saved_text(make_app):
+    model = FakeChatModel(turns=[{"text": "售价 199 元，当前有货。"}])
+    _, nodes, events = react_nodes(make_app, model)
+    state = turn_state("这个多少钱？", route=ExitRoute.BUSINESS_DATA.value)
+    state["messages"] = [
+        HumanMessage(content="这个多少钱？"),
+        AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "id": "product-1",
+                    "name": "query_product",
+                    "args": {"product_id": "P1000"},
+                }
+            ],
+        ),
+        ToolMessage(
+            content=json.dumps(
+                {"ok": True, "data": {"price": "199", "stock": "5"}},
+                ensure_ascii=False,
+            ),
+            tool_call_id="product-1",
+        ),
+    ]
+
+    update = asyncio.run(nodes.agent_llm(state))
+    apply_update(state, update)
+
+    note = "以上价格和库存均为演示数据，不代表真实店铺报价或实时库存。"
+    expected = f"售价 199 元，当前有货。\n\n{note}"
+    assert token_text(events) == expected
+    assert assistant_contents(state)[-1] == expected
+    assert state["final_answer"] == expected
+    assert token_text(events).count(note) == 1
 
 
 def test_six_repeated_action_proposals_stop_at_the_configured_limit(make_app):
@@ -388,14 +491,15 @@ def test_six_repeated_action_proposals_stop_at_the_configured_limit(make_app):
         {"type": "create_ticket", "label": "建工单"},
     ]
     assert len([event for event in events if event["kind"] == "tool_start"]) == 5
+    assert not [event for event in events if event["kind"] == "token"]
     assert ticket_rows(app) == []
 
 
-def test_nodes_emit_internal_custom_events_through_langgraph_stream_writer(make_app):
+def test_langgraph_custom_stream_forwards_tool_preamble_and_final_text(make_app):
     model = FakeChatModel(
         turns=[
             {
-                "text": "工具回合正文不能流出。",
+                "text": "我先查订单。",
                 "tool_calls": [
                     {"id": "order-1", "name": "query_order", "args": {"order_id": "1001"}}
                 ],
@@ -434,14 +538,12 @@ def test_nodes_emit_internal_custom_events_through_langgraph_stream_writer(make_
 
     asyncio.run(run())
 
-    assert [event["kind"] for event in events if not event["kind"].startswith("progress_")] == [
-        "tool_start",
-        "tool_end",
-        "token",
-    ]
-    assert "工具回合正文" not in "".join(
-        event["text"] for event in events if event["kind"] == "token"
-    )
+    assert token_text(events) == "我先查订单。订单 1001 已发货。"
+    kinds = [event["kind"] for event in events]
+    first_progress_end = kinds.index("progress_end")
+    assert kinds[0] == "progress_start"
+    assert kinds.index("token") < first_progress_end < kinds.index("tool_start")
+    assert kinds[-1] == "progress_end"
 
 
 def test_retry_exhaustion_is_returned_to_the_model_as_a_tool_result(make_app):
@@ -522,6 +624,35 @@ def test_each_agent_step_executes_no_more_than_three_tool_calls(make_app):
     assert sum('"ok": true' in message.content for message in tool_messages) == 3
     assert "本轮最多调用 3 个工具" in tool_messages[-1].content
     assert len(state["trace"]["agent_tools"]) == 4
+
+
+def test_step_limit_after_streamed_preamble_keeps_text_without_tool_calls(make_app):
+    model = FakeChatModel(
+        turns=[
+            {
+                "text": "我先查订单。",
+                "tool_calls": [
+                    {"id": "order-1", "name": "query_order", "args": {"order_id": "1001"}}
+                ],
+            }
+        ]
+    )
+    _, nodes, events = react_nodes(make_app, model, max_steps=1)
+    state = turn_state("1001 发货了吗？", route=ExitRoute.BUSINESS_DATA.value)
+
+    update = asyncio.run(nodes.agent_llm(state))
+    apply_update(state, update)
+
+    assert nodes.route_after_agent_llm(state) == "fallback"
+    assert state["turn_status"] == "failed"
+    assert state["stop_reason"] == "agent_step_limit"
+    assert state["final_answer"] == ""
+    assert state["agent_steps"] == 1
+    assert token_text(events) == "我先查订单。"
+    assert events[-1]["kind"] == "progress_end" and events[-1]["ok"] is True
+    saved = [message for message in state["messages"] if isinstance(message, AIMessage)]
+    assert [message.content for message in saved] == ["我先查订单。"]
+    assert not saved[0].tool_calls
 
 
 def test_settings_agent_max_steps_overrides_constructor_default(make_app):

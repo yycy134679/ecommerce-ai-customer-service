@@ -334,7 +334,7 @@ def test_d_bucket_uses_isolated_knowledge_gate_and_keeps_failures_out():
             "trace": {"evidence_gate": {**gate_base, "passed": True, "self_check": {"outcome": "complete"}},
                       "retrieval": {"strategy": "hybrid_rerank"}},
             "retrieval_candidates": candidates,
-            "final_answer": "", "turn_status": "failed", "stop_reason": "agent_invalid_citation",
+            "final_answer": "", "turn_status": "failed", "stop_reason": "agent_empty_answer",
         }), retry_delay=0,
     ))
     assert agent_failed["status"] == "failed" and "生成失败" in agent_failed["error"]

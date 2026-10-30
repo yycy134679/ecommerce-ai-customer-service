@@ -4,7 +4,7 @@ from pathlib import Path
 from langchain_core.messages import HumanMessage
 
 from app.agent.refund import build_refund_case, finalize_refund_case, order_stage
-from app.agent.react import _refund_action_blocked, _refund_answer_conflicts
+from app.agent.react import _refund_action_blocked
 from app.agent.workflow import (
     COMPLAINT_REPLY,
     _needs_order_logistics,
@@ -136,19 +136,6 @@ def test_failed_logistics_does_not_become_an_unsigned_order():
     order = {"status": "已发货", "tracking_no": "SF213502378238"}
     assert order_stage({**order, "logistics_query": "failed"}) == "unknown"
     assert order_stage({**order, "logistics_query": "unavailable"}) == "unknown"
-    state = {
-        "route": "退款售后",
-        "intent": "退款退货",
-        "refund_case": {
-            "order_facts": {"logistics_query": "failed", "stage": "unknown"}
-        },
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(state, "订单已发货，尚未签收") is True
-    assert _refund_answer_conflicts(
-        state, "订单已发货，物流查询失败，签收状态无法确认，请稍后重试。"
-    ) is False
 
 
 def test_unknown_category_asks_for_the_missing_fact_and_continues_after_customer_answer():
@@ -274,21 +261,7 @@ def test_uncertain_resale_statement_is_unknown_and_keeps_possible_wording():
     assert case["decision"]["allowed"] is False
 
 
-def test_logistics_answer_cannot_reuse_refund_conclusions_or_unavailable_actions():
-    state = {
-        "route": "业务数据类",
-        "intent": "物流",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(state, "订单 1001 可以退款") is True
-    assert _refund_answer_conflicts(state, "订单 1001 可以退") is True
-    assert _refund_answer_conflicts(state, "您可以在订单页面点击申请退款") is True
-    assert _refund_answer_conflicts(state, "订单 1001 已从成都分拨中心发出") is False
-
-
-def test_disabled_selfcheck_keeps_refund_entry_and_generic_process_text():
+def test_refund_action_requires_confirmed_eligibility_only_when_selfcheck_enabled():
     state = {
         "route": "退款售后",
         "intent": "退款退货",
@@ -297,165 +270,35 @@ def test_disabled_selfcheck_keeps_refund_entry_and_generic_process_text():
         "trace": {},
     }
     assert _refund_action_blocked(state, selfcheck_enabled=False) is False
-    assert _refund_answer_conflicts(
-        state, "您可以按退款政策在订单页提交退款申请", selfcheck_enabled=False
-    ) is False
-    assert _refund_answer_conflicts(
-        state, "请点击申请退款按钮", selfcheck_enabled=False
-    ) is False
-    unavailable = {**state, "action_suggestions": []}
-    assert _refund_answer_conflicts(
-        unavailable, "退款政策允许在规定时间内申请退款", selfcheck_enabled=False
-    ) is False
-    assert _refund_answer_conflicts(
-        unavailable, "已发货订单可以拒收后申请退款", selfcheck_enabled=False
-    ) is False
-    assert _refund_answer_conflicts(
-        unavailable, "请点击申请退款按钮", selfcheck_enabled=False
-    ) is True
-    assert _refund_answer_conflicts(
-        unavailable,
-        "也可以在「我的订单」找到 1001 点「申请退款」，按提示提交",
-        selfcheck_enabled=False,
-    ) is True
-    assert _refund_answer_conflicts(
-        unavailable, "在订单页点一下「申请退款」", selfcheck_enabled=False
-    ) is True
-    assert _refund_answer_conflicts(
-        unavailable,
-        "已发货订单无法修改收货信息，可以拒收后走退款流程",
-        selfcheck_enabled=False,
-    ) is False
+    assert _refund_action_blocked(state) is True
 
-
-def test_transport_path_claim_remains_conditional_until_facts_are_confirmed():
-    state = {
-        "route": "退款售后",
-        "intent": "退款退货",
-        "refund_case": {"conditions": {"transport_damage": {"status": "unknown"}}},
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(state, "可以确认的另一条路径：运输破损") is True
-    assert _refund_answer_conflicts(
-        state, "如果运输途中破损，可按签收后 48 小时内的流程提供证据核实"
-    ) is False
-
-
-def test_missing_parts_answer_must_keep_the_exchange_conditions():
-    state = {
-        "route": "退款售后",
-        "intent": "售后",
-        "user_message": "商品收到后发现少了配件，通常怎么处理？",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(state, "收到商品 7 天内可以申请换货") is True
-    assert _refund_answer_conflicts(
-        state, "收到商品 7 天内可以申请换货，需要核实"
-    ) is True
-    assert _refund_answer_conflicts(
-        state, "收到商品 7 天内可以申请换货，但需确认商品完好、配件齐全"
-    ) is False
-
-
-def test_missing_parts_check_skips_confirmed_customer_conditions():
-    state = {
-        "route": "退款售后",
-        "intent": "售后",
-        "user_message": "商品完好，配件齐全，能换货吗？",
-        "refund_case": {
-            "customer_statements": {
-                "item_intact": {"status": "met"},
-                "accessories_complete": {"status": "met"},
+    eligible = {
+        **state,
+        "refund_case": {"decision": {"allowed": True}},
+        "trace": {
+            "evidence_gate": {
+                "self_check": {
+                    "outcome": "complete",
+                    "refund_eligibility_confirmed": True,
+                    "order_confirmation_required": False,
+                }
             }
         },
-        "action_suggestions": [],
-        "trace": {},
     }
-    assert _refund_answer_conflicts(state, "可以申请换货") is False
-    state["user_message"] = "配件的换货条件是什么？"
-    assert _refund_answer_conflicts(state, "可以申请换货") is False
-
-
-def test_missing_parts_check_uses_stated_conditions_without_an_order_case():
-    state = {
-        "route": "退款售后",
-        "intent": "售后",
-        "user_message": "商品完好，配件齐全，能换货吗？",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
+    assert _refund_action_blocked(eligible) is False
+    unconfirmed = {
+        **eligible,
+        "trace": {
+            "evidence_gate": {
+                "self_check": {
+                    "outcome": "complete",
+                    "refund_eligibility_confirmed": False,
+                    "order_confirmation_required": False,
+                }
+            }
+        },
     }
-    assert _refund_answer_conflicts(state, "可以申请换货") is False
-
-
-def test_generic_accessory_question_still_requires_unknown_conditions():
-    state = {
-        "route": "退款售后",
-        "intent": "售后",
-        "user_message": "配件的换货条件是什么？",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(state, "可以申请换货") is True
-
-
-def test_generated_reply_cannot_promise_real_human_follow_up():
-    state = {
-        "route": "退款售后",
-        "intent": "售后",
-        "user_message": "一般换货政策是什么，换大一码算同款换货吗？",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(
-        state, "我帮您记录转人工确认尺码换货的口径。"
-    ) is True
-    assert _refund_answer_conflicts(state, "人工客服会跟进确认。") is True
-    assert _refund_answer_conflicts(state, "需要人工确认尺码换货口径。") is True
-    assert _refund_answer_conflicts(
-        state, "您可以明确告诉我建工单，由页面确认后记录问题。"
-    ) is False
-    assert _refund_answer_conflicts(
-        state, "可在 App 的「我的」-「联系客服」入口转接在线人工客服 [184]。"
-    ) is False
-
-
-def test_generated_transfer_text_matches_available_demo_action():
-    state = {
-        "route": "退款售后",
-        "intent": "售后",
-        "user_message": "这个问题可以转人工吗？",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
-    }
-    assert _refund_answer_conflicts(state, "可以点击转人工演示。") is True
-    state["action_suggestions"] = [
-        {"type": "transfer_human", "label": "转人工演示"}
-    ]
-    assert _refund_answer_conflicts(state, "可以点击转人工演示。") is False
-    assert _refund_answer_conflicts(state, "可以点击转人工。") is True
-
-
-def test_external_policy_customer_service_registration_is_not_a_handoff_promise():
-    state = {
-        "route": "知识类",
-        "intent": "商品咨询",
-        "user_message": "一般换货政策是什么，换大一码算同款换货吗？",
-        "refund_case": None,
-        "action_suggestions": [],
-        "trace": {},
-    }
-    answer = (
-        "收到商品 7 天内可申请换货，联系客服登记后将商品寄回，"
-        "平台核验无误后补发新品。[157]"
-    )
-    assert _refund_answer_conflicts(state, answer) is False
+    assert _refund_action_blocked(unconfirmed) is True
 
 
 def test_quality_or_warranty_clause_does_not_prove_refund_eligibility():

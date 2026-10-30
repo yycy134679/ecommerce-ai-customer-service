@@ -1,9 +1,29 @@
+from collections.abc import AsyncIterator
+
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessageChunk
+from langchain_core.outputs import ChatGenerationChunk
 
 from app.agent.workflow import GREETING_REPLY
 from tests.fakes import FakeChatModel
 from tests.helpers import chat, message_rows, parse_sse
+
+
+class PartialFailureModel(FakeChatModel):
+    """先流式返回正文再模拟上游中断，验证已发送正文的保留与终止规则。"""
+
+    async def _astream(
+        self,
+        messages,
+        stop=None,
+        run_manager=None,
+        **kwargs,
+    ) -> AsyncIterator[ChatGenerationChunk]:
+        self.seen.append(list(messages))
+        for piece in ("部分", "正文"):
+            yield ChatGenerationChunk(message=AIMessageChunk(content=piece))
+        raise RuntimeError("流式中断")
 
 
 def test_stream_events_and_joined_reply(make_app):
@@ -132,6 +152,28 @@ def test_agent_upstream_failure_ends_with_error_without_audit(make_app):
     names = [name for name, _ in events]
     assert names == ["session", "progress_start", "error"]
     assert all(name != "done" for name in names)
+    assert not [data for name, data in events if name == "token"]
+    assert message_rows(app, events[0][1]["session_id"]) == []
+
+
+def test_stream_error_after_partial_body_keeps_sent_text_and_ends_without_done(make_app):
+    model = PartialFailureModel(
+        structured_args={"intent": "订单", "confidence": 0.95}
+    )
+    app = make_app(model)
+
+    events = chat(app, "这轮中途失败")
+
+    names = [name for name, _ in events]
+    assert names[-1] == "error"
+    assert names.count("error") == 1
+    assert "done" not in names
+    assert "actions" not in names
+    # 错误发生前已经发送的正文保留，错误之后没有新的 token。
+    assert "".join(
+        data["content"] for name, data in events if name == "token"
+    ) == "部分正文"
+    assert names.index("error") == len(names) - 1
     assert message_rows(app, events[0][1]["session_id"]) == []
 
 
