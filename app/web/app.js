@@ -257,6 +257,8 @@
           assistant.typing.hidden = true;
           assistant.showPrompt("请选择要办理的订单");
           assistant.showOrders(data.orders);
+          followOutput = true;
+          scrollToBottom("smooth");
           announce("请选择要办理的订单。");
           return;
         }
@@ -266,6 +268,8 @@
           assistant.typing.hidden = true;
           assistant.showPrompt("请核对工单内容，确认后才会提交");
           assistant.showTicketPreview(data);
+          followOutput = true;
+          scrollToBottom("smooth");
           announce("请确认是否提交工单。");
           return;
         }
@@ -650,6 +654,11 @@
     description.textContent = data.preview.description;
     const actions = document.createElement("div");
     actions.className = "ticket-preview__actions";
+    const order = data.preview.order_id ? document.createElement("p") : null;
+    if (order) {
+      order.className = "ticket-preview__description";
+      order.textContent = `关联订单：${data.preview.order_id}${data.preview.product_name ? `（${data.preview.product_name}）` : ""}`;
+    }
     const buttons = [];
     const selection = { panel, disable() { buttons.forEach(button => { button.disabled = true; }); } };
     for (const [confirmed, label] of [[true, "确认提交"], [false, "取消"]]) {
@@ -670,7 +679,9 @@
       buttons.push(button);
       actions.append(button);
     }
-    panel.append(title, description, actions);
+    panel.append(title);
+    if (order) panel.append(order);
+    panel.append(description, actions);
     return selection;
   }
 
@@ -1098,7 +1109,12 @@
     const margin = 16;
     const gap = 8;
     const rect = anchor.getBoundingClientRect();
-    const below = Math.max(0, window.innerHeight - rect.bottom - gap - margin);
+    // 下方空间到消息区底部为止，浮层不盖住输入框。
+    const floor = Math.min(
+      window.innerHeight,
+      elements.messages.getBoundingClientRect().bottom,
+    );
+    const below = Math.max(0, floor - rect.bottom - gap - margin);
     const above = Math.max(0, rect.top - gap - margin);
     // 先量自然高度，再选方向，长原文只在可用高度内滚动。
     const naturalHeight = panel.getBoundingClientRect().height;
@@ -1665,11 +1681,7 @@
       elements.sessionLabel.title = "尚未开始";
       return;
     }
-    const compact =
-      sessionId.length > 13
-        ? `${sessionId.slice(0, 8)}…${sessionId.slice(-4)}`
-        : sessionId;
-    elements.sessionLabel.textContent = compact;
+    elements.sessionLabel.textContent = "本轮对话";
     elements.sessionLabel.title = sessionId;
   }
 })();
