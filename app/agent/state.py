@@ -31,6 +31,9 @@ class ConversationState(TypedDict):
     about_specific_order: bool | None
     order_id: str | None
     order_data: dict[str, Any] | None
+    refund_case: dict[str, Any] | None
+    refund_cases: dict[str, dict[str, Any]]
+    active_refund_order_id: str | None
     expanded_queries: list[str]
     interrupt: dict[str, Any] | None
     intent: str | None
@@ -61,6 +64,7 @@ def reset_turn_fields() -> dict[str, Any]:
         "about_specific_order": None,
         "order_id": None,
         "order_data": None,
+        "refund_case": None,
         "expanded_queries": [],
         "interrupt": None,
         "intent": None,

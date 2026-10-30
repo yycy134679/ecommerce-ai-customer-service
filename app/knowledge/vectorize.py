@@ -26,10 +26,9 @@ def vectorize_pending(
         rows = repo.list_pending(database, after_id=after_id, limit=batch_size)
         if not rows:
             break
-        texts = [
-            embedding_text(row.category, row.questions, row.answer)
-            for row in rows
-        ]
+        original = getattr(store, "embedding_text_format", "standard") == "python-original"
+        texts = [(f"{row.category}\n{row.questions}\n{row.answer}" if original
+                  else embedding_text(row.category, row.questions, row.answer)) for row in rows]
         vectors = embeddings.embed_documents(texts)
         if len(vectors) != len(rows):
             raise RuntimeError("嵌入服务返回的向量数量与知识块数量不一致")

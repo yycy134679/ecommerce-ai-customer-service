@@ -18,7 +18,7 @@ from app.agent.workflow import IntentDecision, IntentLabel, WorkflowNodes
 
 INTENT_LABELS: tuple[str, ...] = tuple(item.value for item in IntentLabel)
 ERROR_OUTCOME = "<错误>"
-DEFAULT_DATASET = Path("evaluations/intents/ch06-intents.jsonl")
+DEFAULT_DATASET = Path("evaluations/original/intents.jsonl")
 
 
 @dataclass(frozen=True)
@@ -412,6 +412,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="用标注集评估九类意图、指代消解和退款售后扩写；真实模型默认不运行。"
     )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
+    parser.add_argument("--task", choices=("intent", "all", "coreference", "expansion", "drift"),
+                        default="intent", help="选择原项目题型；默认运行单轮意图分类")
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -429,6 +431,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--dry-run 与 --live 不能同时使用")
     if args.output and args.output.exists():
         parser.error("报告已存在，请换一个输出路径，旧报告不会覆盖")
+
+    if args.task != "intent":
+        from scripts.evaluate_original_queries import main as original_queries_main
+        forwarded = ["--task", args.task]
+        if args.dataset != DEFAULT_DATASET:
+            forwarded.extend(["--dataset", str(args.dataset)])
+        if args.dry_run:
+            forwarded.append("--dry-run")
+        if args.live:
+            forwarded.append("--live")
+        if args.json:
+            forwarded.append("--json")
+        if args.output:
+            forwarded.extend(["--output", str(args.output)])
+        return original_queries_main(forwarded)
 
     samples = load_intent_dataset(args.dataset)
     counts = {
@@ -460,7 +477,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings = load_settings()
         model = build_chat_model(settings)
         workflow = WorkflowNodes(
-            model=model, coreference_model=build_coreference_model(settings),
+            model=model, settings=settings, coreference_model=build_coreference_model(settings),
             intent_model=build_intent_model(settings, model),
             knowledge=cast(Any, None), database=cast(Any, None),
             structured_output_method=settings.structured_output_method,

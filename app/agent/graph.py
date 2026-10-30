@@ -26,6 +26,7 @@ def build_conversation_graph(
     builder.add_node("coreference", workflow.resolve_coreference)
     builder.add_node("classify_intent", workflow.classify_intent)
     builder.add_node("knowledge_retrieval", workflow.force_knowledge_retrieval)
+    builder.add_node("fetch_logistics", workflow.fetch_logistics)
     builder.add_node("fetch_order", workflow.fetch_order)
     builder.add_node("retrieve_policy", workflow.retrieve_policy)
     builder.add_node("evidence_gate", workflow.knowledge_evidence_gate)
@@ -45,14 +46,23 @@ def build_conversation_graph(
         workflow.route_after_intent,
         {
             ExitRoute.KNOWLEDGE.value: "knowledge_retrieval",
-            ExitRoute.BUSINESS_DATA.value: "agent",
+            ExitRoute.BUSINESS_DATA.value: "fetch_logistics",
             ExitRoute.COMPLAINT.value: "complaint",
             ExitRoute.REFUND.value: "fetch_order",
             ExitRoute.SCRIPT_REPLY.value: "script_reply",
         },
     )
     builder.add_edge("knowledge_retrieval", "evidence_gate")
-    builder.add_edge("fetch_order", "retrieve_policy")
+    builder.add_conditional_edges(
+        "fetch_logistics",
+        workflow.route_after_logistics,
+        {"agent": "agent", "fallback": "fallback"},
+    )
+    builder.add_conditional_edges(
+        "fetch_order",
+        workflow.route_after_order,
+        {"retrieve_policy": "retrieve_policy", "fallback": "fallback"},
+    )
     builder.add_edge("retrieve_policy", "evidence_gate")
     builder.add_conditional_edges(
         "evidence_gate",

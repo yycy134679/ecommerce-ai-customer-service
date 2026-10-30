@@ -412,7 +412,7 @@ def test_agent_action_suggestions_are_projected_without_labels_or_ticket_writes(
                     }
                 ]
             },
-            {"text": "可以帮你转人工或建工单，你选一个即可。"},
+            {"text": "可以帮你转人工演示或建工单，你选一个即可。"},
         ],
     )
     app = make_app(model)
@@ -790,7 +790,7 @@ def test_non_stream_trace_has_agent_metrics_tools_usage_and_audit(make_app):
         "total_tokens": 43,
     }
     assert trace["action_suggestions"] == [
-        {"type": "transfer_human", "label": "转人工"}
+        {"type": "transfer_human", "label": "转人工演示"}
     ]
     assert trace["stop_reason"] == "agent_answered"
     assert trace["audit"]["written"] is True

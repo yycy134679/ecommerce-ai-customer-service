@@ -62,7 +62,7 @@ def test_order_1001_runs_order_then_logistics_and_converges():
     ]
     assert [round_.continuing for round_ in result.rounds] == [True, True, False]
     assert result.rounds[0].tool_runs[0].result["tracking_no"] == tracking_no
-    assert result.rounds[1].tool_runs[0].result["status"] == "运输中"
+    assert result.rounds[1].tool_runs[0].result["status"] == "已揽件"
     assert model.bind_calls == [
         {
             "names": ["query_order", "query_product", "query_logistics"],

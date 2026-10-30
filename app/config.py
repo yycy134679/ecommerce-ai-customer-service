@@ -83,6 +83,7 @@ class Settings(BaseSettings):
         default="https://api.siliconflow.cn/v1", min_length=1
     )
     embedding_model: str = Field(default="BAAI/bge-m3", min_length=1)
+    embedding_text_format: Literal["standard", "python-original"] = "standard"
     milvus_uri: str = Field(default="http://127.0.0.1:19530", min_length=1)
     milvus_collection: str = Field(default="knowledge_hybrid_v1", min_length=1)
     retrieval_top_k: int = Field(default=10, gt=0, le=20)

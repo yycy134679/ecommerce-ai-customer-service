@@ -322,7 +322,8 @@ def main(argv: list[str] | None = None) -> None:
             model=build_chat_model(settings),
             settings=settings,
             embeddings=build_embedding_model(settings),
-            store=MilvusVectorStore(settings.milvus_uri, settings.milvus_collection, hybrid=True),
+            store=MilvusVectorStore(settings.milvus_uri, settings.milvus_collection, hybrid=True,
+                                    embedding_text_format=settings.embedding_text_format),
             progress=print,
         )
     )

@@ -119,10 +119,19 @@ def overview(request: Request):
         request.app.state.settings.evidence_confidence_threshold
     )
     result["confidence"]["engine_version"] = CONFIDENCE_VERSION
+    from ..rag_eval.data import load_dataset
+    try:
+        cases = load_dataset()
+        result["confidence"]["dataset_version"] = cases[0].get("dataset_version") if cases else None
+    except (OSError, ValueError, KeyError):
+        result["confidence"]["dataset_version"] = None
+        result["confidence"]["dataset_error"] = "当前题集读取失败"
+    result["confidence"]["collection"] = request.app.state.settings.milvus_collection
     try:
         with request.app.state.database.session() as db:
             result["evaluation"] = {
                 "present": True,
+                "dataset_version": result["confidence"]["dataset_version"],
                 "runs": [
                     service.as_dict(row)
                     for row in db.scalars(

@@ -24,6 +24,8 @@ class FakeChatModel(BaseChatModel):
     structured_args: dict[str, Any] | None = None
     structured_queue: list[Any] = Field(default_factory=list)
     coreference_queue: list[Any] = Field(default_factory=list)
+    refund_review_queue: list[Any] = Field(default_factory=list)
+    refund_review_seen: list[list[BaseMessage]] = Field(default_factory=list)
     expansion_queue: list[Any] = Field(default_factory=list)
     structured_usage: dict[str, Any] | None = None
     coreference_usage: dict[str, Any] | None = None
@@ -165,9 +167,14 @@ class FakeChatModel(BaseChatModel):
         async def run(messages: Any) -> Any:
             if self.fail:
                 raise RuntimeError("fake upstream failure")
-            self.structured_seen.append(list(messages))
+            if schema.__name__ == "RefundClaimReview":
+                self.refund_review_seen.append(list(messages))
+            else:
+                self.structured_seen.append(list(messages))
             self.structured_calls += 1
-            if schema.__name__ == "CoreferenceDecision":
+            if schema.__name__ == "RefundClaimReview":
+                item = self.refund_review_queue.pop(0) if self.refund_review_queue else {"unsupported": []}
+            elif schema.__name__ == "CoreferenceDecision":
                 original = json.loads(messages[-1].content)["当前原话"]
                 item = self.coreference_queue.pop(0) if self.coreference_queue else {
                     "resolved_query": original, "order_id": None, "about_specific_order": False,

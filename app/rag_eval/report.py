@@ -39,10 +39,14 @@ def case_retrieval(case: dict, hits: list[dict]) -> dict:
         return {"mrr": None, "recall@1": None, "recall@5": None, "recall@10": None,
                 "evidence": None, "points": [], "candidates": candidates}
     paths = [hit.get("section_path") for hit in (hits or [])[:10]]
-    ranks = [next((rank for rank, path in enumerate(paths, 1) if path in group), None)
+    original = case.get("source_section_match") == "substring"
+    ranks = [next((rank for rank, path in enumerate(paths, 1)
+                   if any(term in (path or "") for term in group)), None)
+             if original else next((rank for rank, path in enumerate(paths, 1) if path in group), None)
              for group in case["section_groups"]]
-    text = "\n".join((hit.get("answer") or "") for hit in (hits or [])[:10])
-    points = [{"text": point["text"], "covered": point_covered(point, text)} for point in case.get("points", [])]
+    text = "\n".join(((hit.get("question") or "") + ":" if original else "") + (hit.get("answer") or "") for hit in (hits or [])[:10])
+    points = [{"text": point["text"], "covered": ("".join(point["text"].split()) in "".join(text.split()))
+               if original else point_covered(point, text)} for point in case.get("points", [])]
     return {
         "mrr": mean((1 / rank if rank else 0) for rank in ranks),
         "recall@1": sum(bool(rank and rank <= 1) for rank in ranks) / len(ranks),

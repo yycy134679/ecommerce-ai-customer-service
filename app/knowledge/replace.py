@@ -46,15 +46,19 @@ def restore_rows(database, chunks, staging):
 
 
 def set_collection(path: Path, collection: str):
+    set_config(path, "MILVUS_COLLECTION", collection)
+
+
+def set_config(path: Path, key: str, value: str):
     text = path.read_text() if path.exists() else ""
     lines = text.splitlines()
     found = False
     for n, line in enumerate(lines):
-        if line.startswith("MILVUS_COLLECTION="):
-            lines[n] = "MILVUS_COLLECTION=" + collection
+        if line.startswith(key + "="):
+            lines[n] = key + "=" + value
             found = True
     if not found:
-        lines.append("MILVUS_COLLECTION=" + collection)
+        lines.append(key + "=" + value)
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -81,6 +85,8 @@ def restore(backup: Path, database, target: Path, env: Path):
     for old in (backup / "documents").glob("*.md"):
         shutil.copy2(old, target / old.name)
     set_collection(env, manifest["previous_collection"])
+    if "previous_embedding_text_format" in manifest:
+        set_config(env, "EMBEDDING_TEXT_FORMAT", manifest["previous_embedding_text_format"])
 
 
 def replace(source: Path, settings, env: Path = Path(".env")):
@@ -100,6 +106,7 @@ def replace(source: Path, settings, env: Path = Path(".env")):
                                                     ensure_ascii=False, default=lambda v: v.isoformat(), indent=2))
     collection = "knowledge_pet_" + stamp.replace("-", "_")
     manifest = {"previous_collection": settings.milvus_collection, "new_collection": collection,
+                "previous_embedding_text_format": settings.embedding_text_format,
                 "source": str(source.resolve()), "target": str(target), "created_at": stamp}
     (backup / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
     staged_docs = backup / "new-documents"
@@ -139,6 +146,7 @@ def replace(source: Path, settings, env: Path = Path(".env")):
         for path in staged_docs.glob("*.md"):
             shutil.copy2(path, target / path.name)
         set_collection(env, collection)
+        set_config(env, "EMBEDDING_TEXT_FORMAT", "standard")
     except Exception:
         restore(backup, database, target, env)
         raise

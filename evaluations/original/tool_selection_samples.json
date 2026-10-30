@@ -1,0 +1,63 @@
+[
+  {
+    "id": "tool-01",
+    "message": "订单 1001 的物流到哪了",
+    "expected_any": ["query_logistics"],
+    "comparability": "comparable",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-02",
+    "message": "退货政策是什么",
+    "expected_any": ["query_faq"],
+    "comparability": "not_comparable",
+    "reason": "当前「商品咨询」出口先强制知识检索并过证据闸，注册中心又对知识出口排除 query_faq（app/tools/builtin/faq.py）；原 /api/agent 期待 Agent 自行调 query_faq，行为不同。",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-03",
+    "message": "买的鞋子能不能退",
+    "expected_any": ["query_faq"],
+    "comparability": "not_comparable",
+    "reason": "原项目期望退款问题由 Agent 调 query_faq；当前退款售后出口在 Agent 前取订单和政策，绑定工具排除 query_faq，行为已改。",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-04",
+    "message": "邮费是多少",
+    "expected_any": ["query_faq"],
+    "comparability": "not_comparable",
+    "reason": "当前「商品咨询」出口先强制知识检索并过证据闸，注册中心又对知识出口排除 query_faq（app/tools/builtin/faq.py）；原 /api/agent 期待 Agent 自行调 query_faq，行为不同。",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-05",
+    "message": "iPhone 还有货吗",
+    "expected_any": ["query_product"],
+    "comparability": "not_comparable",
+    "reason": "query_product 在知识出口白名单内，但商品咨询先强制检索并通过证据闸后才进入 Agent；原样例直接测 Agent 选工具，且当前知识库没有 iPhone 商品知识，无法公平按原 query_product 判定。",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-06",
+    "message": "订单 2002 多少钱",
+    "expected_any": ["query_order"],
+    "comparability": "comparable",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-07",
+    "message": "我要投诉,给我登记一下",
+    "expected_any": ["create_ticket"],
+    "comparability": "not_comparable",
+    "reason": "当前投诉出口使用固定话术和两个按钮，不经 Agent 调工具；只有分流为人工时才可能绑定 create_ticket。原样例按模型自由选择工具，口径已不同。",
+    "source": "scripts/eval_agent.py"
+  },
+  {
+    "id": "tool-08",
+    "message": "今天天气怎么样",
+    "expected_any": [],
+    "comparability": "comparable",
+    "source": "scripts/eval_agent.py"
+  }
+]

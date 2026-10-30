@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from langchain_core.tools import InjectedToolArg, tool
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..db.database import Database
 from ..knowledge.retrieval import KnowledgeBase
@@ -17,12 +17,13 @@ from ..schemas import RequestType
 
 
 PRODUCTS = [
-    ("云朵卫衣", "奶油白 / M", 199.0),
-    ("轻羽冲锋衣", "雾灰 / L", 459.0),
-    ("棉感针织衫", "燕麦色 / S", 239.0),
-    ("直筒牛仔裤", "深蓝 / 30", 299.0),
-    ("羊毛围巾", "驼色 / 均码", 129.0),
-    ("帆布托特包", "米白 / 均码", 89.0),
+    "智能猫砂盆", "猫粮 5kg", "猫爬架", "自动饮水机",
+]
+
+LEGACY_PRODUCTS = [
+    ("云朵卫衣", "奶油白 / M", 199.0), ("轻羽冲锋衣", "雾灰 / L", 459.0),
+    ("棉感针织衫", "燕麦色 / S", 239.0), ("直筒牛仔裤", "深蓝 / 30", 299.0),
+    ("羊毛围巾", "驼色 / 均码", 129.0), ("帆布托特包", "米白 / 均码", 89.0),
 ]
 
 STATUS_BY_DIGIT = [
@@ -54,12 +55,20 @@ class OrderIdArgs(BaseModel):
 
 
 class ProductIdArgs(BaseModel):
-    product_id: str = Field(
+    product_id: str | None = Field(
+        default=None,
         min_length=1,
         max_length=32,
         pattern=r"^[A-Za-z0-9]+$",
         description="商品编号，例如 P1001",
     )
+    product_name: str | None = Field(default=None, min_length=1, max_length=255, description="商品名称，例如猫粮")
+
+    @model_validator(mode="after")
+    def require_product(self):
+        if not self.product_id and not self.product_name:
+            raise ValueError("请输入商品编号或名称")
+        return self
 
 
 class TrackingNoArgs(BaseModel):
@@ -68,7 +77,7 @@ class TrackingNoArgs(BaseModel):
     tracking_no: str = Field(
         min_length=8,
         max_length=58,
-        pattern=rf"^{TRACKING_PREFIX}[A-Za-z0-9_-]{{6,55}}$",
+        pattern=rf"^(?:{TRACKING_PREFIX}[A-Za-z0-9_-]{{6,55}}|SF[0-9]{{12}})$",
         description="物流单号，必须使用 query_order 返回的 tracking_no；订单号不能代替物流单号",
     )
 
@@ -103,18 +112,26 @@ def _product_for_id(product_id: str) -> dict[str, object]:
         index = (int(digits) - 1000) % len(PRODUCTS)
     else:
         index = _stable_random(product_id).randrange(len(PRODUCTS))
-    name, spec, price = PRODUCTS[index]
+    name = PRODUCTS[index]
+    return _product_for_name(name, product_id=product_id if product_id.startswith("P") else f"P{1000 + index}")
+
+
+def _product_for_name(name: str, product_id: str | None = None) -> dict[str, object]:
+    rng = random.Random(f"product:{name}")
+    price = rng.randint(20, 999)
+    stock = rng.randint(0, 500)
+    spec = rng.choice(["标准装", "家庭装", "试用装"])
     return {
-        "product_id": product_id if product_id.startswith("P") else f"P{1000 + index}",
+        "product_id": product_id,
+        "product_name": name,
         "name": name,
         "spec": spec,
         "price": price,
-        "stock": 8 + (int(digits or "0") % 40),
-        "returnable_within_7_days": index not in {4, 5},
+        "stock": stock,
     }
 
 
-def _base_order_for_id(order_id: str) -> dict[str, object]:
+def _legacy_base_order_for_id(order_id: str) -> dict[str, object]:
     """演示用订单数据：按订单号生成，不包含物流单号。"""
 
     rng = _stable_random(order_id)
@@ -124,9 +141,10 @@ def _base_order_for_id(order_id: str) -> dict[str, object]:
         if last.isdigit()
         else rng.choice(["待付款", "待发货", "已发货", "已签收", "已取消"])
     )
-    product_index = rng.randrange(len(PRODUCTS))
+    product_index = rng.randrange(len(LEGACY_PRODUCTS))
     product_id = f"P{1000 + product_index}"
-    product = _product_for_id(product_id)
+    name, spec, price = LEGACY_PRODUCTS[product_index]
+    product = {"name": name, "spec": spec, "price": price}
     quantity = rng.choice([1, 1, 2])
     created_at = datetime(2026, 10, 18, 9, 30) - timedelta(
         days=rng.randint(1, 8), hours=rng.randint(0, 12)
@@ -155,12 +173,24 @@ def _tracking_no_for_order(order: dict[str, object]) -> str | None:
 
 
 def _order_for_id(order_id: str) -> dict[str, object]:
-    """返回订单及其物流单号；只有已发货和已签收订单有物流单号。"""
-
-    order = _base_order_for_id(order_id)
-    shipment = _shipment_for_order(order)
-    order["tracking_no"] = shipment["tracking_no"] if shipment else None
-    return order
+    """按订单号生成演示数据，并保持订单与物流状态一致。"""
+    rng = random.Random(f"order:{order_id}")
+    status = rng.choice(["待付款", "已付款", "已发货", "已签收"])
+    amount = rng.randint(50, 2000)
+    created_at = f"2026-07-{rng.randint(1, 12):02d} 10:00"
+    names = PRODUCTS
+    name = rng.choice(names)
+    tracking_no = f"SF{rng.randint(10**11, 10**12 - 1)}"
+    if order_id == "1001":
+        status = "已发货"
+    if status in {"已发货", "已签收"}:
+        status = "已签收" if _logistics_for_tracking_no(tracking_no)["status"] == "已签收" else "已发货"
+    else:
+        tracking_no = None
+    return {"order_id": order_id, "status": status, "amount": amount, "created_at": created_at,
+            "product": name, "product_name": name, "product_id": f"P{1000 + names.index(name)}",
+            "spec": "", "quantity": None, "shipping_city": None, "currency": "CNY",
+            "tracking_no": tracking_no}
 
 
 def _shipment_for_order(order: dict[str, object]) -> dict[str, object] | None:
@@ -217,10 +247,25 @@ def _shipment_for_order(order: dict[str, object]) -> dict[str, object] | None:
 
 
 def _shipment_for_order_id(order_id: str) -> dict[str, object] | None:
-    return _shipment_for_order(_base_order_for_id(order_id))
+    return _shipment_for_order(_legacy_base_order_for_id(order_id))
 
 
 def _logistics_for_tracking_no(tracking_no: str) -> dict[str, object]:
+    if tracking_no.startswith("SF") and len(tracking_no) == 14 and tracking_no[2:].isdigit():
+        rng = random.Random(f"logistics:{tracking_no}")
+        code = rng.choice(["PICKED_UP", "IN_TRANSIT", "DELIVERING", "DELIVERED"])
+        city = rng.choice(["深圳", "广州", "杭州", "上海", "成都"])
+        status = {"PICKED_UP": "已揽件", "IN_TRANSIT": "运输中", "DELIVERING": "派送中", "DELIVERED": "已签收"}[code]
+        description = {
+            "PICKED_UP": f"{city}分拨中心 已发出",
+            "IN_TRANSIT": f"{city}分拨中心 已发出",
+            "DELIVERING": f"{city} 正在派送",
+            "DELIVERED": f"{city} 已签收",
+        }[code]
+        trace = [description]
+        return {"tracking_no": tracking_no, "status_code": code, "status": status,
+                "current_city": city, "current_location": city, "trace": trace,
+                "traces": [{"description": item} for item in trace], "carrier_code": "SF-EXP-01"}
     try:
         token = tracking_no.removeprefix(TRACKING_PREFIX)
         padded = token + "=" * (-len(token) % 4)
@@ -246,26 +291,37 @@ def _logistics_for_tracking_no(tracking_no: str) -> dict[str, object]:
 
 
 def list_customer_orders(customer_id: str) -> list[dict[str, object]]:
-    """只读演示订单列表；同一顾客的编号和状态跨进程保持一致。"""
-    base = _stable_random("customer-orders:" + customer_id).randint(10000, 99999)
+    """按原项目的顾客种子生成演示订单，并保留当前选单字段。"""
+    rng = random.Random(f"user_orders:{customer_id}")
+    ids = ["1001", "2002"]
+    for _ in range(rng.randint(2, 4)):
+        order_id = str(rng.randint(1000, 9999))
+        if order_id not in ids:
+            ids.append(order_id)
     return [
-        {**(order := _order_for_id(f"{base}{suffix}")), "sku": order["spec"]}
-        for suffix in (3, 1, 2, 4, 8)
+        {**(order := _order_for_id(order_id)), "sku": order["spec"]}
+        for order_id in ids
     ]
+
+
+def owns_demo_order(customer_id: str, order_id: str) -> bool:
+    """演示订单只属于当前演示顾客；空身份不允许查询。"""
+    return bool(customer_id and order_id) and any(
+        item["order_id"] == order_id for item in list_customer_orders(customer_id)
+    )
 
 
 @tool("query_order", args_schema=OrderIdArgs)
 def query_order(order_id: str) -> dict[str, object]:
-    """查询订单状态、金额、商品、收货城市和物流单号。已发货或已签收订单的 tracking_no 可用于 query_logistics。"""
+    """查询演示订单的状态、金额、商品和物流单号。"""
 
     return _order_for_id(order_id)
 
 
 @tool("query_product", args_schema=ProductIdArgs)
-def query_product(product_id: str) -> dict[str, object]:
-    """仅查询 P1000 这类演示商品编号的价格、库存和基本信息。MH- 系列型号的规格和使用维护必须用 query_faq 查询。"""
-
-    return _product_for_id(product_id)
+def query_product(product_id: str | None = None, product_name: str | None = None) -> dict[str, object]:
+    """按商品名称或 P1000 这类演示编号查询价格、库存和规格。"""
+    return _product_for_name(product_name) if product_name else _product_for_id(product_id)
 
 
 @tool("query_logistics", args_schema=TrackingNoArgs)
@@ -291,7 +347,7 @@ def create_ticket_tool(
     database: Annotated[Database, InjectedToolArg],
     conversation_id: Annotated[str, InjectedToolArg],
 ) -> dict[str, str]:
-    """仅在顾客明确要求且补齐问题描述和工单类型后申请建单；前端确认后才创建并返回工单号，不代表转人工。"""
+    """顾客明确要求且问题描述和工单类型齐全时调用；系统先展示预览，顾客确认后才创建工单并返回工单号。"""
 
     return create_ticket(
         database,

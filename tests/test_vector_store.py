@@ -48,3 +48,14 @@ def test_dense_search_specifies_field_in_multi_vector_collection():
     store = MilvusVectorStore("http://localhost:19530", "knowledge", hybrid=True)
     store._client = Client()
     assert store.search([1.0, 0.0], 10) == [(1, .8)]
+
+
+def test_original_index_text_retains_source_case():
+    class Client:
+        def upsert(self, collection, rows, timeout):
+            self.rows = rows
+    store = MilvusVectorStore("http://localhost:19530", "knowledge", hybrid=True,
+                              embedding_text_format="python-original")
+    store._client = Client()
+    store.upsert_documents([1], [[0.1]], ["型号 MH-LP100"], ["规格"])
+    assert store._client.rows[0]["text"] == "型号 MH-LP100"

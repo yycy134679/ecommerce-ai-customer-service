@@ -42,35 +42,42 @@ def test_demo_tools_are_deterministic_and_consistent():
     second = query_order.invoke({"order_id": "1001"})
     assert first == second
     assert first["status"] == "已发货"
+    assert first["product_name"] == "智能猫砂盆" and first["amount"] == 1739
     tracking_no = first["tracking_no"]
     assert isinstance(tracking_no, str) and tracking_no
 
     product = query_product.invoke({"product_id": first["product_id"]})
     assert product["name"] == first["product_name"]
-    assert product["price"] * first["quantity"] == first["amount"]
+    assert product == query_product.invoke({"product_name": "智能猫砂盆"}) | {"product_id": first["product_id"]}
 
     logistics = query_logistics.invoke({"tracking_no": tracking_no})
     assert logistics["tracking_no"] == tracking_no
-    assert logistics["status"] == "运输中"
+    assert logistics["status"] == "已揽件"
     assert logistics["traces"]
-    assert logistics["traces"][0]["description"] == "运输中，正在派送"
+    assert logistics["traces"][0]["description"] == "成都分拨中心 已发出"
     assert query_logistics.invoke({"tracking_no": tracking_no}) == logistics
 
 
-def test_tracking_number_only_exists_for_shipped_or_signed_orders():
-    shipped = query_order.invoke({"order_id": "1001"})
-    signed = query_order.invoke({"order_id": "1002"})
-    pending = query_order.invoke({"order_id": "1003"})
-    cancelled = query_order.invoke({"order_id": "1004"})
+def test_shared_demo_orders_have_consistent_shipping_states():
+    first = query_order.invoke({"order_id": "1001"})
+    second = query_order.invoke({"order_id": "2002"})
+    assert (first["status"], first["tracking_no"]) == ("已发货", "SF213502378238")
+    assert (second["status"], second["tracking_no"]) == ("待付款", None)
 
-    assert shipped["status"] == "已发货" and shipped["tracking_no"]
-    assert signed["status"] == "已签收" and signed["tracking_no"]
-    assert pending["status"] == "待发货" and pending["tracking_no"] is None
-    assert cancelled["status"] == "已取消" and cancelled["tracking_no"] is None
 
-    signed_logistics = query_logistics.invoke({"tracking_no": signed["tracking_no"]})
-    assert signed_logistics["status"] == "已签收"
-    assert signed_logistics["traces"][0]["description"].startswith("已签收")
+def test_demo_order_and_logistics_states_are_consistent():
+    for order_id in map(str, range(1000, 1050)):
+        order = query_order.invoke({"order_id": order_id})
+        if order["status"] in {"待付款", "已付款"}:
+            assert order["tracking_no"] is None
+            continue
+        logistics = query_logistics.invoke({"tracking_no": order["tracking_no"]})
+        if order["status"] == "已签收":
+            assert logistics["status"] == "已签收"
+            assert "已签收" in logistics["traces"][0]["description"]
+        else:
+            assert order["status"] == "已发货"
+            assert logistics["status"] in {"已揽件", "运输中", "派送中"}
 
 
 def test_logistics_tool_only_accepts_tracking_number():
@@ -89,10 +96,9 @@ def test_logistics_tool_only_accepts_tracking_number():
 
 def test_logistics_schema_accepts_tracking_number_for_longest_order_id():
     order = query_order.invoke({"order_id": "A" * 31 + "1"})
-    assert order["status"] == "已发货"
     tracking_no = order["tracking_no"]
-    assert len(tracking_no) == 58
-    assert query_logistics.invoke({"tracking_no": tracking_no})["order_id"] == order["order_id"]
+    assert len(tracking_no) == 14
+    assert query_logistics.invoke({"tracking_no": tracking_no})["tracking_no"] == tracking_no
 
 
 def test_faq_tool_uses_vector_search_and_supports_miss(make_app):
@@ -210,7 +216,7 @@ def test_tool_turn_events_persistence_and_history(make_app):
     assert len(model.bind_calls) == 2
     assert "query_logistics" in model.bind_calls[0]["names"]
     second_call_text = "\n".join(message.content for message in model.seen[1])
-    assert "运输中" in second_call_text
+    assert "已揽件" in second_call_text
 
 
 def test_multiple_independent_tools_run_in_request_order(make_app):

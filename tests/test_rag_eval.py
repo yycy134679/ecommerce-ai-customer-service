@@ -50,13 +50,33 @@ def test_dataset_has_exact_300_ids_and_all_buckets():
     assert len(cases) == len({c['id'] for c in cases}) == 300
     assert Counter(c['bucket'] for c in cases) == {f'{p}_{b}': 60 for p, b in [('A','policy'),('B','model'),('C','colloquial'),('D','absent'),('E','multi')]}
     assert sum(c['should_refuse'] for c in cases) == 60
-    assert next(c for c in cases if c['id']=='A22')['raw']['标准要点(expect_points)'] == '1000 元起 | 95 折'
-    assert '银卡享商品 9 折' in next(c for c in cases if c['id']=='A22')['expect_points']
-    assert not next(c for c in cases if c['id']=='D3')['should_refuse']
-    assert not next(c for c in cases if c['id']=='D3')['issues']
-    assert next(c for c in cases if c['id']=='D3')['resolution']
+    assert next(c for c in cases if c['id']=='A22')['expect_points'] == '1000 元起 | 95 折'
+    assert next(c for c in cases if c['id']=='D3')['should_refuse']
+    assert next(c for c in cases if c['id']=='D3')['query'] == '能不能把发票邮寄到我公司的另一个地址'
+    assert all(c['dataset_version'] == 'mewhelp-shipping-20261029' for c in cases)
+    assert next(c for c in cases if c['id'] == 'A27')['expect_points'] == '猫零食小样 | 自动饮水机滤芯 3 片 | 上门更换一次滤芯 | 兑换实物单独配送时需支付 10 元基础运费 | 上门服务无需配送,不收取配送运费'
+    assert next(c for c in cases if c['id'] == 'A28')['expect_points'] == '猫零食小样 | 单独配送时需支付 10 元基础运费 | 随商品订单配送时按订单商品实付金额计算基础运费'
     b54 = next(c for c in cases if c['id']=='B54')
-    assert len(b54['section_groups']) == 2
+    assert b54['section_groups'] == [['MH-W20', 'MH-W60']]
+
+
+def test_original_section_matching_keeps_source_substring_and_group_scoring():
+    from app.rag_eval.report import case_retrieval
+    case = {'should_refuse': False, 'source_section_match': 'substring',
+            'section_groups': [['退货政策'], ['换货']],
+            'points': [{'text': '七天', 'alternatives': []}]}
+    hits = [{'section_path': '商品 FAQ / 退货政策', 'question': '七天内吗', 'answer': '可以'},
+            {'section_path': '售后 / 换货流程', 'answer': '登记'}]
+    result = case_retrieval(case, hits)
+    assert result['recall@5'] == 1 and result['mrr'] == 0.75
+    assert result['evidence'] == 1
+
+
+def test_previous_pet300_dataset_still_loads():
+    cases = load_dataset(Path('evaluations/pet300'))
+    assert next(c for c in cases if c['id']=='D3')['resolution']
+    assert not next(c for c in cases if c['id']=='D3')['should_refuse']
+    assert len(next(c for c in cases if c['id']=='B54')['section_groups']) == 2
 
 
 def test_ranking_uses_required_groups_and_alternatives():

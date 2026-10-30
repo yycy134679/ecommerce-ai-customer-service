@@ -155,6 +155,24 @@ def test_request_survives_follow_up_and_reply_contains_ticket_number(make_app):
         assert number in ''.join(data['content'] for name, data in result if name == 'token')
 
 
+def test_pending_ticket_does_not_hijack_explicit_topic_change(make_app):
+    model = FakeChatModel(
+        structured_queue=[{'intent': '人工', 'confidence': .99}, {'intent': '物流', 'confidence': .99},
+                          {'intent': '人工', 'confidence': .99}],
+        turns=[{'text': '请描述需要登记的问题。'}, {'text': '请提供订单号。'},
+               {'tool_calls': [{'id': 'new-ticket', 'name': 'create_ticket',
+                                'args': {'ticket_type': '维修', 'description': '猫砂盆漏电'}}]}])
+    app = make_app(model)
+    with TestClient(app) as client:
+        parse_sse(client.post('/chat/stream', json={'session_id': 'switch', 'message': '帮我建个工单'}).text)
+        result = parse_sse(client.post('/chat/stream', json={'session_id': 'switch', 'message': '那物流呢'}).text)
+        assert result[-1][0] == 'done'
+        assert not ticket_rows(app)
+        result = parse_sse(client.post('/chat/stream', json={'session_id': 'switch', 'message': '帮我建工单'}).text)
+        assert result[-1][1]['kind'] == 'confirm_ticket'
+        assert not ticket_rows(app)
+
+
 def test_mixed_batch_waits_for_confirmation_and_runs_other_tools_once(make_app):
     count = []
     @tool
@@ -207,6 +225,41 @@ def test_write_permission_cannot_come_from_model_arguments(make_app):
     result = asyncio.run(execute_tool(app.state.tool_registry, call, ToolContext(app.state.database, None), 1, 2))
     assert result.status == '权限拒绝'
     assert not ticket_rows(app)
+
+
+def test_order_tool_checks_customer_identity_before_reading(make_app):
+    from app.tools.business import list_customer_orders
+    app = make_app(FakeChatModel())
+    ids = {str(item['order_id']) for item in list_customer_orders('guest')}
+    foreign = next(str(n) for n in range(3000, 9999) if str(n) not in ids)
+    async def lookup(customer, order):
+        return await execute_tool(app.state.tool_registry,
+                                  {'id': 'order', 'name': 'query_order', 'args': {'order_id': order}},
+                                  ToolContext(app.state.database, None, customer_id=customer), 1, 0)
+    assert asyncio.run(lookup('guest', '1001')).ok
+    denied = asyncio.run(lookup('guest', foreign))
+    assert not denied.ok and denied.error == '没有找到您的这笔订单'
+    empty = asyncio.run(lookup('', '1001'))
+    assert not empty.ok and empty.error == denied.error
+    invalid = asyncio.run(lookup('guest', 'not-valid!'))
+    assert not invalid.ok and invalid.error == denied.error
+
+
+def test_chat_order_lookup_cannot_read_another_demo_customers_order(make_app):
+    from app.tools.business import list_customer_orders
+    owned = {str(item['order_id']) for item in list_customer_orders('guest')}
+    foreign = next(str(n) for n in range(3000, 9999) if str(n) not in owned)
+    model = FakeChatModel(structured_args={'intent': '订单', 'confidence': .99}, turns=[
+        {'tool_calls': [{'id': 'lookup', 'name': 'query_order', 'args': {'order_id': foreign}}]},
+        {'text': '没有找到您的这笔订单，请核对订单号。'},
+    ])
+    app = make_app(model)
+    with TestClient(app) as client:
+        events = parse_sse(client.post('/chat/stream', json={'session_id': 'foreign', 'message': f'查询订单{foreign}'}).text)
+    tool_end = next(data for name, data in events if name == 'tool_end')
+    assert tool_end['ok'] is False
+    assert '没有找到您的这笔订单' in ''.join(data['content'] for name, data in events if name == 'token')
+    assert '没有找到您的这笔订单' in str(model.seen[-1])
 
 
 def test_registry_keeps_first_name_and_does_not_register_builtin_logistics(make_app):

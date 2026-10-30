@@ -55,7 +55,7 @@ def test_jev_refund_pauses_resumes_and_creates_ticket_only_after_form(make_app, 
     with TestClient(app) as client:
         events = post_chat(client)
         assert [name for name, _ in events] == ["session", "interrupt"]
-        chosen = next(card["order_id"] for card in events[-1][1]["orders"] if card["status"] == "待发货")
+        chosen = events[-1][1]["orders"][0]["order_id"]
         response = client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen})
         events = parse_sse(response.text)
         assert events[-1][0] == "done"

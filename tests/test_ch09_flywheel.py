@@ -196,6 +196,9 @@ def test_observability_empty_and_job_allowlist(make_app):
     with TestClient(app) as client:
         data = client.get("/api/observability/overview").json()
         assert data["evaluation"]["runs"] == []
+        assert data["confidence"]["dataset_version"] == "mewhelp-shipping-20261029"
+        assert data["evaluation"]["dataset_version"] == "mewhelp-shipping-20261029"
+        assert data["confidence"]["collection"] == app.state.settings.milvus_collection
         assert (
             client.post("/api/observability/jobs/unknown-job", json={}).status_code
             == 409

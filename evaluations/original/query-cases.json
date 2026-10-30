@@ -1,0 +1,16 @@
+{
+  "coreference": [
+    {"id": "coref-01", "history": [{"role": "user", "content": "蓝牙耳机什么时候到货"}, {"role": "assistant", "content": "预计明天送达"}], "query": "这个能退吗", "expected": "rewrite"},
+    {"id": "coref-02", "history": [{"role": "user", "content": "订单1001买的猫粮"}, {"role": "assistant", "content": "已发货"}], "query": "它到哪了", "expected": "rewrite"},
+    {"id": "coref-03", "history": [], "query": "蓝牙耳机的保修期是多久", "expected": "passthrough"},
+    {"id": "coref-04", "history": [], "query": "退货运费谁承担", "expected": "passthrough"}
+  ],
+  "expansion": [
+    {"id": "expand-01", "query": "蓝牙耳机还能申请退货吗"},
+    {"id": "expand-02", "query": "订单1001的猫粮质量问题能退款吗"},
+    {"id": "expand-03", "query": "智能猫砂盆坏了怎么保修"}
+  ],
+  "drift": [
+    {"id": "drift-01", "history": [{"role": "user", "content": "订单1001到哪了"}, {"role": "assistant", "content": "已发货,深圳分拨中心"}, {"role": "user", "content": "那我想退了"}, {"role": "assistant", "content": "好的,帮您看下退款"}], "query": "那它现在到哪了", "expected": "物流"}
+  ]
+}

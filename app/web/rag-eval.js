@@ -213,7 +213,8 @@
     const run = data.run; report = data;
     $('progress').textContent = `${states[run.status] || run.status} · 检索 ${run.retrieved || 0}/${run.total}${run.mode === 'end_to_end' ? ` · 生成评估 ${run.generation_completed || 0}/${run.generation_total}` : ''} · ${run.failed} 失败`;
     $('bar').max = run.total + (run.generation_total || 0); $('bar').value = (run.retrieved || 0) + (run.retrieval_failed || 0) + (run.generation_completed || 0) + (run.generation_failed || 0);
-    $('run-meta').textContent = `${run.knowledge_version} · 报告标注 ${data.meta.dataset_version} · 当时 ${run.issue_count} 道冲突题 · ${run.message || ''}${data.meta.dataset_version !== datasetVersion ? '；当前标注已更新，需新建运行' : ''}`;
+    const issueStatus = data.meta.dataset_version.startsWith('python-original-') ? '原题集未附冲突标注' : `当时 ${run.issue_count} 道冲突题`;
+    $('run-meta').textContent = `${run.knowledge_version} · 报告标注 ${data.meta.dataset_version} · ${issueStatus} · ${run.message || ''}${data.meta.dataset_version !== datasetVersion ? '；当前标注已更新，需新建运行' : ''}`;
     $('config').textContent = JSON.stringify(run.config, null, 2);
     const busy = runs.some(r => ['running', 'queued'].includes(r.status)) || ['running', 'queued'].includes(run.status);
     $('start').disabled = busy; $('resume').disabled = busy || ((run.retrieved || 0) >= run.total && (run.generation_completed || 0) >= (run.generation_total || 0)) || !["retrieval", "end_to_end"].includes(run.mode) || data.meta.dataset_version !== datasetVersion;
@@ -291,8 +292,9 @@
       const data = await api('/dataset'); cases = data.cases;
       datasetVersion = data.version; currentConfig = data.config;
       renderQuality();
-      $('issues-title').textContent = `标注冲突与知识依据 · 待处理 ${data.issue_count} 题 · 已修正 ${data.resolved_count} 题`;
-      $('issues-note').textContent = `当前标注 ${data.version}。下方列出修正理由和当前知识依据；上方历史报告保留运行时的标注与分数。`;
+      const original = data.version.startsWith('python-original-');
+      $('issues-title').textContent = original ? '原项目题集与知识依据' : `标注冲突与知识依据 · 待处理 ${data.issue_count} 题 · 已修正 ${data.resolved_count} 题`;
+      $('issues-note').textContent = original ? '原项目题集未附冲突标注；原题和答案要点按来源保留，部分标准与原知识可能冲突。历史报告保留当时的标注与分数。' : `当前标注 ${data.version}。下方列出修正理由和当前知识依据；上方历史报告保留运行时的标注与分数。`;
       for (const c of cases.filter(c => c.resolution)) {
         const item = el('details', '', 'ledger-item');
         item.append(el('summary', `${c.id} · ${c.query}`));

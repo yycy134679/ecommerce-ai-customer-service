@@ -216,10 +216,12 @@ def test_all_upstream_failures_return_nonzero_and_existing_report_blocks_calls(t
 
 
 def live_models(monkeypatch, chat, intent, coreference=None):
-    from types import SimpleNamespace
-    monkeypatch.setattr('app.config.load_settings', lambda: SimpleNamespace(
-        structured_output_method='json_mode', retrieval_timeout_seconds=60,
-    ))
+    from app.config import Settings
+    settings = Settings(_env_file=None, llm_base_url='http://upstream.test/v1', llm_api_key='test',
+                        llm_model='test', embedding_api_key='test', database_url='sqlite:///:memory:',
+                        model_context_window=128000, structured_output_method='json_mode',
+                        retrieval_timeout_seconds=60)
+    monkeypatch.setattr('app.config.load_settings', lambda: settings)
     monkeypatch.setattr('app.model.build_chat_model', lambda settings: chat)
     monkeypatch.setattr('app.model.build_coreference_model', lambda settings: coreference if coreference is not None else chat)
     monkeypatch.setattr('app.model.build_intent_model', lambda settings, model: intent)

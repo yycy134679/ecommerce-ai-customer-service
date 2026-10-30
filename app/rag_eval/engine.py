@@ -28,11 +28,16 @@ class FixedUnderstanding:
 
 
 class FixedEmbeddings:
-    def __init__(self, vector):
+    def __init__(self, vector, vectors=None):
         self.vector = vector
+        self.vectors = vectors
 
     def embed_query(self, text):
-        return self.vector
+        if self.vectors is None:
+            return self.vector
+        if text not in self.vectors:
+            raise ValueError("查询片段缺少对应的评估向量")
+        return self.vectors[text]
 
 
 def knowledge_snapshot(database: Database) -> list[dict]:
@@ -82,6 +87,9 @@ class EvaluationEngine:
             raise ValueError("评估向量快照数量不一致")
 
     async def plan(self, case):
+        from ..knowledge.retrieval import split_clauses
         normalized, expanded = await self.understanding.arewrite(case["query"])
-        vector = await asyncio.to_thread(self.embeddings.embed_query, normalized)
-        return {"normalized": normalized, "expanded": expanded, "vector": vector}
+        queries = list(dict.fromkeys([normalized, *split_clauses(normalized)]))
+        values = await asyncio.gather(*(asyncio.to_thread(self.embeddings.embed_query, query) for query in queries))
+        vectors = dict(zip(queries, values))
+        return {"normalized": normalized, "expanded": expanded, "vector": vectors[normalized], "vectors": vectors}

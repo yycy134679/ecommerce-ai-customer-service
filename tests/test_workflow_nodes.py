@@ -206,6 +206,46 @@ def test_coreference_uses_separate_model_without_changing_classification(make_ap
     assert nodes.understanding.model is chat
 
 
+def test_multiple_product_models_require_clarification(make_app):
+    model = FakeChatModel(coreference_queue=[{'resolved_query': 'MH-W40 能水洗吗', 'order_id': None,
+                                               'about_specific_order': False}],
+                          structured_queue=[{'intent': '商品咨询', 'confidence': .9}])
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state('它可以水洗吗？', messages=[HumanMessage(content='介绍 MH-W20 饮水机'),
+        AIMessage(content='MH-W20 是饮水机'), HumanMessage(content='MH-W40 呢'),
+        AIMessage(content='MH-W40 是另一款'), HumanMessage(content='它可以水洗吗？')])
+    state.update(run_node(nodes.resolve_coreference(state)))
+    assert state['resolved_query'] == '它可以水洗吗？'
+    assert state['trace']['product_ambiguous'] is True
+    state.update(run_node(nodes.classify_intent(state)))
+    assert state['route'] == ExitRoute.SCRIPT_REPLY.value
+    answer = nodes.script_reply(state)['final_answer']
+    assert 'MH-W20' in answer and 'MH-W40' in answer and '哪一个' in answer
+
+
+def test_product_recommendations_do_not_make_customer_reference_ambiguous(make_app):
+    model = FakeChatModel(coreference_queue=[{'resolved_query': 'MH-W20 的滤芯能水洗吗', 'order_id': None,
+                                               'about_specific_order': False}])
+    _, nodes = workflow_nodes(make_app, model)
+    state = turn_state('它的滤芯能水洗吗？', messages=[
+        HumanMessage(content='介绍 MH-W20 饮水机'),
+        AIMessage(content='MH-W20 容量 2L。也可以对比 MH-W40 或 MH-W60。'),
+        HumanMessage(content='它的滤芯能水洗吗？'),
+    ])
+    state.update(run_node(nodes.resolve_coreference(state)))
+    assert state['resolved_query'] == 'MH-W20 的滤芯能水洗吗'
+    assert state['trace']['product_ambiguous'] is False
+
+
+def test_knowledge_fallback_does_not_request_a_known_model_again(make_app):
+    _, nodes = workflow_nodes(make_app, FakeChatModel())
+    state = turn_state('滤芯能水洗吗', resolved_query='MH-W20 滤芯能水洗吗',
+                       stop_reason='knowledge_self_check')
+    answer = nodes.fallback_reply(state)['final_answer']
+    assert '补充商品型号' not in answer
+    assert '转人工' in answer
+
+
 def test_coreference_sends_recent_context_and_preserves_order_validation(make_app):
     model = RecordingIntentModel({
         "resolved_query": "MH-W40 滤芯能水洗吗？", "order_id": None, "about_specific_order": False,
@@ -577,7 +617,7 @@ def test_trace_and_structured_log_show_forced_rag_gate_and_session(make_app):
         intent="退款退货",
         route=ExitRoute.KNOWLEDGE.value,
         evidence_strength="strong",
-        action_suggestions=[{"type": "transfer_human", "label": "转人工"}],
+        action_suggestions=[{"type": "transfer_human", "label": "转人工演示"}],
     )
     state["trace"] = {
         "forced_rag": True,

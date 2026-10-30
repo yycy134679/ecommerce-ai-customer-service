@@ -34,6 +34,8 @@ model = FakeChatModel(
             'missing': [],
             'source_ids': [],
             'refund_eligibility_confirmed': True,
+            'eligibility_source_id': 1,
+            'eligibility_quote': '订单未发货时可以申请退款。',
         },
     ],
     turns=[

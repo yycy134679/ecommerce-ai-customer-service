@@ -1,0 +1,43 @@
+[
+  {
+    "id": "summary-01",
+    "name": "事实保留+寒暄不留",
+    "source": "scripts/eval_ch07.py CASE1_DIALOG",
+    "previous": "",
+    "dialog": "用户:你好在吗\n客服:您好,我是小喵,请问有什么能帮您?\n用户:我买的猫爬架订单1001一直没到,什么时候发货\n客服:订单1001已从杭州仓发出,预计后天到。\n用户:太慢了,我手机13800138000,到了让快递提前打电话\n客服:好的,已备注让快递员派送前致电13800138000。\n用户:对了这个猫爬架承重多少\n客服:这款猫爬架最大承重15公斤。",
+    "must_include": ["1001", "13800138000", "猫爬架"],
+    "must_not_include": ["在吗", "您好,我是小喵"],
+    "check_digits_from_source": true,
+    "min_length": 20,
+    "max_length": 250,
+    "comparability": "comparable"
+  },
+  {
+    "id": "summary-02",
+    "name": "无编造（数字实体⊆原文）",
+    "source": "scripts/eval_ch07.py CASE2_DIALOG",
+    "previous": "",
+    "dialog": "用户:订单2002能退吗\n客服:订单2002是猫粮,已签收3天,符合7天无理由,可以退。\n用户:那我要退,原因是猫不爱吃\n客服:好的,已为您记录退款诉求:订单2002,原因「猫不爱吃」。",
+    "must_include": ["2002"],
+    "must_not_include": [],
+    "check_digits_from_source": true,
+    "min_length": 20,
+    "max_length": 250,
+    "comparability": "comparable"
+  },
+  {
+    "id": "summary-03",
+    "name": "滚动合并旧事实不丢",
+    "source": "scripts/eval_ch07.py CASE3_OLD + CASE3_DIALOG",
+    "previous": "用户问过订单1001(猫爬架)物流,留了手机13800138000要求快递先打电话;问过承重(15公斤)。",
+    "dialog": "用户:猫爬架到了,但是少了一根立柱\n客服:非常抱歉!可为您补发立柱,或整单退货,您选哪种?\n用户:补发吧\n客服:好的,已登记订单1001补发立柱,3天内发出。",
+    "must_include": ["1001", "13800138000", "立柱"],
+    "must_not_include": [],
+    "check_digits_from_source": true,
+    "min_length": 20,
+    "max_length": 250,
+    "comparability": "not_comparable",
+    "reason": "当前摘要是逐段追加，旧梗概只作背景，不重写旧段；原用例要求旧手机号进入新摘要。这里只检查新段是否保留本轮订单号和补发立柱。",
+    "extension_must_include": ["1001", "立柱"]
+  }
+]

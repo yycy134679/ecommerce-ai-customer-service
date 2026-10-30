@@ -85,8 +85,8 @@ def seed(database: Database) -> dict[str, int]:
                         conversation_id="demo-1001",
                         role="assistant",
                         content=(
-                            f"订单 1001 已发货，物流单号 {tracking_no}，"
-                            "快件正在运输中，预计明天送达。需要我继续帮你跟进吗？"
+                            f"订单 1001 的状态为{order['status']}，物流单号 {tracking_no}。"
+                            "具体物流信息请以查询结果为准。"
                         ),
                     ),
                 ]

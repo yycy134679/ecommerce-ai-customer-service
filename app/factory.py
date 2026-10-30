@@ -92,7 +92,8 @@ def create_app(
     app.state.vector_tasks = VectorizationTasks(batch_size=32)
     app.state.embeddings = build_embedding_model(settings)
     app.state.vector_store = MilvusVectorStore(
-        settings.milvus_uri, settings.milvus_collection, hybrid=True
+        settings.milvus_uri, settings.milvus_collection, hybrid=True,
+        embedding_text_format=settings.embedding_text_format,
     )
     app.state.knowledge = KnowledgeBase(
         database=app.state.database,

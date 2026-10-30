@@ -106,7 +106,7 @@ def test_simple_agent_uses_one_tool_then_converges_without_leaking_tool_turn_tex
 
 
 def test_order_1001_uses_order_tracking_number_then_logistics_before_answering(make_app):
-    tracking_no = "TRKc2hpcG1lbnQ6MTAwMQ"
+    tracking_no = "SF213502378238"
     model = FakeChatModel(
         turns=[
             {
@@ -137,7 +137,7 @@ def test_order_1001_uses_order_tracking_number_then_logistics_before_answering(m
     tool_messages = [m for m in state["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) == 2
     assert tracking_no in tool_messages[0].content
-    assert '"current_location": "成都市"' in tool_messages[1].content
+    assert '"current_location": "成都"' in tool_messages[1].content
     assert state["agent_steps"] == 3
     assert state["final_answer"] == "订单 1001 正在运往成都市，承运商是京东物流。"
     assert state["trace"]["agent_tools"] == [
@@ -238,7 +238,7 @@ def test_suggest_actions_only_enters_state_and_does_not_create_a_ticket(make_app
                     }
                 ]
             },
-            {"text": "你可以选择转人工或建工单，我会把选择留给你。"},
+            {"text": "你可以选择转人工演示或建工单，我会把选择留给你。"},
         ]
     )
     app, nodes, events = react_nodes(make_app, model)
@@ -248,7 +248,7 @@ def test_suggest_actions_only_enters_state_and_does_not_create_a_ticket(make_app
 
     assert routes == ["tools", "final"]
     assert state["action_suggestions"] == [
-        {"type": "transfer_human", "label": "转人工"},
+        {"type": "transfer_human", "label": "转人工演示"},
         {"type": "create_ticket", "label": "建工单"},
     ]
     assert ticket_rows(app) == []
@@ -384,7 +384,7 @@ def test_six_repeated_action_proposals_stop_at_the_configured_limit(make_app):
     assert state["turn_status"] == "failed"
     assert state["final_answer"] == ""
     assert state["action_suggestions"] == [
-        {"type": "transfer_human", "label": "转人工"},
+        {"type": "transfer_human", "label": "转人工演示"},
         {"type": "create_ticket", "label": "建工单"},
     ]
     assert len([event for event in events if event["kind"] == "tool_start"]) == 5

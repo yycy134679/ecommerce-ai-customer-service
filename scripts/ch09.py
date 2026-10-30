@@ -7,6 +7,7 @@ import itertools
 import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from statistics import mean
 
 import httpx
@@ -120,15 +121,38 @@ def cost(settings, days):
     )
 
 
+def verified_calibration_cases(cases, review_path=Path("evaluations/original/calibration-review.json")):
+    """原项目题集仅使用人工确认的标注；冲突题不参与阈值计算。"""
+    if not any(case.get("dataset_version") in {"python-original-20261029", "mewhelp-shipping-20261029"} for case in cases):
+        return cases
+    if not review_path.exists():
+        raise ValueError("原项目题集尚无人工确认的阈值标注；请先建立 evaluations/original/calibration-review.json")
+    reviews = json.loads(review_path.read_text(encoding="utf-8"))
+    if not isinstance(reviews, dict):
+        raise ValueError("阈值标注必须是以题号为键的对象")
+    selected = []
+    for case in cases:
+        review = reviews.get(case['id'])
+        if not isinstance(review, dict) or review.get('status') != 'verified':
+            continue
+        label = review.get('should_refuse')
+        if not isinstance(label, bool) or label != bool(case['should_refuse']):
+            raise ValueError(f"题目 {case['id']} 的已确认标注与原题不一致")
+        selected.append(case)
+    if not any(item['should_refuse'] for item in selected) or not any(not item['should_refuse'] for item in selected):
+        raise ValueError("已确认的阈值标注须同时包含可答题和应拒答题")
+    return selected
+
+
 def calibrate_run(settings):
     from app.factory import create_app
     from app.rag_eval.data import load_dataset
 
-    app = create_app(settings)
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
-    cases = load_dataset()
+    cases = verified_calibration_cases(load_dataset())
+    app = create_app(settings)
     from app.rag_eval.engine import knowledge_snapshot
     knowledge = knowledge_snapshot(app.state.database)
     cache_path = settings.flywheel_dir / "calibration-progress.json"
@@ -200,6 +224,7 @@ def calibrate_run(settings):
     }
     result["model"] = settings.rerank_model
     result["collection"] = settings.milvus_collection
+    result["dataset_version"] = cases[0].get("dataset_version")
     result["dataset_fingerprint"] = hashlib.sha256(
         json.dumps(samples, sort_keys=True).encode()
     ).hexdigest()
@@ -232,6 +257,7 @@ def persist_eval(database, manager, run_id, triggered_by):
     metrics.update(
         run_id=run_id,
         strategy="hybrid_rerank",
+        dataset_version=next(iter(cases.values())).get("dataset_version") if cases else None,
         dataset_fingerprint=hashlib.sha256(
             json.dumps(run["snapshot"]["cases"], sort_keys=True).encode()
         ).hexdigest(),

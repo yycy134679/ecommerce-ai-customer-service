@@ -4,12 +4,40 @@ import csv
 import json
 from pathlib import Path
 
-DATASET_DIR = Path(__file__).resolve().parents[2] / "evaluations" / "pet300"
+EVALUATIONS_DIR = Path(__file__).resolve().parents[2] / "evaluations"
+DATASET_DIR = EVALUATIONS_DIR / "original"
+CURRENT_POLICY = EVALUATIONS_DIR / "current-shipping-20261029.json"
 STRATEGIES = ("dense", "bm25", "hybrid", "hybrid_rerank")
 LABELS = {"dense": "纯向量", "bm25": "纯 BM25", "hybrid": "混合 RRF", "hybrid_rerank": "混合 + 重排"}
 
 
 def load_dataset(root: Path = DATASET_DIR) -> list[dict]:
+    original = root / "eval_ch04.jsonl"
+    if original.exists():
+        source = [json.loads(line) for line in original.read_text(encoding="utf-8").splitlines() if line.strip()]
+        policy = json.loads(CURRENT_POLICY.read_text(encoding="utf-8")) if root == DATASET_DIR else None
+        changes = policy["cases"] if policy else {}
+        if not set(changes) <= {item["id"] for item in source}:
+            raise ValueError("运费标注对应的题号不存在")
+        cases = []
+        for item in source:
+            if item["id"] in changes:
+                change = changes[item["id"]]
+                if item.get("expect_points") != change["original_points"]:
+                    raise ValueError(f"题目 {item['id']} 的原始标注发生变化")
+                item = {**item, "expect_points": change["points"]}
+            groups = item.get("expect_sections_all") or [item["expect_section"]]
+            groups = [group if isinstance(group, list) else [group] for group in groups]
+            points = item.get("expect_points", [])
+            cases.append({"dataset_version": policy["version"] if policy else "python-original-20261029", "id": item["id"],
+                          "bucket": item["bucket"], "query": item["query"],
+                          "expect_section": " + ".join(" / ".join(group) for group in groups),
+                          "expect_points": " | ".join(points), "should_refuse": item["should_refuse"],
+                          "section_groups": groups, "points": [{"text": point, "alternatives": []} for point in points],
+                          "issues": [], "source_section_match": "substring", "raw": item})
+        if len({case["id"] for case in cases}) != len(cases):
+            raise ValueError("原项目评估题号重复")
+        return cases
     with (root / "raw.csv").open(encoding="utf-8-sig", newline="") as file:
         raw = list(csv.DictReader(file))
     document = json.loads((root / "annotations.json").read_text())

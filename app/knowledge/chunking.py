@@ -11,7 +11,7 @@ from .text import content_hash
 MAX_CHARS = 500
 MAX_OVERLAP = 80
 TABLE_ROWS_PER_CHUNK = 10
-SUPPORTED_CONTENT_TYPES = {"faq", "policy", "manual"}
+SUPPORTED_CONTENT_TYPES = {"faq", "policy", "manual", "spec"}
 
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 KEY_CLAUSE = re.compile(r"\s*【关键条款】\s*$")
@@ -81,6 +81,11 @@ def parse_markdown(text: str, source: str) -> ParsedDocument:
             f"{_source_name(source)} 的 content_type 必须是 "
             f"{'、'.join(sorted(SUPPORTED_CONTENT_TYPES))}"
         )
+
+    if meta.get("source_format") == "python-original":
+        from .original_chunking import chunks
+        drafts = tuple(ChunkDraft(**item, document_key=source) for item in chunks(body, content_type))
+        return ParsedDocument(title=title, content_type=content_type, body=body, drafts=drafts)
 
     drafts: list[ChunkDraft] = []
     seen: set[str] = set()

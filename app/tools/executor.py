@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -33,6 +34,7 @@ class ToolContext:
     origins: dict[str, dict[str, Any]] = field(default_factory=dict)
     denied_calls: dict[str, str] = field(default_factory=dict)
     demo_ticket_delay_seconds: float = 0
+    customer_id: str | None = None
 
 
 @dataclass
@@ -130,6 +132,12 @@ async def execute_tool(registry: ToolRegistry, call: dict[str, Any], context: To
 
     if spec is None:
         return await finish(failure("工具当前不可用，请稍后重试" if origin else "没有这个工具"))
+    if spec.customer_order_guard and context.customer_id is not None:
+        from .business import owns_demo_order
+        order_id = args.get("order_id") if isinstance(args, dict) else None
+        if (not isinstance(order_id, str) or not re.fullmatch(r"[A-Za-z0-9]{1,32}", order_id)
+                or not owns_demo_order(context.customer_id, order_id)):
+            return await finish(failure("没有找到您的这笔订单", "权限拒绝", kind="order_not_owned"))
     invalid = validation_error(spec, args)
     if invalid:
         return await finish(failure(invalid, "校验拦下", kind="invalid_arguments"))

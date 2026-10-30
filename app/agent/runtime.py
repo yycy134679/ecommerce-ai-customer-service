@@ -278,14 +278,18 @@ class AgentRuntime:
             history = _stored_messages_to_langchain(rows)
 
         context = await asyncio.to_thread(read_context, self.database, conversation_id)
+        turn_id = __import__("uuid").uuid4().hex
         state: dict[str, Any] = {
             **context,
-            "messages": [*history, HumanMessage(content=message)],
+            "messages": [*history, HumanMessage(content=message, id=f"turn-{turn_id}")],
             "conversation_id": conversation_id,
             "customer_id": customer_id,
             "user_message": message,
-            "turn_id": __import__("uuid").uuid4().hex,
+            "turn_id": turn_id,
         }
+        if snapshot.metadata is None:
+            state["refund_cases"] = {}
+            state["active_refund_order_id"] = None
         return state, config
 
     @staticmethod

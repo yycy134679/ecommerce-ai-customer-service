@@ -1,0 +1,18 @@
+{"id": "original-01", "text": "订单1001的快递到哪了", "label": "物流", "history": []}
+{"id": "original-02", "text": "我买的东西发货了吗", "label": "物流", "history": []}
+{"id": "original-03", "text": "订单2002现在什么状态", "label": "订单", "history": []}
+{"id": "original-04", "text": "我上周下的单多少钱来着", "label": "订单", "history": []}
+{"id": "original-05", "text": "这款猫粮多少钱一包", "label": "商品咨询", "history": []}
+{"id": "original-06", "text": "退货运费一般谁承担", "label": "商品咨询", "history": []}
+{"id": "original-07", "text": "我要退货", "label": "退款退货", "history": []}
+{"id": "original-08", "text": "这个订单还能申请退款吗", "label": "退款退货", "history": []}
+{"id": "original-09", "text": "我的猫爬架坏了能保修吗", "label": "售后", "history": []}
+{"id": "original-10", "text": "换新进度到哪了", "label": "售后", "history": []}
+{"id": "original-11", "text": "你们这什么破服务,我要投诉", "label": "投诉", "history": []}
+{"id": "original-12", "text": "太差了给我个说法", "label": "投诉", "history": []}
+{"id": "original-13", "text": "帮我建个工单", "label": "人工", "history": []}
+{"id": "original-14", "text": "猫砂盆漏电了,帮我建个工单跟进", "label": "人工", "history": []}
+{"id": "original-15", "text": "你好呀", "label": "闲聊", "history": []}
+{"id": "original-16", "text": "今天天气不错", "label": "闲聊", "history": []}
+{"id": "original-17", "text": "帮我写一段 Python 代码", "label": "其他", "history": []}
+{"id": "original-18", "text": "阿斯顿发发", "label": "其他", "history": []}

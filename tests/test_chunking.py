@@ -180,6 +180,26 @@ def test_repository_pet_docs_are_loadable_and_keep_source_wording():
         "returns-policy.md",
     }
     assert sources <= {p.name for p in Path("knowledge").glob("*.md")}
-    assert all(d.content_type in {"faq", "policy", "manual"} for d in drafts)
+    assert all(d.content_type in {"faq", "policy", "manual", "spec"} for d in drafts)
     assert any("邮费即运费" in d.answer for d in drafts)
     assert any("MH-LP100" in d.section_path for d in drafts)
+
+
+def test_original_documents_keep_knowledge_with_confirmed_shipping_policy():
+    import json
+    from collections import Counter
+    snapshot = Path("data/original-project-20261029/online-knowledge.json")
+    if not snapshot.exists():
+        pytest.skip("本机原项目快照未安装")
+    source = json.loads(snapshot.read_text())["rows"]
+    fields = ("category", "questions", "answer", "section_path", "content_type", "is_key_clause")
+    original = Counter(tuple(item[field] for field in fields) for item in source)
+    current = Counter(tuple(getattr(item, field) for field in fields) for item in load_documents(Path("knowledge")))
+    changed = {
+        "商品与购物 FAQ / 运费怎么算",
+        "会员权益 / 积分怎么用",
+        "开票与配送 / 运费与包邮",
+    }
+    assert {item[3] for item in original - current} == changed
+    assert {item[3] for item in current - original} == changed
+    assert all("10 元" in item[2] for item in current if item[3] in changed)

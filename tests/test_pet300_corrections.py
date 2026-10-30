@@ -8,15 +8,21 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.knowledge.chunking import load_documents
-from app.rag_eval.data import DATASET_DIR, load_dataset
+from app.rag_eval.data import load_dataset
 from app.rag_eval.report import build, case_retrieval, point_covered
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[1]
+DATASET_DIR = ROOT / 'evaluations/pet300'
+OLD_KNOWLEDGE = ROOT / 'tests/fixtures/pet300-v2-knowledge'
+
+
+def historical_dataset():
+    return load_dataset(DATASET_DIR)
 
 
 def test_all_33_resolutions_preserve_original_questions_and_prior_annotations():
-    cases = load_dataset()
+    cases = historical_dataset()
     old = json.loads((DATASET_DIR / 'annotations.v1.json').read_text())
     prior = {c['id']: c for c in old['cases']}
     with (DATASET_DIR / 'raw.csv').open(encoding='utf-8-sig', newline='') as f:
@@ -36,8 +42,8 @@ def test_all_33_resolutions_preserve_original_questions_and_prior_annotations():
 
 
 def test_every_corrected_answer_point_has_current_knowledge_evidence():
-    drafts = load_documents(ROOT / 'knowledge')
-    for c in load_dataset():
+    drafts = load_documents(OLD_KNOWLEDGE)
+    for c in historical_dataset():
         if not c.get('resolution') or c['should_refuse']:
             continue
         paths = {p for group in c['section_groups'] for p in group}
@@ -47,10 +53,10 @@ def test_every_corrected_answer_point_has_current_knowledge_evidence():
 
 
 def test_shipping_policy_is_consistent_in_faq_policy_and_member_rights():
-    text = '\n'.join(p.read_text() for p in (ROOT / 'knowledge').glob('*.md'))
+    text = '\n'.join(p.read_text() for p in OLD_KNOWLEDGE.glob('*.md'))
     assert '10 元运费' not in text and '收 10 元' not in text
-    faq = (ROOT / 'knowledge/product-faq.md').read_text()
-    policy = (ROOT / 'knowledge/billing-shipping.md').read_text()
+    faq = (OLD_KNOWLEDGE / 'product-faq.md').read_text()
+    policy = (OLD_KNOWLEDGE / 'billing-shipping.md').read_text()
     for source in (faq, policy):
         assert '单笔实付满 99 元免基础运费' in source
         assert '未满收取 6 元基础运费' in source
@@ -59,7 +65,7 @@ def test_shipping_policy_is_consistent_in_faq_policy_and_member_rights():
 
 
 def test_bad_legacy_points_are_replaced_not_kept_as_alternatives():
-    cases = {c['id']: c for c in load_dataset()}
+    cases = {c['id']: c for c in historical_dataset()}
     for item_id, forbidden in {'A5':'10 元', 'A22':'95 折', 'E9':'95 折', 'E13':'48 小时',
                                 'E24':'3 个工作日', 'E27':'保修 12 个月', 'E41':'10 元',
                                 'E46':'仅企业账户'}.items():
@@ -71,7 +77,7 @@ def test_bad_legacy_points_are_replaced_not_kept_as_alternatives():
 
 
 def test_refusal_report_follows_labels_not_bucket_names():
-    cases = {c['id']: c for c in load_dataset()}
+    cases = {c['id']: c for c in historical_dataset()}
     selected = [cases['D3'], cases['A28']]
     run = {'id':'local', 'dataset_version':'pet300-v2', 'knowledge_version':'local', 'completed':2, 'failed':0, 'total':8,
            'snapshot':{'cases':selected, 'knowledge':[], 'config':{}}}
@@ -98,20 +104,20 @@ def test_dataset_api_exposes_current_version_and_resolution_inventory(make_app):
         response = client.get('/api/rag-eval/dataset')
     assert response.status_code == 200
     payload = response.json()
-    assert payload['version'] == 'pet300-v2'
-    assert payload['total'] == 300 and payload['resolved_count'] == 33 and payload['issue_count'] == 0
+    assert payload['version'] == 'python-original-20261029'
+    assert payload['total'] == 300 and payload['resolved_count'] == 0
 
 
 def test_offline_dataset_validator_uses_current_knowledge():
-    result = subprocess.run([sys.executable, str(DATASET_DIR / 'validate.py')], cwd=ROOT,
+    result = subprocess.run([sys.executable, str(DATASET_DIR / 'validate.py'), '--kb-dir', str(OLD_KNOWLEDGE)], cwd=ROOT,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert '已修正：33 题' in result.stdout and '冲突题：0' in result.stdout
 
 
 def test_shipping_wording_still_covers_unchanged_colloquial_standards():
-    cases = {c['id']: c for c in load_dataset()}
-    drafts = load_documents(ROOT / 'knowledge')
+    cases = {c['id']: c for c in historical_dataset()}
+    drafts = load_documents(OLD_KNOWLEDGE)
     for item_id in ('A14', 'C5', 'C14', 'C52'):
         case = cases[item_id]
         assert not case.get('resolution')

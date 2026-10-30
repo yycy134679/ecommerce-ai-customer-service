@@ -262,7 +262,7 @@ def main(argv=None) -> int:
     chat_model = build_chat_model(chat_settings)
     coreference_model = build_coreference_model(settings)
     workflows = {backend: WorkflowNodes(
-        model=chat_model, coreference_model=coreference_model,
+        model=chat_model, settings=value, coreference_model=coreference_model,
         intent_model=build_intent_model(value, chat_model), knowledge=None, database=None,
         structured_output_method=settings.structured_output_method,
     ) for backend, value in [('chat', chat_settings), ('jev', jev_settings)]}

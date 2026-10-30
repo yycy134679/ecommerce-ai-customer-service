@@ -35,7 +35,7 @@
 
   const actionLabels = {
     refund_form: "申请退款",
-    transfer_human: "转人工",
+    transfer_human: "转人工演示",
     create_ticket: "建工单",
   };
   const actionOrder = ["refund_form", "transfer_human", "create_ticket"];
@@ -735,7 +735,9 @@
 
     const hint = document.createElement("p");
     hint.className = "message-actions__hint";
-    hint.textContent = "需要进一步处理的话";
+    hint.textContent = actions.some((action) => action.type === "transfer_human")
+      ? "需要进一步处理的话。转人工仅作页面演示，不会连接真实客服。"
+      : "需要进一步处理的话";
 
     const row = document.createElement("div");
     row.className = "message-actions__buttons";
@@ -766,11 +768,11 @@
         button.addEventListener("click", () => {
           if (transferred) return;
           transferred = true;
-          transferStatus.textContent = "已转接人工客服";
+          transferStatus.textContent = "已进入人工客服演示，未连接真实客服。";
           transferStatus.hidden = false;
           notices.hidden = false;
           appendHumanGreeting();
-          announce("已转接人工客服，客服小猫向你问好。");
+          announce("已进入人工客服演示，未连接真实客服；客服小猫向你问好。");
         });
       } else {
         button.addEventListener("click", () => {
@@ -807,7 +809,7 @@
     mark.textContent = "猫";
     const author = document.createElement("span");
     author.className = "author";
-    author.textContent = "客服小猫";
+    author.textContent = "客服小猫 · 演示";
     const time = document.createElement("time");
     time.textContent = timeFormatter.format(new Date());
     head.append(mark, author, time);
@@ -816,7 +818,8 @@
     bubble.className = "bubble bubble--assistant bubble--human";
     const text = document.createElement("p");
     text.className = "bubble-text";
-    text.textContent = "您好，我是客服小猫，请问有什么可以帮您的！";
+    text.textContent =
+      "您好，我是客服小猫。当前是人工客服演示，没有真实客服接入。请问有什么可以帮您的？";
     bubble.append(text);
     article.append(head, bubble);
     elements.messages.append(article);

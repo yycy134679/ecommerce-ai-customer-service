@@ -107,14 +107,18 @@
     ['correct_refusal', '拒答正确率', '该拒答的题确实拒答的比例'],
   ];
   const show = (key, v) => (v == null ? '—' : key === 'mrr' ? v.toFixed(3) : pct(v));
-  const comparable = (a, b) => a && b && a.metrics.dataset_fingerprint === b.metrics.dataset_fingerprint && a.metrics.strategy === b.metrics.strategy;
+  const comparable = (a, b) => a && b && a.metrics.dataset_fingerprint && a.metrics.strategy && a.metrics.dataset_fingerprint === b.metrics.dataset_fingerprint && a.metrics.strategy === b.metrics.strategy;
 
   function qualityPanel(block, state) {
     const { section, finding } = panel('obs-quality', '回答质量怎么样', 'eval-flywheel', state, true);
     if (block.error) { section.append(el('p', { class: 'error', text: block.error })); return section; }
     const runs = block.runs || [];
-    if (!runs.length) { finding.textContent = '还没有评估轮次。点重跑跑第一轮 pet300 评估（会调用真实模型）。'; return section; }
+    if (!runs.length) { finding.textContent = '还没有评估轮次。点重跑开始评估（会调用真实模型）。'; return section; }
     const [latest, previous] = runs;
+    const version = latest.metrics.dataset_version;
+    if (!version || version !== block.dataset_version) {
+      section.append(el('p', { class: 'pill is-warning', text: version ? `最新报告题集为 ${version}，与当前题集不同。` : '最新报告未记录题集版本，请查看报告来源。' }));
+    }
     const base = comparable(latest, previous) ? previous : null;
     const deltas = METRICS.map(([key, label]) => {
       const now = latest.metrics[key]?.value, old = base?.metrics[key]?.value;
@@ -214,17 +218,19 @@
   // ── 3. 证据闸 ───────────────────────────────────────────
   function gatePanel(block, state) {
     const note = el('div', { class: 'obs-note' },
-      el('p', { text: '每条回答前，系统先给检索到的证据打 0–1 的置信分：达到阈值就照常回答，低于阈值就拒答，免得答出没有依据的内容。' }),
+      el('p', { text: '知识问答会先检查证据。达到阈值后还需核对是否足够；低于阈值时，如果部分证据达到检索门槛，也可能只回答有依据的部分。' }),
       el('p', { class: 'obs-formula' }, '置信分 = ', ...[
         'Top1 精排分×0.5', '有效证据数（最多 3 条）÷3×0.2', 'Top1−Top2 分差×0.2', '关键条款×0.1',
       ].flatMap((term, i) => [i ? ' + ' : '', el('span', { class: 'obs-term', text: term })])));
     const { section, finding } = panel('obs-gate', '置信度校准', 'calibrate-confidence', state, true, note);
     if (block.error) { section.append(el('p', { class: 'error', text: block.error })); return section; }
     const data = block.data;
-    if (!data) { finding.textContent = '还没有校准报告。点重跑，用 pet300 的检索分数算推荐阈值（会调用真实模型）。'; return section; }
+    if (!data) { finding.textContent = '还没有校准报告。请先确认当前题集的标注，再重跑校准。'; return section; }
     const threshold = data.recommended_threshold, active = block.active_threshold;
     const live = active != null && Math.abs(active - threshold) < 1e-9;
-    const stale = !!block.engine_version && !!data.version && data.version !== block.engine_version;
+    const oldFormula = !!block.engine_version && !!data.version && data.version !== block.engine_version;
+    const oldData = !data.dataset_version || data.dataset_version !== block.dataset_version || data.collection !== block.collection;
+    const stale = oldFormula || oldData;
     const samples = data.samples || [];
     const answerable = samples.filter((s) => !s.should_refuse), refuse = samples.filter((s) => s.should_refuse);
     const gateAt = active ?? threshold;
@@ -232,11 +238,12 @@
     finding.textContent = `阈值 ${gateAt.toFixed(3)}：${answerable.length} 道可答题放行 ${answerable.length - blocked} 道，${refuse.length} 道应拒题误放 ${leaked} 道。`;
 
     const status = stale
-      ? el('span', { class: 'pill is-warning', text: '报告为旧算法' })
+      ? el('span', { class: 'pill is-warning', text: oldFormula ? '报告为旧算法' : '题集或知识已变化' })
       : live
         ? el('span', { class: 'pill is-positive', text: '推荐值已生效' })
         : el('span', { class: 'pill is-warning', text: active == null ? '还没配置阈值' : '推荐值未生效' });
-    if (stale) finding.before(el('p', { class: 'obs-action', text: `这份报告按旧公式（${data.version}）生成。重跑校准后，推荐阈值和通过率才按上面的新权重算。` }));
+    if (oldFormula) finding.before(el('p', { class: 'obs-action', text: `这份报告按旧公式（${data.version}）生成。确认标注后重跑校准，才能比较当前结果。` }));
+    if (oldData) finding.before(el('p', { class: 'obs-action', text: '这份报告使用的题集或知识集合与当前不同，数字仅供查看历史结果。' }));
     const figures = el('div', { class: 'obs-figures' },
       el('div', { class: 'obs-figure is-lead' }, el('span', { class: 'obs-label', text: '在用阈值' }), el('strong', { text: active == null ? '未配置' : active.toFixed(3) }), status),
       el('div', { class: 'obs-figure' }, el('span', { class: 'obs-label', text: '可答题放行' }), el('strong', { text: pct(answerable.length ? (answerable.length - blocked) / answerable.length : null) })),
@@ -300,7 +307,7 @@
       const rows = d.cost.data?.rows || [], run = d.evaluation.runs?.[0];
       const parts = [];
       if (rows.length) parts.push(`近 ${d.cost.data.days} 天 ${fmt.format(rows.reduce((s, r) => s + r.requests, 0))} 次请求用了 ${fmt.format(rows.reduce((s, r) => s + r.total_tokens, 0))} token`);
-      if (run) parts.push(`最新评估 Recall@5 ${show('recall@5', run.metrics['recall@5']?.value)}、忠实度 ${show('faithfulness', run.metrics.faithfulness?.value)}`);
+      if (run) parts.push(`最新评估${run.metrics.dataset_version ? `（${run.metrics.dataset_version}）` : '（题集版本未记录）'} Recall@5 ${show('recall@5', run.metrics['recall@5']?.value)}、忠实度 ${show('faithfulness', run.metrics.faithfulness?.value)}`);
       lead.textContent = parts.length ? `${parts.join('；')}。` : '还没有任何报表。先聊天积累 trace，再逐块点重跑。';
       if (Object.values(d.jobs).some((j) => j.running)) timer = setTimeout(load, 1800);
     } catch (e) {

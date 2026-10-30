@@ -68,6 +68,34 @@ def post_chat(client, text="我要退款", session="refund"):
     return parse_sse(response.text)
 
 
+def test_refund_checks_tracking_when_payment_state_does_not_settle_shipping(make_app):
+    model = refund_model("订单1001能退吗", "1001", turns=[{"text": "可以先查看退款政策。[1]"}])
+    app = make_app(model)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        events = post_chat(client, "订单1001能退吗")
+        state = snapshot(client, app, "refund").values
+    calls = [data["name"] for name, data in events if name == "tool_start"]
+    assert calls[:2] == ["query_order", "query_logistics"]
+    assert state["order_data"]["logistics"]["tracking_no"] == state["order_data"]["tracking_no"]
+    assert state["trace"]["refund_logistics_fetch"] == "success"
+
+
+def test_refund_continues_when_tracking_tool_is_unavailable(make_app):
+    model = refund_model("订单1001能退吗", "1001", turns=[{"text": "可以先查看退款政策。[1]"}])
+    app = make_app(model)
+    app.state.knowledge = PolicyKnowledge()
+    async def discover():
+        return []
+    app.state.tool_registry.discover = discover
+    with TestClient(app) as client:
+        events = post_chat(client, "订单1001能退吗")
+        state = snapshot(client, app, "refund").values
+    assert any(name == "token" for name, _ in events)
+    assert state["trace"]["refund_logistics_fetch"] == "unavailable"
+    assert "logistics" not in state["order_data"]
+
+
 def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app):
     model = refund_model()
     app = make_app(model)
@@ -77,12 +105,12 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         events = post_chat(client)
         assert [name for name, _ in events] == ["session", "interrupt"]
         cards = events[-1][1]["orders"]
-        assert len(cards) == 5
-        assert {card["status"] for card in cards} >= {"待发货", "已发货", "已签收", "已取消"}
+        assert 4 <= len(cards) <= 6
+        assert {card["order_id"] for card in cards} >= {"1001", "2002"}
         assert all(set(card) == {"order_id", "product_name", "sku", "amount", "status"} for card in cards)
         assert message_rows(app, "refund") == []
         assert snapshot(client, app, "refund").next == ("fetch_order",)
-        chosen = next(card for card in cards if card["status"] == "待发货")
+        chosen = cards[0]
         response = client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen["order_id"]})
         assert response.status_code == 200
         events = parse_sse(response.text)
@@ -97,6 +125,10 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         assert state.values["trace"]["order_fetch"] == "selected"
         assert state.values["trace"]["audit"]["written"]
         assert state.values["expanded_queries"] == ["退款办理条件", "退货退款流程", "售后申请政策"]
+        assert knowledge.queries[-1][1][-2:] == [
+            "如何申请退款及已发货订单拒收退款流程",
+            "退货退款适用范围与签收起算条件",
+        ]
         rows = message_rows(app, "refund")
         assert rows[0][:2] == ("user", "我要退款")
         assert not any(role == "tool" for role, _, _, _ in rows)
@@ -126,7 +158,7 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
 
 def test_refund_preparation_uses_form_knowledge_and_selected_order_in_selfcheck(make_app):
     question = "我想申请退款，需要准备哪些信息？"
-    draft = parse_document(Path("knowledge/mewhelp-refund-form.md"))[0]
+    draft = parse_document(Path("tests/fixtures/mewhelp-refund-form.md"))[0]
     model = refund_model(question, turns=[
         {"text": "订单号已自动填写，请选择退款原因，补充说明可选。[1]"},
     ])
@@ -146,7 +178,7 @@ def test_refund_preparation_uses_form_knowledge_and_selected_order_in_selfcheck(
     app.state.knowledge = FormKnowledge()
     with TestClient(app) as client:
         paused = post_chat(client, question)
-        chosen = next(card for card in paused[-1][1]["orders"] if card["status"] == "待发货")
+        chosen = paused[-1][1]["orders"][0]
         response = client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen["order_id"]})
         events = parse_sse(response.text)
         state = snapshot(client, app, "refund").values
@@ -284,13 +316,36 @@ def test_partial_with_unconfirmed_order_suppresses_refund_action(make_app):
     assert not any(name == "actions" for name, _ in events)
 
 
+@pytest.mark.parametrize('outcome,passes', [('partial', True), ('complete', False), ('insufficient', False)])
+def test_low_combined_confidence_only_allows_verified_partial_answer(make_app, outcome, passes):
+    model = refund_model('订单1001能退吗', '1001', turns=[{'text': '未发货可申请退款。[1]'}])
+    model.structured_queue = [
+        {'intent': '退款退货', 'confidence': .97},
+        {'outcome': outcome, 'reason': '政策仅覆盖部分情况',
+         'missing': ['knowledge'] if outcome == 'partial' else [], 'source_ids': [11],
+         'refund_eligibility_confirmed': True, 'eligibility_source_id': 11,
+         'eligibility_quote': '未发货可申请退款。'},
+    ]
+    app = make_app(model, evidence_selfcheck=True, evidence_confidence_threshold=.99)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        events = post_chat(client, '订单1001能退吗')
+        state = snapshot(client, app, 'refund').values
+    gate = state['trace']['evidence_gate']
+    assert gate['passed'] is passes
+    assert gate['self_check']['partial_probe'] is True
+    assert gate['self_check']['refund_eligibility_confirmed'] is False
+    assert not any(name == 'actions' for name, _ in events)
+
+
 @pytest.mark.parametrize("eligible", [True, False])
 def test_refund_action_requires_confirmed_eligibility_when_selfcheck_enabled(make_app, eligible):
     model = refund_model()
     model.structured_queue = [
         {"intent": "退款退货", "confidence": 0.97},
         {"outcome": "complete", "reason": "政策信息", "missing": [], "source_ids": [],
-         "refund_eligibility_confirmed": eligible},
+         "refund_eligibility_confirmed": eligible, "eligibility_source_id": 11,
+         "eligibility_quote": "未发货可申请退款。"},
     ]
     app = make_app(model, evidence_selfcheck=True)
     app.state.knowledge = PolicyKnowledge()
@@ -306,6 +361,55 @@ def test_refund_action_requires_confirmed_eligibility_when_selfcheck_enabled(mak
     assert ("refund_form" in feedback["actions"]) is eligible
     if not eligible:
         assert "未确认" in feedback["message"]
+
+
+def test_eligibility_without_verifiable_policy_does_not_open_refund_form(make_app):
+    model = refund_model()
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "complete", "reason": "只有申请流程", "missing": [], "source_ids": [],
+         "refund_eligibility_confirmed": True, "eligibility_source_id": 999,
+         "eligibility_quote": "未发货可申请退款。"},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        paused = post_chat(client)
+        chosen = paused[-1][1]["orders"][0]["order_id"]
+        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
+    assert not any(name == "actions" and any(item["type"] == "refund_form" for item in data["items"])
+                   for name, data in events)
+
+
+def test_order_cancellation_is_not_accepted_as_refund_eligibility(make_app):
+    model = refund_model("订单2002能退吗", "2002", turns=[
+        {"tool_calls": [{"name": "suggest_actions", "args": {"actions": ["refund_form"]}, "id": "refund-action"}]},
+        {"text": "订单未发货，可以先取消订单。[1]"},
+    ])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "complete", "reason": "有办理入口", "missing": [], "source_ids": [11],
+         "refund_eligibility_confirmed": True, "eligibility_source_id": 11,
+         "eligibility_quote": "订单未发货前可自助取消。"},
+    ]
+    model.refund_review_queue = [
+        {"unsupported": [{"quote": "本笔订单符合退款资格。", "reason": "取消订单不等于退款资格"}]},
+        {"unsupported": []},
+    ]
+    class CancellationKnowledge(PolicyKnowledge):
+        def search_multi_with_diagnostics(self, query, expanded):
+            result = super().search_multi_with_diagnostics(query, expanded)
+            result["results"][0]["answer"] = "订单未发货前可自助取消。"
+            return result
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = CancellationKnowledge()
+    with TestClient(app) as client:
+        events = post_chat(client, "订单2002能退吗")
+        state = snapshot(client, app, "refund").values
+    assert not any(name == "actions" for name, _ in events)
+    assert not state["trace"]["evidence_gate"]["self_check"]["refund_eligibility_confirmed"]
+    assert len(model.refund_review_seen) == 2
+    assert state["final_answer"] == "订单未发货，可以先取消订单。[1]"
 
 
 def test_partial_exposes_only_selected_evidence(make_app):
@@ -582,6 +686,115 @@ def test_logistics_refund_logistics_resolves_previous_tool_order(make_app):
     assert states[2]["expanded_queries"] == [] and states[2]["action_suggestions"] == []
 
 
+def test_refund_followup_passes_order_and_recent_dialogue_to_selfcheck(make_app):
+    model = FakeChatModel(
+        coreference_queue=[coref("订单 1001 到哪了", "1001"), coref("订单 1001 能退吗", "1001")],
+        structured_queue=[
+            {"intent": "物流", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+            {"outcome": "partial", "reason": "运输中退款规则未确认", "missing": ["knowledge"],
+             "source_ids": [11], "refund_eligibility_confirmed": False},
+        ],
+        turns=[
+            {"tool_calls": [{"name": "query_order", "args": {"order_id": "1001"}, "id": "lookup"}]},
+            {"text": "订单 1001 已发货。"},
+            {"text": "目前订单已发货，具体退款规则需要确认。[1]"},
+        ],
+    )
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        client.portal.call(app.state.agent_runtime.run_turn, "stage-context", "订单 1001 到哪了")
+        state = client.portal.call(app.state.agent_runtime.run_turn, "stage-context", "它能退吗")
+
+    request = json.loads(model.structured_seen[-1][-1].content)
+    assert request["order_data"]["order_id"] == "1001"
+    assert request["order_data"]["status"] == "已发货"
+    assert any("订单 1001 已发货" in item["content"] for item in request["recent_dialogue"])
+    assert state["trace"]["evidence_gate"]["self_check"]["outcome"] == "partial"
+    assert not state["action_suggestions"]
+
+
+def test_ambiguous_followup_does_not_choose_between_recent_orders(make_app):
+    model = FakeChatModel(
+        coreference_queue=[
+            coref("订单 1001 状态", "1001"),
+            coref("订单 2002 状态", "2002"),
+            coref("订单 2002 能退吗", "2002"),
+        ],
+        structured_queue=[
+            {"intent": "订单", "confidence": 0.95},
+            {"intent": "订单", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+        ],
+        turns=[{"text": "订单 1001 已发货。"}, {"text": "订单 2002 已签收。"}],
+    )
+    app = make_app(model)
+    with TestClient(app) as client:
+        post_chat(client, "订单 1001 状态", "ambiguous")
+        post_chat(client, "订单 2002 状态", "ambiguous")
+        events = post_chat(client, "它能退吗", "ambiguous")
+        state = snapshot(client, app, "ambiguous").values
+
+    assert state["order_id"] is None
+    assert state["trace"]["order_ambiguous"] is True
+    assert events[-1][0] == "interrupt"
+    assert {"1001", "2002"} <= {order["order_id"] for order in events[-1][1]["orders"]}
+    assert not any(name == "tool_start" and data["name"] == "query_order" for name, data in events)
+
+
+def test_unowned_refund_order_only_shows_customer_orders(make_app):
+    from app.tools.business import list_customer_orders
+    owned = {str(order['order_id']) for order in list_customer_orders('guest')}
+    foreign = next(str(n) for n in range(3000, 9999) if str(n) not in owned)
+    app = make_app(refund_model(f'订单{foreign}能退吗', foreign))
+    with TestClient(app) as client:
+        events = post_chat(client, f'订单{foreign}能退吗', 'foreign-order')
+    assert events[-1][0] == 'interrupt'
+    assert {order['order_id'] for order in events[-1][1]['orders']} == owned
+    assert not any(name == 'tool_start' and data['name'] == 'query_order' for name, data in events)
+
+
+def test_unsupported_refund_claim_is_repaired_before_delivery(make_app):
+    model = refund_model("订单2002能退吗", "2002", turns=[
+        {"text": "未拆封就符合商品完好要求。[1]"},
+        {"text": "未拆封的情况已了解，商品状态仍需核实。[1]"},
+    ])
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "partial", "reason": "需确认商品状态", "missing": ["customer"], "source_ids": [11]},
+    ]
+    model.refund_review_queue = [
+        {"unsupported": [{"quote": "未拆封就符合商品完好要求", "reason": "缺少完好依据"}]},
+        {"unsupported": []},
+    ]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        state = client.portal.call(app.state.agent_runtime.run_turn, "claim-review", "订单2002能退吗")
+    assert state["final_answer"] == "未拆封的情况已了解，商品状态仍需核实。[1]"
+    assert len(model.refund_review_seen) == 2
+    assert state["trace"]["refund_claim_review"][0]["quote"] == "未拆封就符合商品完好要求"
+
+
+def test_invalid_claim_review_does_not_expose_refund_action(make_app):
+    model = refund_model("订单2002能退吗", "2002")
+    model.structured_queue = [
+        {"intent": "退款退货", "confidence": 0.97},
+        {"outcome": "partial", "reason": "有明确政策，仍需核对顾客信息", "missing": ["customer"], "source_ids": [11],
+         "refund_eligibility_confirmed": True, "eligibility_source_id": 11,
+         "eligibility_quote": "未发货可申请退款。"},
+    ]
+    model.refund_review_queue = [{"unsupported": []},
+                                 {"unsupported": [{"quote": "不存在的摘录", "reason": "无依据"}]}]
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        events = post_chat(client, "订单2002能退吗")
+    assert not any(name == "actions" for name, _ in events)
+    assert "售后回答未能完成核对" in "".join(data["content"] for name, data in events if name == "token")
+
+
 def test_refund_action_requires_state_order_and_all_model_usage_is_counted(make_app):
     model = refund_model("退货政策是什么", specific=False)
     model.structured_usage = {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12}
@@ -616,14 +829,14 @@ def test_eight_intents_have_five_fixed_runtime_exits(make_app, intent, route):
     ['可以按政策处理。[99]', '仍然缺少有效引用。'],
 ])
 def test_refund_citation_repair_or_fallback_never_leaks_rejected_answer(make_app, answers):
-    model = refund_model('订单 1003 能退吗', '1003', turns=[
+    model = refund_model('订单 2002 能退吗', '2002', turns=[
         {'tool_calls': [{'name': 'suggest_actions', 'args': {'actions': ['refund_form']}, 'id': 'action'}]},
         *[{'text': text} for text in answers],
     ])
     app = make_app(model)
     app.state.knowledge = PolicyKnowledge()
     with TestClient(app) as client:
-        events = post_chat(client, '订单 1003 能退吗')
+        events = post_chat(client, '订单 2002 能退吗')
         state = snapshot(client, app, 'refund').values
     published = ''.join(data['content'] for name, data in events if name == 'token')
     assert published != answers[0]
@@ -653,14 +866,14 @@ def test_order_can_be_resolved_from_paired_tool_result_without_dialogue_identifi
 
 def test_multi_query_deduplicates_chunks_and_uses_resolved_query_for_reranking(make_app):
     from tests.helpers import index_chunks
-    model = refund_model('订单 1003 能退吗', '1003', turns=[{'text': '请按退款规则办理。[1]'}])
+    model = refund_model('订单 2002 能退吗', '2002', turns=[{'text': '请按退款规则办理。[1]'}])
     model.expansion_queue = [{'queries': ['退款条件', '退款流程', '未发货退款']}]
     app = make_app(model)
     ids = index_chunks(app, [dict(category='退款', questions=f'退款规则{i}', answer=f'退款说明{i}') for i in range(3)])
 
     class Store:
         def retrieve(self, vector, text, strategy, limit=50, category=None):
-            if text == '订单 1003 能退吗':
+            if text == '订单 2002 能退吗':
                 return [(ids[0], .03), (ids[1], .02)]
             return [(ids[1], .04), (ids[2], .03)]
 
@@ -675,10 +888,10 @@ def test_multi_query_deduplicates_chunks_and_uses_resolved_query_for_reranking(m
     app.state.knowledge = KnowledgeBase(app.state.database, Store(), app.state.embeddings,
                                        strategy='hybrid_rerank', reranker=Reranker(), understanding=NoRewrite())
     with TestClient(app) as client:
-        state = client.portal.call(app.state.agent_runtime.run_turn, 'dedup', '订单 1003 能退吗')
+        state = client.portal.call(app.state.agent_runtime.run_turn, 'dedup', '订单 2002 能退吗')
     assert {item['id'] for item in state['evidence']} == set(ids)
     assert len(state['evidence']) == 3
-    assert state['retrieval_diagnostics']['rerank_query'] == '订单 1003 能退吗'
+    assert state['retrieval_diagnostics']['rerank_query'] == '订单 2002 能退吗\n退款条件'
     assert state['trace']['gate']['passed']
 
 

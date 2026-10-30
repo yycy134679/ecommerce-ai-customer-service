@@ -34,7 +34,7 @@ test('动作按钮：本地转人工、工单弹窗、提交恢复、移动端�
       const events = [
         ['session', { session_id: 'actions-fixture-session' }],
         ['token', { content: `第${chatRequests.length}轮：先别着急，具体情况告诉我。` }],
-        // 故意倒序发事件，页面仍须按“转人工、建工单”的固定顺序展示。
+        // 故意倒序发事件，页面仍须按“转人工演示、建工单”的固定顺序展示。
         ['actions', { items: [{ type: 'create_ticket' }, { type: 'transfer_human' }] }],
         ['done', {}],
       ];
@@ -121,12 +121,12 @@ test('动作按钮：本地转人工、工单弹窗、提交恢复、移动端�
     await firstActions.waitFor({ state: 'visible' });
 
     const firstButtons = firstActions.getByRole('button');
-    assert.deepEqual(await firstButtons.allTextContents(), ['转人工', '建工单']);
+    assert.deepEqual(await firstButtons.allTextContents(), ['转人工演示', '建工单']);
     assert.deepEqual(await firstButtons.evaluateAll(nodes => nodes.map(node => node.tagName)), ['BUTTON', 'BUTTON']);
     assert.equal(await category.inputValue(), '');
     await screenshot('actions-desktop.png');
 
-    const transfer = firstActions.getByRole('button', { name: '转人工', exact: true });
+    const transfer = firstActions.getByRole('button', { name: '转人工演示', exact: true });
     const create = firstActions.getByRole('button', { name: '建工单', exact: true });
     await transfer.focus();
     await page.keyboard.press('Tab');
@@ -137,16 +137,17 @@ test('动作按钮：本地转人工、工单弹窗、提交恢复、移动端�
     const chatCallsBeforeTransfer = chatRequests.length;
     const sessionBeforeTransfer = await page.locator('#session-label').getAttribute('title');
     await transfer.click();
-    await page.getByText('已转接人工客服', { exact: true }).waitFor();
+    await page.getByText('已进入人工客服演示，未连接真实客服。', { exact: true }).waitFor();
     assert.equal(await page.locator('.message--human').count(), 1);
-    assert.equal(await page.locator('.message--human .author').textContent(), '客服小猫');
+    assert.equal(await page.locator('.message--human .author').textContent(), '客服小猫 · 演示');
+    assert.match(await page.locator('.message--human .bubble-text').textContent(), /当前是人工客服演示/);
     assert.equal(ticketRequests.length, 0);
     assert.equal(chatRequests.length, chatCallsBeforeTransfer);
     assert.equal(await page.locator('#session-label').getAttribute('title'), sessionBeforeTransfer);
     await transfer.click();
     await page.waitForTimeout(50);
     assert.equal(await page.locator('.message--human').count(), 1);
-    assert.equal(await page.getByText('已转接人工客服', { exact: true }).count(), 1);
+    assert.equal(await page.getByText('已进入人工客服演示，未连接真实客服。', { exact: true }).count(), 1);
     assert.equal(await create.isEnabled(), true);
     await screenshot('transfer-desktop.png');
 
@@ -221,9 +222,9 @@ test('动作按钮：本地转人工、工单弹窗、提交恢复、移动端�
     await dialog.waitFor({ state: 'hidden' });
     await page.getByText('工单已创建 TK202610240002', { exact: true }).waitFor();
     assert.equal(ticketRequests.length, 3);
-    assert.equal(await page.getByText('已转接人工客服', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('已进入人工客服演示，未连接真实客服。', { exact: true }).count(), 0);
     await screenshot('ticket-success-desktop.png');
-    const failTransfer = failActions.getByRole('button', { name: '转人工', exact: true });
+    const failTransfer = failActions.getByRole('button', { name: '转人工演示', exact: true });
     assert.equal(await failTransfer.isEnabled(), true);
     await failTransfer.click();
     assert.equal(await page.locator('.message--human').count(), 1);
@@ -237,7 +238,7 @@ test('动作按钮：本地转人工、工单弹窗、提交恢复、移动端�
     await send('我要投诉');
     const mobileActions = page.locator('.message--assistant .message-actions').last();
     await mobileActions.scrollIntoViewIfNeeded();
-    const mobileTransfer = mobileActions.getByRole('button', { name: '转人工', exact: true });
+    const mobileTransfer = mobileActions.getByRole('button', { name: '转人工演示', exact: true });
     const mobileCreate = mobileActions.getByRole('button', { name: '建工单', exact: true });
     const transferBox = await mobileTransfer.boundingBox();
     const createBox = await mobileCreate.boundingBox();

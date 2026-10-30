@@ -1,6 +1,22 @@
 # 意图与查询理解标注集
 
-当前分类器使用九类意图。默认评估文件仍为第六章的 `ch06-intents.jsonl`，共 60 条，覆盖原八类、指代、口语归一、订单号来源、意图漂移和退款售后扩写；第八章新增四条人工样例在 `ch08-intents.jsonl`。第五章的 `ch05-intents.jsonl` 保留 42 条历史标注，旧数据和报告不改写。
+当前分类器使用九类意图。默认评估文件为原项目的 18 条单轮分类题 `evaluations/original/intents.jsonl`，题目与原标签从原脚本迁入；原脚本另有一条多轮漂移案例，不计入这 18 题。第六章的 `ch06-intents.jsonl` 共 60 条，覆盖原八类、指代、口语归一、订单号来源、意图漂移和退款售后扩写；第八章新增四条人工样例在 `ch08-intents.jsonl`。第五章的 `ch05-intents.jsonl` 保留 42 条历史标注，旧数据和报告不改写。
+
+## 原项目的指代、扩写和多轮漂移题
+
+原项目的 4 道指代题、3 道扩写题和 1 道意图漂移题保存在 [`query-cases.json`](../original/query-cases.json)，问题、历史对话和原预期保持一致。用单独的入口分别查看或运行，避免把它们计入 18 条单轮分类准确率：
+
+```bash
+uv run python -m scripts.evaluate_intents --task all
+uv run python -m scripts.evaluate_intents --task all --dry-run
+uv run python -m scripts.evaluate_intents --task coreference --dry-run
+# 取得真实模型调用授权后，换一个新的输出路径
+uv run python -m scripts.evaluate_intents --task all --live --output data/intent-eval/original-queries-new.json
+```
+
+`--task` 可选 `intent`、`all`、`coreference`、`expansion` 或 `drift`，默认 `intent` 是 18 条单轮分类题；`all` 运行上面的三种独立题型。默认只检查题集；`--dry-run` 使用假模型，`--live` 使用当前项目的指代模型、查询扩写和意图分类器。报告逐题记录输入、输出和错误；真实模型有调用或解析错误时退出码为 1。旧报告不会被覆盖。
+
+指代题沿用原脚本的自动判定：要求改写时只检查回答是否变化，要求原样时检查是否完全相同。扩写题检查是否返回三条，意图漂移题检查是否分类为物流。原项目还建议人工检查改写是否补对实体、扩写是否保留关键实体；自动通过后仍需查看输出。两边的模型调用和分类实现不同，结果需按各自的运行条件解读。
 
 先检查数据或演练指标，再调用真实模型：
 
@@ -9,9 +25,11 @@ uv run python -m scripts.evaluate_intents
 uv run python -m scripts.evaluate_intents --dry-run
 # 取得模型调用授权后运行；每次使用新的输出路径
 uv run python -m scripts.evaluate_intents --live --output .scratch/ch06-acceptance/intents-live-new.json
+# 显式使用原来的第六章题集
+uv run python -m scripts.evaluate_intents --dataset evaluations/intents/ch06-intents.jsonl
 ```
 
-脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 根据 `INTENT_BACKEND` 使用生产分类器：默认 `chat` 沿用聊天配置和 `INTENT_MODEL`，`jev`、`jev_scope` 使用独立 `JEV_*` 配置，后者在范围不明时用原意图模型复判；指代消解和扩写继续使用聊天模型，其中指代消解固定关闭思考，扩写沿用 `LLM_REASONING_EFFORT`。本脚本的指代消解使用 5 秒超时，不读取生产 `COREFERENCE_TIMEOUT_SECONDS`。`--dataset` 可指定历史数据集。
+脚本复用生产指代消解、分类和扩写，不运行 Agent、不写会话审计、不调用生成裁判。`--live` 根据 `INTENT_BACKEND` 使用生产分类器：默认 `chat` 沿用聊天配置和 `INTENT_MODEL`，`jev`、`jev_scope` 使用独立 `JEV_*` 配置，后者在范围不明时用原意图模型复判；指代消解和扩写继续使用聊天模型，其中指代消解固定关闭思考，扩写沿用 `LLM_REASONING_EFFORT`。指代消解使用生产历史窗口和 `COREFERENCE_TIMEOUT_SECONDS`。`--dataset` 可指定历史数据集。
 
 `--live` 先发送一次“你好”的分类请求，复用生产模型工厂、结构化输出方式和分类超时。连接、协议、超时或解析失败时立即停止，不执行标注集，退出码为 1；终端提示失败原因。使用 `--json` 或 `--output` 时，失败报告包含 `status="preflight_failed"` 和 `error`，不生成准确率等评估指标。请检查当前后端的服务、模型名和凭证；聊天后端还需检查 `STRUCTURED_OUTPUT_METHOD`。修正后用新的报告路径重试。`jev_scope` 探测中若 Jev 主判失败，即使原模型复判成功也会停止，避免把降级结果当成 Jev 可用。
 
@@ -35,8 +53,8 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 
 - **物流**：快递进度、轨迹、签收和运输时效；订单号只用于定位包裹。
 - **订单**：订单状态、金额、商品明细和收货信息，不处理已购商品故障。
-- **商品咨询**：规格、库存、兼容性和使用维护。
-- **退款退货**：退货资格、运费、退款到账和申请材料。
+- **商品咨询**：规格、库存、兼容性、使用维护和不针对具体订单的通用退货政策。
+- **退款退货**：针对已购订单的退货资格、退款到账和申请材料。
 - **售后**：已购商品的换货、维修、破损和缺件补发。
 - **投诉**：主诉求是追责、升级或赔偿；夹带订单号也按投诉处理。明确要求建工单或人工跟进时归“人工”。
 - **闲聊**：问候、致谢和身份寒暄。
@@ -55,7 +73,7 @@ Jev 离线接入测试使用模拟 HTTP 响应，运行 `uv run pytest -q tests/
 
 ## 原分类器与 Jev 配对测评
 
-100 题固定输入、三轮配对调用和 20 题指代流程测评见 [Jev 对比测评](jev-comparison.md)。默认运行 `uv run python -m scripts.compare_intents` 只检查数据；`--live` 需要真实调用授权，并要求使用新的输出目录。流程测评的指代消解同样固定关闭思考，超时为 5 秒，不读取生产 `COREFERENCE_TIMEOUT_SECONDS`。
+100 题固定输入、三轮配对调用和 20 题指代流程测评见 [Jev 对比测评](jev-comparison.md)。默认运行 `uv run python -m scripts.compare_intents` 只检查数据；`--live` 需要真实调用授权，并要求使用新的输出目录。流程测评的指代消解固定关闭思考，并读取生产历史窗口与 `COREFERENCE_TIMEOUT_SECONDS`。
 
 低置信度复判和独立服务范围判断的 32 题单轮实验见 [Jev 方案验证](jev-guards.md)。实验阶段保留旧默认；后续 `jev_scope` 正式接入与本机切换见 [接入记录](../../dev-notes/jev-scope.md)。
 

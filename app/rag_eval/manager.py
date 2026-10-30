@@ -57,7 +57,7 @@ class EvaluationManager:
             handle.close()
 
     def snapshot(self, cases):
-        fields = ("milvus_uri", "milvus_collection", "embedding_base_url", "embedding_model", "rerank_base_url",
+        fields = ("milvus_uri", "milvus_collection", "embedding_base_url", "embedding_model", "embedding_text_format", "rerank_base_url",
                   "rerank_model", "rerank_min_score", "retrieval_min_score", "llm_base_url", "llm_model",
                   "llm_temperature", "llm_reasoning_effort", "structured_output_method", "tool_timeout_seconds",
                   "tool_max_retries", "retrieval_timeout_seconds", "shop_name", "history_max_tokens", "rag_eval_concurrency")

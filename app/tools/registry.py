@@ -26,6 +26,7 @@ class ToolSpec:
     timeout: float | None = None
     format_result: Callable[[Any], Any] | None = None
     excluded_routes: frozenset[str] = field(default_factory=frozenset)
+    customer_order_guard: bool = False
 
     def __post_init__(self):
         if self.permission not in {"read", "write", "deny"}:
@@ -55,9 +56,11 @@ class ToolSpec:
 class ToolRegistry:
     """内置登记长期保留；MCP 每次发现生成本次调用的独立快照。"""
 
-    def __init__(self, specs: list[ToolSpec] | None = None, *, discover=None) -> None:
+    def __init__(self, specs: list[ToolSpec] | None = None, *, discover=None,
+                 discovery_errors=()) -> None:
         self._specs: dict[str, ToolSpec] = {}
         self.discover = discover
+        self.discovery_errors = tuple(discovery_errors)
         for spec in specs or []:
             self.register(spec)
 
@@ -70,9 +73,12 @@ class ToolRegistry:
 
     async def refreshed(self) -> ToolRegistry:
         specs = self.specs()
+        discovery_errors = ()
         if self.discover is not None:
-            specs = [spec for spec in specs if spec.source == "builtin"] + await self.discover()
-        return ToolRegistry(specs)
+            discovered = await self.discover()
+            specs = [spec for spec in specs if spec.source == "builtin"] + list(discovered)
+            discovery_errors = tuple(getattr(discovered, "errors", ()))
+        return ToolRegistry(specs, discovery_errors=discovery_errors)
 
     @property
     def tools(self) -> list[BaseTool]:

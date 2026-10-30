@@ -50,7 +50,7 @@ async def run(engine, storage, run_id, cases, run, cancelled, concurrency=10, on
                 try:
                     if plan_error:
                         raise ValueError("查询计划失败：" + plan_error)
-                    kb = KnowledgeBase(engine.database, engine.store, FixedEmbeddings(plan["vector"]), top_k=50,
+                    kb = KnowledgeBase(engine.database, engine.store, FixedEmbeddings(plan["vector"], plan.get("vectors")), top_k=50,
                                        strategy=strategy, understanding=FixedUnderstanding(plan), reranker=engine.reranker,
                                        guard=engine.guard, min_score=engine.settings.retrieval_min_score,
                                        rerank_min_score=engine.settings.rerank_min_score)

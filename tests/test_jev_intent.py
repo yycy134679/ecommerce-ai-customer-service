@@ -22,7 +22,7 @@ JEV_CONFIG = {"intent_backend": "jev", "jev_api_key": "jev-test-secret"}
 def settings(**overrides):
     return Settings(_env_file=None, **{
         "llm_base_url": "http://chat.test/v1", "llm_api_key": "chat-test-secret",
-        "llm_model": "chat-model", "database_url": "sqlite:///:memory:",
+        "llm_model": "chat-model", "database_url": "sqlite:///:memory:", "model_context_window": 128000,
         "embedding_api_key": "embedding-test", **overrides,
     })
 
@@ -43,6 +43,7 @@ def decision(label="物流", *, confidence=.8):
 
 @pytest.fixture
 def jev_http(monkeypatch):
+    import app.tools.mcp_client  # 在替换 httpx.AsyncClient 前加载 MCP 类型注解。
     original = httpx.AsyncClient
     requests, transports = [], []
 

@@ -99,8 +99,10 @@ class MilvusVectorStore:
         dimension: int = 1024,
         timeout: float = 10.0,
         hybrid: bool = False,
+        embedding_text_format: str = "standard",
     ) -> None:
         self._hybrid = hybrid
+        self.embedding_text_format = embedding_text_format
         self._uri = uri
         self._collection = collection
         self._dimension = dimension
@@ -174,7 +176,8 @@ class MilvusVectorStore:
             raise ValueError("知识块、向量、原文与分类数量不一致")
         if ids:
             self._get_client().upsert(self._collection, [
-                {"id": int(i), "vector": list(v), "text": t.casefold(), "category": c}
+                {"id": int(i), "vector": list(v),
+                 "text": t if self.embedding_text_format == "python-original" else t.casefold(), "category": c}
                 for i, v, t, c in zip(ids, vectors, texts, categories)
             ], timeout=self._timeout)
 

@@ -47,6 +47,17 @@ def rows(app) -> list[KnowledgeChunk]:
         return list(items)
 
 
+def test_original_text_format_is_used_for_embedding_and_index(make_app, tmp_path):
+    app = make_app(FakeChatModel())
+    docs = write_docs(tmp_path / "docs", {"faq.md": FAQ_DOC})
+    app.state.vector_store.embedding_text_format = "python-original"
+    build_knowledge(app.state.database, docs, app.state.vector_store, app.state.embeddings)
+    item = rows(app)[0]
+    expected = f"{item.category}\n{item.questions}\n{item.answer}"
+    assert expected in app.state.embeddings.embedded_texts
+    assert app.state.vector_store._documents[item.id][0] == expected
+
+
 def test_build_writes_status_pointers_and_is_idempotent(make_app, tmp_path):
     app = make_app(FakeChatModel())
     docs = write_docs(tmp_path / "docs", {"faq.md": FAQ_DOC})

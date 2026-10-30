@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass
 from enum import Enum
@@ -31,14 +32,18 @@ from ..knowledge.retrieval import KnowledgeBase
 from ..knowledge.understanding import QueryExpansion, QueryUnderstanding
 from ..repositories.conversations import ensure_conversation
 from ..repositories.messages import NewMessage, append_messages
-from ..tools.business import list_customer_orders
+from ..tools.business import PRODUCTS, list_customer_orders, owns_demo_order
 from ..tools.executor import ToolContext, execute_tool
 from ..tools.registry import ToolRegistry
 from .intent import (
     ChatIntentClassifier, IntentClassifier, IntentClassificationError,
     IntentDecision, IntentLabel, INTENT_PROMPT,
 )
-from .query import COREFERENCE_PROMPT, CoreferenceDecision, mentioned_order_ids, recent_order_ids
+from .query import COREFERENCE_PROMPT, CoreferenceDecision, mentioned_order_ids, mentioned_product_models, recent_order_ids
+from .refund import (
+    build_refund_case, finalize_refund_case, model_refund_case, refund_order_from_history,
+    request_kind,
+)
 from .state import ConversationState, TokenUsage
 from .usage import accumulate_token_usage
 
@@ -75,17 +80,32 @@ def route_for_intent(intent: str | IntentLabel) -> ExitRoute:
     return INTENT_TO_ROUTE[label]
 
 
+def product_catalog_query(text: str) -> bool:
+    """只有价格和库存这类商品数据问题才绕过知识证据闸；规格、政策和混合问题仍走知识。"""
+
+    if not re.search(r"(?:价格|价钱|售价|多少钱|报价|库存|有货|现货|缺货|剩余|货量)", text):
+        return False
+    if re.search(
+        r"(?:规格|型号|参数|尺寸|容量|净含量|重量|材质|颜色|功能|性能|功率|噪音|过滤|续航|"
+        r"兼容|安装|使用|维护|清洗|耗材|说明书|保修|退换|"
+        r"退货|退款|运费|发货|物流|配送|发票|优惠|活动|价保|政策|质量|故障|破损|售后|"
+        r"区别|对比|推荐|介绍|怎么样|好用|适合|赠品|促销|包邮|到货|适用|寿命|安全)",
+        text,
+    ):
+        return False
+    return True
+
+
 WORKFLOW_ENTRY = "workflow_forced_rag"
 
-COMPLAINT_REPLY = (
-    "很抱歉这次体验让你不满意。我可以帮你转人工，也可以帮你建一张工单，"
-    "由人工客服继续跟进。你可以从下面两个操作中选择。"
-)
+COMPLAINT_REPLY = "抱歉让你有这样的体验。你可以选择转人工演示，或建工单记录问题。"
 COMPLAINT_ACTIONS = (
-    {"type": "transfer_human", "label": "转人工"},
+    {"type": "transfer_human", "label": "转人工演示"},
     {"type": "create_ticket", "label": "建工单"},
 )
-SMALL_TALK_REPLY = "你好，我是售后客服，可以帮你查询订单、物流和售后问题。"
+GREETING_REPLY = "你好！我是 MewHelp 售后客服，可以帮你查询订单、物流和售后问题。"
+THANKS_REPLY = "不客气，有其他订单或售后问题可以继续问我。"
+SMALL_TALK_REPLY = "我是 MewHelp 售后客服，可以帮你查询订单、物流和售后问题。"
 OTHER_REPLY = "请说具体一些：你想查询订单、物流，还是办理退款或售后？"
 EVIDENCE_FALLBACK = (
     "当前没有足够可靠的依据回答这个问题，我无法确认。"
@@ -132,6 +152,21 @@ def _merge_trace(state: Mapping[str, Any], **updates: Any) -> dict[str, Any]:
     return {**dict(state.get("trace") or {}), **updates}
 
 
+def _needs_order_logistics(
+    intent: str | None, order_data: Mapping[str, Any] | None
+) -> bool:
+    """订单状态本身不能证明签收，已有运单时补查本轮物流。"""
+
+    if intent == IntentLabel.LOGISTICS.value:
+        return True
+    if intent != IntentLabel.REFUND.value or not isinstance(order_data, Mapping):
+        return False
+    status = order_data.get("status")
+    return status in {"已付款", "待发货", "待付款"} or (
+        status == "已发货" and bool(order_data.get("tracking_no"))
+    )
+
+
 def _error_text(exc: BaseException) -> str:
     detail = str(exc).strip()
     name = type(exc).__name__
@@ -168,6 +203,61 @@ def _recent_dialogue(
         if len(dialogue) == limit:
             break
     return list(reversed(dialogue))
+
+
+def small_talk_kind(text: str) -> str | None:
+    """只识别完整问候或致谢；带业务内容的话继续交给意图分类。"""
+
+    normalized = text.strip().strip(" \t\r\n，。！？!?~～…")
+    if re.fullmatch(
+        r"(?:你好|您好|嗨|哈喽|hello|hi|早上好|上午好|中午好|下午好|晚上好|在吗|有人吗)"
+        r"(?:呀|啊|呢|哦|哈|啦|了|客服|小喵){0,3}",
+        normalized,
+        flags=re.IGNORECASE,
+    ):
+        return "greeting"
+    if re.fullmatch(
+        r"(?:谢谢|谢谢你|谢谢您|多谢|感谢|感谢你|感谢您|辛苦了|thx|thanks)"
+        r"(?:啦|了|呀|啊|哈|哦|您|你|客服|小喵){0,3}",
+        normalized,
+        flags=re.IGNORECASE,
+    ):
+        return "thanks"
+    return None
+
+
+def fixed_small_talk_reply(text: str) -> tuple[str, str] | None:
+    kind = small_talk_kind(text)
+    if kind == "greeting":
+        return GREETING_REPLY, "greeting_fixed_reply"
+    if kind == "thanks":
+        return THANKS_REPLY, "thanks_fixed_reply"
+    return None
+
+
+def looks_like_refund_followup(text: str) -> bool:
+    """顾客补充已购商品的收货或状态时，延续上一笔退款售后事实。"""
+
+    if re.search(r"(?:物流|快递|配送|发票|订单状态|价格|库存|介绍|推荐)", text):
+        return False
+    if re.search(r"收到(?:你的|您的)?(?:回答|回复|消息)", text):
+        return False
+    return bool(re.search(
+        r"(?:收到|签收|未收到|拆封|拆开|完好|损坏|破损|划痕|影响二次销售|质量问题|故障|用过|穿过|洗过)",
+        text,
+    ))
+
+
+def _known_product_models(state: Mapping[str, Any]) -> set[str]:
+    found = mentioned_product_models(state.get("resolved_query") or state.get("user_message") or "")
+    if found:
+        return found
+    for message in reversed(list(state.get("messages") or [])):
+        if isinstance(message, HumanMessage):
+            found.update(mentioned_product_models(str(message.content)))
+            if found:
+                break
+    return found
 
 
 def evaluate_evidence_gate(
@@ -444,21 +534,50 @@ class WorkflowNodes:
                     raise ValueError("指代消解解析失败")
             decision = CoreferenceDecision.model_validate(parsed)
             rejected = decision.order_id is not None and decision.order_id not in known
-            query = original if rejected else decision.resolved_query
-            order_id = decision.order_id if decision.about_specific_order and not rejected else None
+            # 多个订单都在近期对话中、当前只用指代时，不能把模型偏好的最近订单当成顾客确认。
+            recent_ids = set().union(*(mentioned_order_ids(item["content"]) for item in recent))
+            ambiguous = (decision.about_specific_order and len(recent_ids) > 1
+                         and not mentioned_order_ids(original)
+                         and bool(re.search(r"(?:它|这单|那单|这笔|那笔|这个订单|那个订单)", original)))
+            # 优先看顾客提到的对象，客服主动推荐的其他商品不应改变顾客的指代。
+            user_turns = [item for item in recent if item.get("role") == "user"]
+            user_models = set().union(*(mentioned_product_models(item["content"]) for item in user_turns))
+            user_names = {name for name in PRODUCTS if any(name in item["content"] for item in user_turns)}
+            models = user_models or set().union(*(mentioned_product_models(item["content"]) for item in recent))
+            names = user_names or {name for name in PRODUCTS if any(name in item["content"] for item in recent)}
+            choices = models if len(models) > 1 else names
+            explicitly_named = bool(mentioned_product_models(original)) if len(models) > 1 else any(name in original for name in names)
+            product_ambiguous = (not decision.about_specific_order and len(choices) > 1
+                                 and not explicitly_named
+                                 and bool(re.search(r"(?:它|这个|那个|这款|那款)", original)))
+            query = original if rejected or ambiguous or product_ambiguous else decision.resolved_query
+            order_id = decision.order_id if decision.about_specific_order and not rejected and not ambiguous else None
+            active_refund_order_id = state.get("active_refund_order_id")
+            if (not active_refund_order_id and order_id is None
+                    and (request_kind(query) in {"return_refund", "refund_only"}
+                         or looks_like_refund_followup(original))):
+                active_refund_order_id = refund_order_from_history(messages, state.get("customer_id"))
             return {
                 "resolved_query": query, "order_id": order_id,
                 "about_specific_order": decision.about_specific_order,
+                "active_refund_order_id": active_refund_order_id,
                 "token_usage": usage or accumulate_token_usage(None, None),
                 "trace": _merge_trace(
                     state, user_message=original, resolved_query=query,
                     coreference_status="resolved", coreference_error=None,
-                    order_id_rejected=rejected,
+                    order_id_rejected=rejected, order_ambiguous=ambiguous,
+                    product_ambiguous=product_ambiguous, product_models=sorted(choices) if product_ambiguous else [],
                 ),
             }
         except Exception as exc:
+            active_refund_order_id = state.get("active_refund_order_id")
+            if (not active_refund_order_id
+                    and (request_kind(original) in {"return_refund", "refund_only"}
+                         or looks_like_refund_followup(original))):
+                active_refund_order_id = refund_order_from_history(messages, state.get("customer_id"))
             return {
                 "resolved_query": original, "order_id": None, "about_specific_order": None,
+                "active_refund_order_id": active_refund_order_id,
                 "token_usage": usage or accumulate_token_usage(None, None),
                 "trace": _merge_trace(
                     state, user_message=original, resolved_query=original,
@@ -486,8 +605,10 @@ class WorkflowNodes:
             "intent_primary_error": None,
         }
         recent = self._context_dialogue(state)
-        from ..tools.ticket_request import ticket_request_state
+        from ..tools.ticket_request import ticket_request_state, ticket_topic_switched
         requested = ticket_request_state(state.get("ticket_requested", False), state["user_message"])
+        explicit_request = ticket_request_state(False, state["user_message"])
+        catalog_query = False
         try:
             pending = self.intent_classifier.classify(
                 state.get("resolved_query") or state["user_message"], recent,
@@ -499,11 +620,38 @@ class WorkflowNodes:
             usage = self._intent_usage(state, response.usage)
             decision = response.decision
             intent = IntentLabel(decision.intent)
+            if requested and not explicit_request and ticket_topic_switched(state["user_message"], intent.value):
+                requested = False
             if diagnostics.get("intent_scope_action") == "reject_scope":
                 requested = False
+            pure_small_talk = fixed_small_talk_reply(state["user_message"]) is not None
+            if pure_small_talk and not explicit_request:
+                requested = False
+                intent = IntentLabel.SMALL_TALK
+            followup_order = None
+            active_order = state.get("active_refund_order_id")
+            current_orders = mentioned_order_ids(state["user_message"])
+            if (not pure_small_talk and not requested and not state.get("order_id")
+                    and not (state.get("trace") or {}).get("order_ambiguous")
+                    and not (state.get("trace") or {}).get("product_ambiguous")
+                    and active_order
+                    and intent not in {IntentLabel.COMPLAINT, IntentLabel.HUMAN,
+                                       IntentLabel.SMALL_TALK, IntentLabel.LOGISTICS}
+                    and looks_like_refund_followup(state["user_message"])
+                    and owns_demo_order(state["customer_id"], active_order)
+                    and (not current_orders or active_order in current_orders)):
+                intent = IntentLabel.REFUND
+                followup_order = active_order
             if requested:
                 intent = IntentLabel.HUMAN
             route = route_for_intent(intent)
+            if (state.get("trace") or {}).get("product_ambiguous"):
+                route = ExitRoute.SCRIPT_REPLY
+            elif intent == IntentLabel.PRODUCT and product_catalog_query(
+                state.get("resolved_query") or state["user_message"]
+            ):
+                catalog_query = True
+                route = ExitRoute.BUSINESS_DATA
         except TimeoutError:
             return self._intent_failure(
                 state, "意图分类超时", usage, diagnostics, started,
@@ -529,9 +677,13 @@ class WorkflowNodes:
                 route=route.value,
                 intent_status="classified",
                 intent_error=None,
+                product_catalog=catalog_query,
                 **diagnostics,
             ),
         }
+        if followup_order:
+            result.update(order_id=followup_order, about_specific_order=True)
+            result["trace"].update(refund_followup_reused_order=followup_order)
         if usage is not None:
             result["token_usage"] = usage
             result["trace"]["token_usage"] = usage
@@ -587,7 +739,7 @@ class WorkflowNodes:
             return {"trace": _merge_trace(state, order_fetch="skipped")}
         order_id = state.get("order_id")
         mode = "provided"
-        if not order_id:
+        if not order_id or not owns_demo_order(state["customer_id"], order_id):
             orders = await asyncio.to_thread(list_customer_orders, state["customer_id"])
             cards = [
                 {key: order[key] for key in ("order_id", "product_name", "sku", "amount", "status")}
@@ -604,21 +756,91 @@ class WorkflowNodes:
         self._emit({"kind": "tool_start", **call, "label": "查订单"})
         outcome = await execute_tool(
             self.registry, call,
-            ToolContext(self.database, state["conversation_id"], self.knowledge),
+            ToolContext(self.database, state["conversation_id"], self.knowledge,
+                        customer_id=state["customer_id"]),
             self.tool_timeout_seconds, self.tool_max_retries,
         )
         self._emit({"kind": "tool_end", "id": call["id"], "name": "query_order",
                     "ok": outcome.ok, "attempts": outcome.attempts})
         if not outcome.ok:
-            raise RuntimeError("订单查询失败")
+            order_not_found = outcome.error_kind == "order_not_owned"
+            return {
+                "order_id": order_id,
+                "order_data": None,
+                "messages": [AIMessage(content="", tool_calls=[call]),
+                             ToolMessage(content=outcome.as_tool_content(), tool_call_id=call["id"])],
+                "stop_reason": "order_not_found" if order_not_found else "order_lookup_failed",
+                "trace": _merge_trace(state, order_fetch="failed", order_id=order_id),
+            }
+        order_data = outcome.data
+        messages = [AIMessage(content="", tool_calls=[call]),
+                    ToolMessage(content=outcome.as_tool_content(), tool_call_id=call["id"])]
+        logistics_status = "skipped"
+        discovery_errors = []
+        # 付款状态不能判断是否已发货；已有运单时先查物流，避免询问已能查询的状态。
+        needs_logistics = _needs_order_logistics(state.get("intent"), order_data)
+        if needs_logistics and isinstance(order_data, dict) and order_data.get("tracking_no"):
+            registry = await self.registry.refreshed()
+            discovery_errors = [
+                {"server": item.server, "error_type": item.error_type}
+                for item in registry.discovery_errors
+            ]
+            spec = registry.get("query_logistics")
+            tool_route = str(state.get("route") or ExitRoute.REFUND.value)
+            if spec and "query_logistics" in registry.allowed_names(tool_route):
+                logistics_call = {"name": "query_logistics", "args": {"tracking_no": order_data["tracking_no"]},
+                                  "id": f"logistics_{uuid4().hex}"}
+                self._emit({"kind": "tool_start", **logistics_call, "label": "查物流"})
+                logistics = await execute_tool(
+                    registry, logistics_call,
+                    ToolContext(self.database, state["conversation_id"], self.knowledge,
+                                customer_id=state["customer_id"]),
+                    self.tool_timeout_seconds, self.tool_max_retries,
+                )
+                self._emit({"kind": "tool_end", "id": logistics_call["id"], "name": "query_logistics",
+                            "ok": logistics.ok, "attempts": logistics.attempts})
+                messages.extend([AIMessage(content="", tool_calls=[logistics_call]),
+                                 ToolMessage(content=logistics.as_tool_content(), tool_call_id=logistics_call["id"])])
+                logistics_status = "success" if logistics.ok else "failed"
+                if logistics.ok and isinstance(logistics.data, dict):
+                    order_data = {**order_data, "logistics": logistics.data}
+                    if logistics.data.get("status") in {"已揽件", "运输中", "派送中"}:
+                        order_data["delivery_record"] = "物流记录显示尚未签收"
+                    elif logistics.data.get("status") == "已签收":
+                        order_data["delivery_record"] = "物流记录显示已签收"
+                else:
+                    order_data = {
+                        key: value for key, value in order_data.items()
+                        if key not in {"logistics", "delivery_record"}
+                    }
+                    order_data["logistics_query"] = "failed"
+            else:
+                logistics_status = "unavailable"
+                order_data = {
+                    key: value for key, value in order_data.items()
+                    if key not in {"logistics", "delivery_record"}
+                }
+                order_data["logistics_query"] = "unavailable"
         return {
-            "order_id": order_id, "order_data": outcome.data,
-            "messages": [
-                AIMessage(content="", tool_calls=[call]),
-                ToolMessage(content=outcome.as_tool_content(), tool_call_id=call["id"]),
-            ],
-            "trace": _merge_trace(state, order_fetch=mode, order_id=order_id),
+            "order_id": order_id, "order_data": order_data, "messages": messages,
+            "trace": _merge_trace(state, order_fetch=mode, order_id=order_id,
+                                  refund_logistics_fetch=logistics_status,
+                                  tool_discovery_errors=discovery_errors),
         }
+
+    def route_after_order(self, state: ConversationState) -> str:
+        return "fallback" if state.get("stop_reason") == "order_lookup_failed" else "retrieve_policy"
+
+    async def fetch_logistics(self, state: ConversationState) -> dict[str, Any]:
+        """物流问题在本轮先查询订单和物流，保留动态工具结果并隔离历史状态。"""
+        if state.get("intent") != IntentLabel.LOGISTICS.value:
+            return {"trace": _merge_trace(state, order_fetch="skipped")}
+        if state.get("order_id") and not state.get("about_specific_order"):
+            state = {**state, "about_specific_order": True}
+        return await self.fetch_order(state)
+
+    def route_after_logistics(self, state: ConversationState) -> str:
+        return "fallback" if state.get("stop_reason") == "order_lookup_failed" else "agent"
 
     async def retrieve_policy(self, state: ConversationState) -> dict[str, Any]:
         """扩写一次后强制多查询检索；扩写故障只退回原查询。"""
@@ -636,7 +858,39 @@ class WorkflowNodes:
             queries = plan.queries
         except Exception as exc:
             status, error = "fallback", _error_text(exc)
-        result = await self._retrieve(state, queries=queries)
+        search_queries = list(queries)
+        if status == "expanded" and state.get("intent") == IntentLabel.REFUND.value and state.get("about_specific_order"):
+            # 办理路径和适用条件是两类不同依据，各自检索后再合并。
+            search_queries.extend([
+                "如何申请退款及已发货订单拒收退款流程",
+                "退货退款适用范围与签收起算条件",
+            ])
+        if state.get("intent") in {
+            IntentLabel.AFTER_SALES.value,
+            IntentLabel.REFUND.value,
+        }:
+            after_sales_queries: list[str] = []
+            if re.search(r"(?:维修|保修|故障|寄修)", query):
+                after_sales_queries.extend([
+                    "电子商品保修 12 个月 维修政策 寄修流程",
+                    "电子商品故障 维修 保修 适用条件",
+                ])
+            if re.search(r"(?:少件|缺件|少发|漏发|少配件|配件|缺配件)", query):
+                after_sales_queries.extend([
+                    "少发漏发 换货条件 配件齐全 换货运费",
+                    "商品少配件 售后处理 配件齐全",
+                ])
+            search_queries.extend(dict.fromkeys(after_sales_queries))
+        refusal_query = None
+        order_data = state.get("order_data")
+        if (state.get("intent") == IntentLabel.REFUND.value
+                and state.get("about_specific_order")
+                and isinstance(order_data, Mapping)
+                and order_data.get("status") == "已发货"):
+            refusal_query = "已发货订单拒收退款流程"
+        result = await self._retrieve(
+            state, queries=search_queries, refusal_query=refusal_query
+        )
         result.update(expanded_queries=queries, token_usage=usage or accumulate_token_usage(None, None))
         result["trace"].update(expanded_queries=queries, expansion_status=status, expansion_error=error)
         return result
@@ -646,6 +900,7 @@ class WorkflowNodes:
 
     async def _retrieve(
         self, state: ConversationState, *, queries: list[str] | None = None,
+        refusal_query: str | None = None,
     ) -> dict[str, Any]:
         """两条证据路径共用超时、诊断和证据闸输入。"""
 
@@ -665,6 +920,21 @@ class WorkflowNodes:
             )
             candidates = [dict(item) for item in report["results"]]
             diagnostics = dict(report["diagnostics"])
+            if refusal_query is not None:
+                supplementary = await asyncio.wait_for(
+                    asyncio.to_thread(self.knowledge.search_with_diagnostics, refusal_query),
+                    timeout=self.retrieval_timeout_seconds,
+                )
+                known_ids = {item.get("id") for item in candidates}
+                for item in supplementary["results"]:
+                    item = dict(item)
+                    if item.get("id") not in known_ids:
+                        candidates.append(item)
+                        known_ids.add(item.get("id"))
+                diagnostics["refusal_supplemental"] = {
+                    "query": refusal_query,
+                    "candidate_ids": [item.get("id") for item in supplementary["results"]],
+                }
             if queries is not None:
                 diagnostics.update(out_of_scope=False, scope_reason=None)
         except TimeoutError:
@@ -693,6 +963,7 @@ class WorkflowNodes:
             "out_of_scope": diagnostics.get("out_of_scope"),
             "scope_reason": diagnostics.get("scope_reason"),
             "candidate_count": len(candidates),
+            "refusal_supplemental": diagnostics.get("refusal_supplemental"),
             "error": error,
         }
         return {
@@ -722,11 +993,13 @@ class WorkflowNodes:
             diagnostics,
             error=diagnostics.get("error"),
         )
+        score_gate = decision
         entry_point = "retrieval_low_conf"
         confidence_trace = {}
         selfcheck_trace = {"outcome": "not_run"}
         selfcheck_error = False
         partial_missing = []
+        usage = state.get("token_usage") or accumulate_token_usage(None, None)
         threshold = getattr(self.settings, "evidence_confidence_threshold", None)
         if strategy == "hybrid_rerank" and threshold is not None and not diagnostics.get("error") and not diagnostics.get("out_of_scope"):
             from ..flywheel.confidence import compute_evidence_confidence
@@ -735,32 +1008,113 @@ class WorkflowNodes:
             confidence_trace = {"score": confidence.score, "threshold": threshold, **confidence.signals}
             passed = bool(candidates) and confidence.score >= threshold
             decision = EvidenceGateDecision(passed, json.dumps(confidence_trace, ensure_ascii=False), None if passed else "knowledge_weak_evidence", tuple({**item, "eligible": True} for item in candidates if float(item.get("score", 0)) >= max(.02, confidence.signals["top1_score"]*.1)) if passed else (), "ch09 calibrated confidence")
-        if decision.passed and getattr(self.settings, "evidence_selfcheck", False):
-            from ..flywheel.selfcheck import check_sufficient
+        # 组合分未过线但单条证据达到检索下限时，只允许自评确认的部分回答。
+        partial_probe = (not decision.passed and score_gate.passed
+                         and decision.stop_reason == "knowledge_weak_evidence"
+                         and getattr(self.settings, "evidence_selfcheck", False))
+        check_candidates = score_gate.candidates if partial_probe else decision.candidates
+        refund_case = None
+        refund_cases = {key: dict(value) for key, value in (state.get("refund_cases") or {}).items()}
+        if (state.get("route") == ExitRoute.REFUND.value and state.get("order_id")
+                and getattr(self.settings, "evidence_selfcheck", False)):
+            order_id = str(state["order_id"])
+            refund_case = build_refund_case(
+                order_id=order_id,
+                order_data=state.get("order_data"),
+                messages=list(state.get("messages") or []),
+                sources=list(check_candidates) if (decision.passed or partial_probe) else [],
+                question=state.get("resolved_query") or state["user_message"],
+                previous=refund_cases.get(order_id),
+                customer_id=state.get("customer_id"),
+            )
+        if (decision.passed or partial_probe) and getattr(self.settings, "evidence_selfcheck", False):
+            from ..flywheel.selfcheck import check_sufficient, review_refund_claims, verified_refund_eligibility
             try:
-                args = (self.model, state.get("resolved_query") or state["user_message"],
-                        list(decision.candidates), self.structured_output_method)
-                if state.get("route") == ExitRoute.REFUND.value:
-                    args += (state.get("order_data"),)
-                sufficient = await asyncio.wait_for(check_sufficient(*args), timeout=self.retrieval_timeout_seconds)
+                refund_inputs = (
+                    {
+                        "order_data": state.get("order_data"),
+                        "recent_dialogue": self._context_dialogue(state),
+                        "refund_case": model_refund_case(refund_case),
+                    }
+                    if state.get("route") == ExitRoute.REFUND.value
+                    else {}
+                )
+                sufficient = await asyncio.wait_for(check_sufficient(
+                    self.model,
+                    state.get("resolved_query") or state["user_message"],
+                    list(check_candidates),
+                    self.structured_output_method,
+                    **refund_inputs,
+                ), timeout=self.retrieval_timeout_seconds)
                 if sufficient.outcome == "partial":
                     ids = set(sufficient.source_ids)
-                    valid = {item.get("id") for item in decision.candidates}
+                    valid = {item.get("id") for item in check_candidates}
                     if not ids or not ids <= valid or not sufficient.missing:
                         raise ValueError("部分回答的证据或待补信息无效")
                     partial_missing = sufficient.missing
                     entry_point = "self_check"
                     decision = EvidenceGateDecision(True, sufficient.reason, None,
-                        tuple(item for item in decision.candidates if item.get("id") in ids), decision.criterion)
+                        tuple(item for item in check_candidates if item.get("id") in ids), decision.criterion)
+                if refund_case is not None and decision.passed:
+                    refund_case = build_refund_case(
+                        order_id=str(state["order_id"]),
+                        order_data=state.get("order_data"),
+                        messages=list(state.get("messages") or []),
+                        sources=list(decision.candidates),
+                        question=state.get("resolved_query") or state["user_message"],
+                        previous=refund_case,
+                        customer_id=state.get("customer_id"),
+                    )
+                eligibility_confirmed = (verified_refund_eligibility(sufficient, list(decision.candidates))
+                                         if state.get("route") == ExitRoute.REFUND.value else False)
+                if partial_probe:
+                    eligibility_confirmed = False
+                eligibility_review = None
+                if eligibility_confirmed:
+                    try:
+                        eligibility_sources = [item for item in decision.candidates
+                                               if item.get("id") == sufficient.eligibility_source_id]
+                        checked, review_raw = await asyncio.wait_for(review_refund_claims(
+                            self.model, self.structured_output_method, "本笔订单符合退款资格。",
+                            state.get("resolved_query") or state["user_message"],
+                            state.get("order_data"), eligibility_sources, self._context_dialogue(state),
+                            refund_case=model_refund_case(refund_case),
+                        ), timeout=self.retrieval_timeout_seconds)
+                        usage = accumulate_token_usage(usage, review_raw)
+                        eligibility_review = [item.model_dump() for item in checked.unsupported]
+                        eligibility_confirmed = not eligibility_review
+                    except Exception as exc:
+                        eligibility_confirmed = False
+                        eligibility_review = {"error_type": type(exc).__name__}
+                if refund_case is not None:
+                    refund_case = finalize_refund_case(
+                        refund_case,
+                        model_eligibility_confirmed=eligibility_confirmed,
+                        order_confirmation_required=sufficient.order_confirmation_required,
+                    )
+                    refund_cases[str(state["order_id"])] = refund_case
                 selfcheck_trace = {"outcome": sufficient.outcome, "reason": sufficient.reason,
+                                   "partial_probe": partial_probe,
                                    "missing": sufficient.missing,
                                    "source_ids": sufficient.source_ids,
                                    "order_confirmation_required": sufficient.order_confirmation_required,
-                                   "refund_eligibility_confirmed": sufficient.refund_eligibility_confirmed}
+                                   "refund_eligibility_confirmed": eligibility_confirmed,
+                                   "eligibility_source_id": sufficient.eligibility_source_id,
+                                   "eligibility_quote": sufficient.eligibility_quote,
+                                   "eligibility_review": eligibility_review,
+                                   "refund_case": model_refund_case(refund_case)}
             except Exception as exc:
                 selfcheck_error = True
                 selfcheck_trace = {"outcome": "error", "error_type": type(exc).__name__}
                 decision = EvidenceGateDecision(False, "证据充分性检查暂时不可用", "knowledge_self_check_error", (), decision.criterion)
+                if refund_case is not None:
+                    refund_case = finalize_refund_case(
+                        refund_case,
+                        model_eligibility_confirmed=False,
+                        order_confirmation_required=False,
+                    )
+                    refund_cases[str(state["order_id"])] = refund_case
+                    selfcheck_trace["refund_case"] = model_refund_case(refund_case)
             if not selfcheck_error and sufficient.outcome == "insufficient":
                 entry_point = "self_check"
                 decision = EvidenceGateDecision(False, sufficient.reason, "knowledge_self_check", (), decision.criterion)
@@ -792,6 +1146,7 @@ class WorkflowNodes:
             "scope_reason": diagnostics.get("scope_reason"),
             "eligible_count": len(sources),
             "self_check": selfcheck_trace,
+            "refund_case": model_refund_case(refund_case),
         }
         trace = _merge_trace(state, evidence_gate=gate_trace)
         if (not decision.passed and not selfcheck_error) or (decision.passed and "knowledge" in partial_missing):
@@ -814,12 +1169,25 @@ class WorkflowNodes:
                 "reason": decision.reason,
             }
         if not decision.passed:
+            if refund_case is not None and not (refund_case.get("decision") or {}).get("model_eligibility_confirmed"):
+                refund_case = finalize_refund_case(
+                    refund_case,
+                    model_eligibility_confirmed=False,
+                    order_confirmation_required=False,
+                )
+                refund_cases[str(state["order_id"])] = refund_case
+                trace["evidence_gate"]["refund_case"] = model_refund_case(refund_case)
             return {
                 "evidence": [],
                 "evidence_context": "",
                 "evidence_strength": "weak",
                 "sources": [],
                 "stop_reason": decision.stop_reason,
+                "token_usage": usage,
+                "refund_case": refund_case,
+                "refund_cases": refund_cases,
+                "active_refund_order_id": (state.get("order_id") if refund_case is not None
+                                            else state.get("active_refund_order_id")),
                 "trace": trace,
             }
 
@@ -830,6 +1198,10 @@ class WorkflowNodes:
             "evidence_strength": "strong",
             "sources": sources,
             "stop_reason": None,
+            "token_usage": usage,
+            "refund_case": refund_case,
+            "refund_cases": refund_cases,
+            "active_refund_order_id": state.get("order_id") if refund_case is not None else state.get("active_refund_order_id"),
             "trace": trace,
         }
 
@@ -851,7 +1223,13 @@ class WorkflowNodes:
     def script_reply(self, state: ConversationState) -> dict[str, Any]:
         """闲聊引回售后；明确超出范围的说明不受理，其余含糊问题请顾客说具体些。"""
 
-        if state.get("intent") != IntentLabel.OTHER.value:
+        fixed = fixed_small_talk_reply(state["user_message"])
+        if fixed is not None:
+            text, reason = fixed
+        elif (state.get("trace") or {}).get("product_ambiguous"):
+            models = "、".join((state.get("trace") or {}).get("product_models") or [])
+            text, reason = f"前面提到了 {models}。你想问哪一个？", "product_ambiguous"
+        elif state.get("intent") != IntentLabel.OTHER.value:
             text, reason = SMALL_TALK_REPLY, "small_talk_fixed_reply"
         elif (state.get("trace") or {}).get("intent_scope_action") == "reject_scope":
             text, reason = SCOPE_FALLBACK, "out_of_scope_fixed_reply"
@@ -863,14 +1241,30 @@ class WorkflowNodes:
         """弱证据或 Agent 失败时统一兜底，正文不带任何引用。"""
 
         stop_reason = state.get("stop_reason") or "fallback"
+        known_models = sorted(_known_product_models(state))
+        knowledge_fallback = (
+            f"你提到的 {'、'.join(known_models)}，当前资料没有足够依据回答这个问题。"
+            "你可以说明具体想确认的功能或情况，或稍后重试；需要跟进时也可以明确告诉我建工单。"
+            if known_models else EVIDENCE_FALLBACK
+        )
         text = (
             SCOPE_FALLBACK
             if stop_reason == "knowledge_out_of_scope"
+            else "物流查询服务暂时不可用，请稍后重试；如果需要跟进，可以明确告诉我建工单。"
+            if stop_reason == "tool_discovery_failed"
+            else "知识查询暂时不可用，请稍后重试；如果需要跟进，可以明确告诉我建工单。"
+            if stop_reason in {"knowledge_retrieval_failed", "knowledge_gate_error"}
+            else "暂时无法查询这笔订单，请稍后重试；如果需要跟进，可以明确告诉我建工单。"
+            if stop_reason == "order_lookup_failed"
+            else "没有找到这笔订单，请核对订单号后重试。"
+            if stop_reason == "order_not_found"
             else "证据检查暂时不可用，请稍后重试。"
             if stop_reason == "knowledge_self_check_error"
+            else "售后回答未能完成核对，请稍后重试。"
+            if stop_reason == "agent_invalid_claim"
             else REFUND_EVIDENCE_FALLBACK
             if state.get("route") == ExitRoute.REFUND.value
-            else EVIDENCE_FALLBACK
+            else knowledge_fallback
         )
         return self._fixed_response(
             state,
@@ -947,6 +1341,12 @@ class WorkflowNodes:
             stop_reason=state.get("stop_reason"),
             action_suggestions=action_suggestions,
             turn_status=state.get("turn_status"),
+            refund_case=model_refund_case(state.get("refund_case")),
+            refund_cases={
+                key: model_refund_case(value)
+                for key, value in (state.get("refund_cases") or {}).items()
+            },
+            tool_discovery_errors=previous.get("tool_discovery_errors") or [],
         )
         payload = {
             "event": "workflow_trace",
@@ -992,6 +1392,8 @@ class WorkflowNodes:
             "stop_reason": trace["stop_reason"],
             "action_suggestions": action_suggestions,
             "turn_status": trace["turn_status"],
+            "refund_case": trace.get("refund_case"),
+            "tool_discovery_errors": trace.get("tool_discovery_errors") or [],
         }
         self.logger.info(json.dumps(payload, ensure_ascii=False))
         return {"trace": trace}

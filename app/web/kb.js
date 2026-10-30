@@ -762,7 +762,7 @@
     const fields = [
       ["顾客原话", info.original_query],
       ["改写问题（用于召回）", info.normalized_query],
-      ["重排问题", info.rerank_query ?? "当前策略不重排"],
+      ["重排问题", Array.isArray(info.rerank_queries) ? info.rerank_queries.join(" · ") : (info.rerank_query ?? "当前策略不重排")],
       ["关键词检索文本", info.expanded_query.split("\n").join(" · ")],
     ];
     fields.forEach(([label, value]) => {

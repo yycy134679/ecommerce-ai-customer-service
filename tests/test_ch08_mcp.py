@@ -82,8 +82,8 @@ def test_servers_chat_and_dynamic_rediscovery(make_app, tmp_path):
                                                  ToolContext(app.state.database, 'mcp'), 3, 0)
                     assert outcome.ok and outcome.data['order_id'] == '1001'
                 row = next(row for row in audits(app) if row.tool_name == 'query_logistics')
-                assert row.mcp_server == 'logistics' and '运输中' in row.result_summary
-                assert 'TRANSIT' not in row.result_summary
+                assert row.mcp_server == 'logistics' and '已揽件' in row.result_summary
+                assert '"status_code"' not in row.result_summary
             # 只重启 Server；TestClient 与应用运行时保持原实例。
             with server(tmp_path, 'mcp_servers.logistics', logistics_port, extra=True):
                 result = client.post('/chat/stream', json={'session_id': 'mcp', 'message': '预计什么时候送达'})

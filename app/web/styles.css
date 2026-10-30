@@ -867,6 +867,14 @@
   border-radius: 50%;
 }
 
+.message-action-status--transfer {
+  color: var(--pill-warning-ink);
+}
+
+.message-action-status--transfer::before {
+  background: var(--warning);
+}
+
 /* 人工客服的气泡用浅暖色底，与 AI 回复区分。 */
 .bubble--human {
   background: var(--pill-warning-bg);
