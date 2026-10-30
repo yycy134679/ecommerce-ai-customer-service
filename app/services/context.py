@@ -424,6 +424,8 @@ def turn_context(state: Mapping[str, Any]) -> HumanMessage:
         "summary": state.get("summary") or "",
         "resolved_query": state.get("resolved_query") or state.get("user_message") or "",
         "order_data": state.get("order_data"),
+        "turn_resolution": state.get("turn_resolution"),
+        "ticket_draft": state.get("ticket_draft"),
         "evidence": state.get("evidence_context") or "",
     }
     return HumanMessage(

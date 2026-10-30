@@ -27,6 +27,8 @@ class ConversationState(TypedDict):
     resolved_query: str
     tool_catalog: dict[str, dict[str, Any]]
     ticket_requested: bool
+    ticket_draft: dict[str, Any] | None
+    turn_resolution: dict[str, Any] | None
     intent_confidence: float | None
     about_specific_order: bool | None
     order_id: str | None
@@ -59,6 +61,7 @@ def reset_turn_fields() -> dict[str, Any]:
     return {
         "retrieval_performed": False,
         "tool_catalog": {},
+        "turn_resolution": None,
         "resolved_query": "",
         "intent_confidence": None,
         "about_specific_order": None,

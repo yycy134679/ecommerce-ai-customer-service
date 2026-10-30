@@ -266,9 +266,18 @@ class AgentRuntime:
             pending = self._pending_interrupt(snapshot)
             if pending and pending["kind"] == "confirm_ticket":
                 from ..tools.executor import ToolContext, execute_tool
-                await execute_tool(self._registry, {"id": pending["tool_call_id"], "name": "create_ticket", "args": pending["preview"]},
-                                   ToolContext(self.database, conversation_id, denied_calls={pending["tool_call_id"]: "顾客改发新消息，旧工单确认已失效"}),
-                                   self.settings.tool_timeout_seconds, 0)
+                preview = pending.get("preview") or {}
+                args = {key: preview[key] for key in ("ticket_type", "description") if key in preview}
+                await execute_tool(
+                    self._registry,
+                    {"id": pending["tool_call_id"], "name": "create_ticket", "args": args},
+                    ToolContext(
+                        self.database, conversation_id,
+                        denied_calls={pending["tool_call_id"]: "顾客改发新消息，旧工单确认已失效"},
+                        order_id=preview.get("order_id"),
+                    ),
+                    self.settings.tool_timeout_seconds, 0,
+                )
                 await asyncio.to_thread(append_messages, self.database, conversation_id,
                                         [NewMessage("user", snapshot.values["user_message"]),
                                          NewMessage("assistant", "原工单预览已取消")])

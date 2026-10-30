@@ -32,20 +32,21 @@ def audits(app):
 def test_ticket_preview_and_resume(make_app, confirmed):
     app = make_app(ticket_model())
     with TestClient(app) as client:
-        events = parse_sse(client.post('/chat/stream', json={"session_id": "ticket", "message": "猫砂盆漏电了，帮我建个工单维修"}).text)
+        events = parse_sse(client.post('/chat/stream', json={"session_id": "ticket", "message": "订单 1001 的猫砂盆漏电了，帮我建个工单维修"}).text)
         assert events[-1][0] == "interrupt", events
         preview = events[-1][1]
         assert preview['kind'] == 'confirm_ticket'
         assert preview['preview']['description'] == '猫砂盆漏电，需要维修'
+        assert preview['preview']['order_id'] == '1001'
         assert ticket_rows(app) == []
-        assert audits(app) == []
+        assert [row for row in audits(app) if row.tool_name == 'create_ticket'] == []
         body = {"session_id": "ticket", "confirmed": confirmed, "confirmation_id": preview['confirmation_id']}
         result = client.post('/api/actions/resume', json=body)
         assert result.status_code == 200
         assert parse_sse(result.text)[-1][0] == 'done', result.text
         assert len(ticket_rows(app)) == int(confirmed)
         assert client.post('/api/actions/resume', json=body).status_code == 409
-    rows = audits(app)
+    rows = [row for row in audits(app) if row.tool_name == 'create_ticket']
     assert len(rows) == 1
     assert rows[0].status == ('成功' if confirmed else '权限拒绝')
     assert rows[0].conversation_id == 'ticket'
@@ -57,9 +58,9 @@ def test_missing_description_is_returned_without_preview(make_app):
     model.turns[0] = {"tool_calls": [{"id": "bad", "name": "create_ticket", "args": {"ticket_type": "维修"}}]}
     app = make_app(model)
     with TestClient(app) as client:
-        events = parse_sse(client.post('/chat/stream', json={"session_id": "missing", "message": "帮我建个工单"}).text)
+        events = parse_sse(client.post('/chat/stream', json={"session_id": "missing", "message": "订单 1001 的猫砂盆漏电，帮我建个工单"}).text)
     assert not any(name == 'interrupt' for name, _ in events)
-    assert audits(app)[0].status == '校验拦下'
+    assert [row for row in audits(app) if row.tool_name == 'create_ticket'][0].status == '校验拦下'
     assert not ticket_rows(app)
 
 
@@ -75,11 +76,11 @@ def test_new_message_invalidates_preview(make_app):
     model = ticket_model()
     app = make_app(model)
     with TestClient(app) as client:
-        pending = parse_sse(client.post('/chat/stream', json={"session_id": "abandon", "message": "猫砂盆漏电，帮我建工单"}).text)[-1][1]
+        pending = parse_sse(client.post('/chat/stream', json={"session_id": "abandon", "message": "订单 1001 的猫砂盆漏电，帮我建工单"}).text)[-1][1]
         client.post('/chat/stream', json={"session_id": "abandon", "message": "不用建工单了"})
         assert client.post('/api/actions/resume', json={"session_id": "abandon", "confirmation_id": pending['confirmation_id'], "confirmed": True}).status_code == 409
     assert not ticket_rows(app)
-    assert audits(app)[0].status == '权限拒绝'
+    assert [row for row in audits(app) if row.tool_name == 'create_ticket'][0].status == '权限拒绝'
 
 
 def test_runtime_registration_visible_to_agent(make_app):
@@ -145,7 +146,7 @@ def test_request_survives_follow_up_and_reply_contains_ticket_number(make_app):
         first = parse_sse(client.post('/chat/stream', json={'session_id': 'follow', 'message': '帮我建个工单'}).text)
         assert first[-1][0] == 'done'
         assert not ticket_rows(app)
-        second = parse_sse(client.post('/chat/stream', json={'session_id': 'follow', 'message': '猫砂盆漏电，需要维修'}).text)
+        second = parse_sse(client.post('/chat/stream', json={'session_id': 'follow', 'message': '订单 1001 的猫砂盆漏电，需要维修'}).text)
         assert second[-1][1]['kind'] == 'confirm_ticket'
         confirmation_id = second[-1][1]['confirmation_id']
         assert client.post('/api/actions/resume', json={'session_id': 'another', 'confirmation_id': confirmation_id, 'confirmed': True}).status_code == 409
@@ -168,7 +169,7 @@ def test_pending_ticket_does_not_hijack_explicit_topic_change(make_app):
         result = parse_sse(client.post('/chat/stream', json={'session_id': 'switch', 'message': '那物流呢'}).text)
         assert result[-1][0] == 'done'
         assert not ticket_rows(app)
-        result = parse_sse(client.post('/chat/stream', json={'session_id': 'switch', 'message': '帮我建工单'}).text)
+        result = parse_sse(client.post('/chat/stream', json={'session_id': 'switch', 'message': '订单 1001 的猫砂盆漏电，帮我建工单'}).text)
         assert result[-1][1]['kind'] == 'confirm_ticket'
         assert not ticket_rows(app)
 
@@ -185,24 +186,26 @@ def test_mixed_batch_waits_for_confirmation_and_runs_other_tools_once(make_app):
     app = make_app(model)
     app.state.tool_registry.register(ToolSpec(record_read, '只读'))
     with TestClient(app) as client:
-        events = parse_sse(client.post('/chat/stream', json={'session_id': 'mixed', 'message': '猫砂盆漏电，帮我建工单'}).text)
+        events = parse_sse(client.post('/chat/stream', json={'session_id': 'mixed', 'message': '订单 1001 的猫砂盆漏电，帮我建工单'}).text)
         assert count == []
-        assert audits(app) == []
+        assert [row for row in audits(app) if row.tool_name == 'create_ticket'] == []
         client.post('/api/actions/resume', json={'session_id': 'mixed', 'confirmation_id': events[-1][1]['confirmation_id'], 'confirmed': False})
     assert count == [1]
-    assert len(audits(app)) == 2
+    assert len([row for row in audits(app) if row.tool_name == 'create_ticket']) == 1
+    assert len(audits(app)) == 3
 
 
 def test_confirmed_ticket_timeout_has_no_retry_and_no_late_demo_write(make_app):
     app = make_app(ticket_model(), tool_timeout_seconds=.01, demo_ticket_delay_seconds=.2)
     with TestClient(app) as client:
-        events = parse_sse(client.post('/chat/stream', json={'session_id': 'slow-write', 'message': '猫砂盆漏电，帮我建工单'}).text)
+        events = parse_sse(client.post('/chat/stream', json={'session_id': 'slow-write', 'message': '订单 1001 的猫砂盆漏电，帮我建工单'}).text)
         response = client.post('/api/actions/resume', json={'session_id': 'slow-write', 'confirmed': True, 'confirmation_id': events[-1][1]['confirmation_id']})
         assert parse_sse(response.text)[-1][0] == 'done'
         client.portal.call(asyncio.sleep, .25)
     assert ticket_rows(app) == []
-    assert len(audits(app)) == 1
-    assert audits(app)[0].status == '超时' and audits(app)[0].retry_count == 0
+    rows = [row for row in audits(app) if row.tool_name == 'create_ticket']
+    assert len(rows) == 1
+    assert rows[0].status == '超时' and rows[0].retry_count == 0
 
 
 def test_lookup_empty_result_is_not_retried(make_app):
@@ -277,15 +280,15 @@ def test_expired_confirmation_cannot_confirm_new_preview_with_same_model_call_id
     model.turns.insert(1, dict(model.turns[0]))
     app = make_app(model)
     with TestClient(app) as client:
-        first = parse_sse(client.post('/chat/stream', json={'session_id': 'stale', 'message': '漏电，帮我建工单'}).text)[-1][1]
-        second = parse_sse(client.post('/chat/stream', json={'session_id': 'stale', 'message': '漏水，也帮我建工单'}).text)[-1][1]
+        first = parse_sse(client.post('/chat/stream', json={'session_id': 'stale', 'message': '订单 1001 的猫砂盆漏电，帮我建工单'}).text)[-1][1]
+        second = parse_sse(client.post('/chat/stream', json={'session_id': 'stale', 'message': '订单 1001 的猫砂盆漏水，也帮我建工单'}).text)[-1][1]
         assert first['tool_call_id'] == second['tool_call_id']
         assert first['confirmation_id'] != second['confirmation_id']
         assert client.post('/api/actions/resume', json={'session_id': 'stale', 'confirmation_id': first['confirmation_id'], 'confirmed': True}).status_code == 409
         result = client.post('/api/actions/resume', json={'session_id': 'stale', 'confirmation_id': second['confirmation_id'], 'confirmed': False})
         assert result.status_code == 200
     assert not ticket_rows(app)
-    assert [row.status for row in audits(app)] == ['权限拒绝', '权限拒绝']
+    assert [row.status for row in audits(app) if row.tool_name == 'create_ticket'] == ['权限拒绝', '权限拒绝']
 
 
 def test_disappeared_mcp_tool_keeps_original_audit_source(make_app):

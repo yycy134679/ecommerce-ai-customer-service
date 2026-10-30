@@ -346,6 +346,7 @@ def create_ticket_tool(
     ticket_type: RequestType,
     database: Annotated[Database, InjectedToolArg],
     conversation_id: Annotated[str, InjectedToolArg],
+    order_id: Annotated[str | None, InjectedToolArg] = None,
 ) -> dict[str, str]:
     """顾客明确要求且问题描述和工单类型齐全时调用；系统先展示预览，顾客确认后才创建工单并返回工单号。"""
 
@@ -354,4 +355,5 @@ def create_ticket_tool(
         conversation_id=conversation_id,
         description=description,
         ticket_type=ticket_type.value,
+        order_id=order_id,
     )

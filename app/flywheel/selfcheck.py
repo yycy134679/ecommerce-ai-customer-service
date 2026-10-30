@@ -78,6 +78,8 @@ async def check_sufficient(model, question, sources, method, order_data=None, re
                     "missing 用 customer 表示待确认的顾客或订单信息，用 knowledge 表示缺少的知识；"
                     "partial 至少填一项 missing，并在 source_ids 列出支持可回答部分的知识块 id。"
                     "顾客描述的商品与所选订单不一致、需要确认是否选对订单时，order_confirmation_required=true；其他情况为 false。"
+                    "order_data 的 selection_source=customer_selected 表示顾客已经通过选单确定订单；"
+                    "不得仅因近期对话出现多笔订单而再次要求选择，只有顾客描述商品与所选订单不一致时才确认。"
                     "refund_case 是程序按订单保存的顾客陈述、订单事实、政策条件和来源；"
                     "顾客陈述只来自顾客原话，条件和来源已经分开记录。判断时不得把未拆封当成商品完好或不影响二次销售，"
                     "不得用其他订单的事实补本单，也不得重复追问 refund_case 已明确且未更正的顾客信息。"

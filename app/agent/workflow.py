@@ -39,7 +39,10 @@ from .intent import (
     ChatIntentClassifier, IntentClassifier, IntentClassificationError,
     IntentDecision, IntentLabel, INTENT_PROMPT,
 )
-from .query import COREFERENCE_PROMPT, CoreferenceDecision, mentioned_order_ids, mentioned_product_models, recent_order_ids
+from .query import (
+    COREFERENCE_PROMPT, CoreferenceDecision, mentioned_order_ids,
+    mentioned_product_models, mentioned_product_models_ordered, recent_order_ids,
+)
 from .refund import (
     build_refund_case, finalize_refund_case, model_refund_case, refund_order_from_history,
     request_kind,
@@ -258,6 +261,43 @@ def _known_product_models(state: Mapping[str, Any]) -> set[str]:
             if found:
                 break
     return found
+
+
+ORDINAL_VALUES = {
+    "一": 1, "二": 2, "两": 2, "三": 3, "四": 4,
+    "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
+}
+
+
+def _ordinal_index(text: str) -> int | None:
+    match = re.search(r"第\s*([一二两三四五六七八九十\d]+)\s*(?:个|款|台|件|种)", text)
+    if match is None:
+        return None
+    value = match.group(1)
+    if value.isdigit():
+        return int(value) - 1
+    return ORDINAL_VALUES.get(value, 0) - 1 if value in ORDINAL_VALUES else None
+
+
+def _expand_product_reference(text: str, models: list[str], ordinal: int | None) -> str:
+    if ordinal is not None and 0 <= ordinal < len(models):
+        return re.sub(
+            r"第\s*[一二两三四五六七八九十\d]+\s*(?:个|款|台|件|种)",
+            models[ordinal], text, count=1,
+        )
+    joined = "、".join(models)
+    replaced = re.sub(r"(?:它们|这两款|两者|两款|这几个|这些)", joined, text, count=1)
+    return replaced if replaced != text else f"{joined}：{text}"
+
+
+def bind_order_to_query(query: str, order_id: str, order_data: Mapping[str, Any] | None) -> str:
+    """把选定的订单写入完整问题，避免自评和生成继续看到原来的歧义问法。"""
+    product = ""
+    if isinstance(order_data, Mapping):
+        product = str(order_data.get("product_name") or order_data.get("product") or "")
+    label = f"订单 {order_id}" + (f"（{product}）" if product else "")
+    replaced = re.sub(r"(?:它(?!们)|这单|那单|这笔|那笔|这个订单|那个订单)", label, query, count=1)
+    return replaced if replaced != query else f"{label}：{query}"
 
 
 def evaluate_evidence_gate(
@@ -541,16 +581,38 @@ class WorkflowNodes:
                          and bool(re.search(r"(?:它|这单|那单|这笔|那笔|这个订单|那个订单)", original)))
             # 优先看顾客提到的对象，客服主动推荐的其他商品不应改变顾客的指代。
             user_turns = [item for item in recent if item.get("role") == "user"]
-            user_models = set().union(*(mentioned_product_models(item["content"]) for item in user_turns))
+            ordered_models = mentioned_product_models_ordered([item["content"] for item in user_turns])
+            if not ordered_models:
+                ordered_models = mentioned_product_models_ordered([item["content"] for item in recent])
             user_names = {name for name in PRODUCTS if any(name in item["content"] for item in user_turns)}
-            models = user_models or set().union(*(mentioned_product_models(item["content"]) for item in recent))
             names = user_names or {name for name in PRODUCTS if any(name in item["content"] for item in recent)}
-            choices = models if len(models) > 1 else names
-            explicitly_named = bool(mentioned_product_models(original)) if len(models) > 1 else any(name in original for name in names)
+            choices = ordered_models if len(ordered_models) > 1 else names
+            explicitly_named = bool(mentioned_product_models(original)) if ordered_models else any(
+                name in original for name in names
+            )
+            singular_reference = bool(re.search(r"(?:它(?!们)|这个|那个|这款|那款)", original))
+            plural_reference = bool(re.search(r"(?:它们|这两款|两者|两款|这几个|这些|分别)", original))
+            ordinal = _ordinal_index(original)
             product_ambiguous = (not decision.about_specific_order and len(choices) > 1
-                                 and not explicitly_named
-                                 and bool(re.search(r"(?:它|这个|那个|这款|那款)", original)))
+                                 and not explicitly_named and singular_reference and not plural_reference
+                                 and ordinal is None)
+            product_models: list[str] = []
+            product_reference: str | None = None
             query = original if rejected or ambiguous or product_ambiguous else decision.resolved_query
+            if not rejected and not ambiguous and not explicitly_named:
+                if plural_reference and len(ordered_models) > 1:
+                    product_ambiguous = False
+                    product_models = ordered_models
+                    product_reference = "plural"
+                    query = _expand_product_reference(original, ordered_models, None)
+                elif ordinal is not None and 0 <= ordinal < len(ordered_models):
+                    product_ambiguous = False
+                    product_models = [ordered_models[ordinal]]
+                    product_reference = "ordinal"
+                    query = _expand_product_reference(original, ordered_models, ordinal)
+                elif product_ambiguous:
+                    product_models = ordered_models or sorted(names)
+                    product_reference = "ambiguous"
             order_id = decision.order_id if decision.about_specific_order and not rejected and not ambiguous else None
             active_refund_order_id = state.get("active_refund_order_id")
             if (not active_refund_order_id and order_id is None
@@ -561,12 +623,20 @@ class WorkflowNodes:
                 "resolved_query": query, "order_id": order_id,
                 "about_specific_order": decision.about_specific_order,
                 "active_refund_order_id": active_refund_order_id,
+                "turn_resolution": {
+                    "order_candidates": sorted(recent_ids),
+                    "order_id": order_id,
+                    "order_ambiguous": ambiguous,
+                    "product_models": product_models,
+                    "product_reference": product_reference,
+                },
                 "token_usage": usage or accumulate_token_usage(None, None),
                 "trace": _merge_trace(
                     state, user_message=original, resolved_query=query,
                     coreference_status="resolved", coreference_error=None,
                     order_id_rejected=rejected, order_ambiguous=ambiguous,
-                    product_ambiguous=product_ambiguous, product_models=sorted(choices) if product_ambiguous else [],
+                    product_ambiguous=product_ambiguous, product_models=product_models,
+                    product_reference=product_reference,
                 ),
             }
         except Exception as exc:
@@ -629,17 +699,26 @@ class WorkflowNodes:
                 requested = False
                 intent = IntentLabel.SMALL_TALK
             followup_order = None
+            ticket_order_candidate = None
             active_order = state.get("active_refund_order_id")
             current_orders = mentioned_order_ids(state["user_message"])
+            if (requested and not state.get("order_id") and len(current_orders) == 1):
+                candidate = next(iter(current_orders))
+                if owns_demo_order(state["customer_id"], candidate):
+                    ticket_order_candidate = candidate
+            refund_continuation = (
+                looks_like_refund_followup(state["user_message"])
+                or request_kind(state["user_message"]) in {"return_refund", "refund_only"}
+            )
             if (not pure_small_talk and not requested and not state.get("order_id")
                     and not (state.get("trace") or {}).get("order_ambiguous")
                     and not (state.get("trace") or {}).get("product_ambiguous")
                     and active_order
                     and intent not in {IntentLabel.COMPLAINT, IntentLabel.HUMAN,
                                        IntentLabel.SMALL_TALK, IntentLabel.LOGISTICS}
-                    and looks_like_refund_followup(state["user_message"])
+                    and refund_continuation
                     and owns_demo_order(state["customer_id"], active_order)
-                    and (not current_orders or active_order in current_orders)):
+                    and (not current_orders or current_orders == {active_order})):
                 intent = IntentLabel.REFUND
                 followup_order = active_order
             if requested:
@@ -684,6 +763,13 @@ class WorkflowNodes:
         if followup_order:
             result.update(order_id=followup_order, about_specific_order=True)
             result["trace"].update(refund_followup_reused_order=followup_order)
+        if ticket_order_candidate:
+            result.update(order_id=ticket_order_candidate, about_specific_order=True)
+            result["trace"]["ticket_order_from_message"] = ticket_order_candidate
+        draft_order = (state.get("ticket_draft") or {}).get("order_id")
+        if requested and not followup_order and not result.get("order_id") and draft_order:
+            result.update(order_id=str(draft_order), about_specific_order=True)
+            result["trace"]["ticket_draft_order"] = str(draft_order)
         if usage is not None:
             result["token_usage"] = usage
             result["trace"]["token_usage"] = usage
@@ -773,6 +859,8 @@ class WorkflowNodes:
                 "trace": _merge_trace(state, order_fetch="failed", order_id=order_id),
             }
         order_data = outcome.data
+        if mode == "selected" and isinstance(order_data, dict):
+            order_data = {**order_data, "selection_source": "customer_selected"}
         messages = [AIMessage(content="", tool_calls=[call]),
                     ToolMessage(content=outcome.as_tool_content(), tool_call_id=call["id"])]
         logistics_status = "skipped"
@@ -821,18 +909,49 @@ class WorkflowNodes:
                     if key not in {"logistics", "delivery_record"}
                 }
                 order_data["logistics_query"] = "unavailable"
-        return {
-            "order_id": order_id, "order_data": order_data, "messages": messages,
-            "trace": _merge_trace(state, order_fetch=mode, order_id=order_id,
-                                  refund_logistics_fetch=logistics_status,
-                                  tool_discovery_errors=discovery_errors),
+        selection_bound = mode == "selected" or (
+            bool(order_id) and not mentioned_order_ids(state["user_message"])
+        )
+        trace_updates: dict[str, Any] = {
+            "order_fetch": mode,
+            "order_id": order_id,
+            "refund_logistics_fetch": logistics_status,
+            "tool_discovery_errors": discovery_errors,
         }
+        if selection_bound:
+            trace_updates.update(order_ambiguous=False, product_ambiguous=False)
+        update: dict[str, Any] = {
+            "order_id": order_id, "order_data": order_data, "messages": messages,
+            "trace": _merge_trace(state, **trace_updates),
+        }
+        if selection_bound:
+            current_query = state.get("resolved_query") or state["user_message"]
+            if not mentioned_order_ids(current_query):
+                update["resolved_query"] = bind_order_to_query(
+                    current_query,
+                    str(order_id),
+                    order_data if isinstance(order_data, dict) else None,
+                )
+            update["turn_resolution"] = {
+                **(state.get("turn_resolution") or {}),
+                "order_id": str(order_id),
+                "order_source": "customer_selected" if mode == "selected" else "conversation",
+            }
+        if state.get("ticket_draft") is not None:
+            update["ticket_draft"] = {
+                **state["ticket_draft"],
+                "order_id": str(order_id),
+                "status": "collecting",
+            }
+        return update
 
     def route_after_order(self, state: ConversationState) -> str:
         return "fallback" if state.get("stop_reason") == "order_lookup_failed" else "retrieve_policy"
 
     async def fetch_logistics(self, state: ConversationState) -> dict[str, Any]:
         """物流问题在本轮先查询订单和物流，保留动态工具结果并隔离历史状态。"""
+        if state.get("ticket_requested") and state.get("order_id"):
+            return await self.fetch_order({**state, "about_specific_order": True})
         if state.get("intent") != IntentLabel.LOGISTICS.value:
             return {"trace": _merge_trace(state, order_fetch="skipped")}
         if state.get("order_id") and not state.get("about_specific_order"):

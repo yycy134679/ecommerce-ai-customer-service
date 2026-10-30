@@ -35,6 +35,7 @@ class ToolContext:
     denied_calls: dict[str, str] = field(default_factory=dict)
     demo_ticket_delay_seconds: float = 0
     customer_id: str | None = None
+    order_id: str | None = None
 
 
 @dataclass

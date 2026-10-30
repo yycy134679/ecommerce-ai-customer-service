@@ -31,6 +31,7 @@ from ..knowledge.retrieval import KnowledgeBase
 from ..services.context import count_tokens, history_window, turn_context, truncate_tool_result
 from ..tools.executor import ToolContext, ToolOutcome, execute_calls, validation_error, MAX_TOOL_CALLS_PER_TURN
 from ..tools.registry import ToolRegistry
+from ..tools.ticket_request import ticket_product_mismatch, ticket_requires_order
 from .refund import model_refund_case
 from .state import ConversationState, TokenUsage
 from .usage import accumulate_token_usage
@@ -450,6 +451,21 @@ class ReActNodes:
                 ) + "\n"
         elif route == ExitRoute.BUSINESS_DATA.value and state.get("sources"):
             rules += BUSINESS_FAQ_RULES
+        order_data = state.get("order_data")
+        if isinstance(order_data, dict) and order_data.get("selection_source") == "customer_selected":
+            rules += (
+                f"顾客已经通过订单选单确定订单 {state.get('order_id') or order_data.get('order_id')}。"
+                "本轮只回答这一笔订单，历史中的其他订单只作背景；不要再次要求顾客选择订单，"
+                "也不要把其他订单的状态套到这一笔。\n"
+            )
+        draft = state.get("ticket_draft")
+        if isinstance(draft, dict) and draft:
+            rules += (
+                "当前工单草稿（数据）：" + json.dumps(draft, ensure_ascii=False) + "。"
+                "保留草稿中已有的类型和描述，缺少关联订单时先询问订单号；"
+                "关联订单的商品与顾客描述不一致时，要求顾客提供该商品的订单号；"
+                "不要重复收集已经明确的字段。\n"
+            )
         elif route == ExitRoute.BUSINESS_DATA.value and (state.get("trace") or {}).get("product_catalog"):
             rules += (
                 "本轮是商品价格或库存查询，商品价格与库存必须使用本轮商品工具结果；"
@@ -690,19 +706,76 @@ class ReActNodes:
         denied = {call["id"]: f"当前出口不允许调用工具 {call['name']}，未执行"
                   for call in calls if call["name"] not in allowed}
         confirmed_id = None
+        ticket_update: dict[str, Any] = {}
         tickets = [call for call in calls[:MAX_TOOL_CALLS_PER_TURN] if call["name"] == "create_ticket"]
         first_ticket = tickets[0] if tickets else None
         for extra in tickets[1:]:
             denied[extra["id"]] = "一次只处理一个建工单请求"
         if first_ticket and first_ticket["id"] not in denied:
             spec = registry.get("create_ticket")
-            if state.get("ticket_requested") and spec and not validation_error(spec, first_ticket["args"]):
-                answer = interrupt({"type": "confirm_ticket", "tool_call_id": first_ticket["id"], "confirmation_id": uuid4().hex,
-                                    "preview": {key: first_ticket["args"][key] for key in ("ticket_type", "description")}})
-                if isinstance(answer, dict) and answer.get("confirmed") is True:
-                    confirmed_id = first_ticket["id"]
+            args = first_ticket["args"]
+            if state.get("ticket_requested") and spec and not validation_error(spec, args):
+                draft = {
+                    **(state.get("ticket_draft") or {}),
+                    "ticket_type": args["ticket_type"],
+                    "description": args["description"],
+                    "status": "collecting",
+                }
+                order_id = state.get("order_id") or draft.get("order_id")
+                order_data = state.get("order_data")
+                if order_id and isinstance(order_data, dict) and str(order_data.get("order_id")) != str(order_id):
+                    order_data = None
+                if order_id:
+                    draft["order_id"] = str(order_id)
+                requires_order = ticket_requires_order(str(args.get("ticket_type") or ""))
+                mismatch = bool(
+                    order_id and isinstance(order_data, dict)
+                    and ticket_product_mismatch(
+                        str(args.get("description") or ""), order_data, state.get("user_message") or "",
+                    )
+                )
+                if requires_order and not order_id:
+                    draft["status"] = "needs_order"
+                    draft.pop("order_id", None)
+                    denied[first_ticket["id"]] = (
+                        "缺少关联订单，未创建工单。请先询问顾客购买该商品的订单号，"
+                        "得到订单号后再继续；不要再次调用 create_ticket。"
+                    )
+                    ticket_update = {"ticket_draft": draft, "ticket_requested": True}
+                elif requires_order and not isinstance(order_data, dict):
+                    draft["status"] = "needs_order"
+                    denied[first_ticket["id"]] = "关联订单尚未查询，未创建工单。请先查询该订单，再继续建单。"
+                    ticket_update = {"ticket_draft": draft, "ticket_requested": True}
+                elif requires_order and mismatch:
+                    draft["status"] = "order_mismatch"
+                    product = str(order_data.get("product_name") or order_data.get("product") or "")
+                    denied[first_ticket["id"]] = (
+                        f"订单 {order_id} 的商品是 {product}，与顾客描述的商品不一致。"
+                        "请询问顾客提供该商品的订单号，不要使用这一订单建单。"
+                    )
+                    ticket_update = {"ticket_draft": draft, "ticket_requested": True}
                 else:
-                    denied[first_ticket["id"]] = "顾客取消了本次建工单，请不要再次发起"
+                    preview = {
+                        "ticket_type": args["ticket_type"],
+                        "description": args["description"],
+                    }
+                    if order_id:
+                        preview["order_id"] = str(order_id)
+                        if isinstance(order_data, dict):
+                            preview["product_name"] = str(
+                                order_data.get("product_name") or order_data.get("product") or ""
+                            )
+                    answer = interrupt({
+                        "type": "confirm_ticket", "tool_call_id": first_ticket["id"],
+                        "confirmation_id": uuid4().hex, "preview": preview,
+                    })
+                    if isinstance(answer, dict) and answer.get("confirmed") is True:
+                        confirmed_id = first_ticket["id"]
+                        draft["status"] = "confirmed"
+                    else:
+                        denied[first_ticket["id"]] = "顾客取消了本次建工单，请不要再次发起"
+                        draft["status"] = "cancelled"
+                    ticket_update = {"ticket_draft": None if draft["status"] == "cancelled" else draft}
         # interrupt 之前没有副作用；恢复后才发事件、执行和审计。
         for call in calls:
             self._emit({"kind": "tool_start", "id": call["id"], "name": call["name"],
@@ -712,7 +785,8 @@ class ReActNodes:
                               knowledge=self.knowledge, confirmed_call_id=confirmed_id, origins=state.get("tool_catalog") or {},
                               ticket_requested=bool(state.get("ticket_requested")), denied_calls=denied,
                               demo_ticket_delay_seconds=self.settings.demo_ticket_delay_seconds if self.settings else 0,
-                              customer_id=state.get("customer_id", ""))
+                              customer_id=state.get("customer_id", ""),
+                              order_id=state.get("order_id"))
         async for outcome in execute_calls(registry, calls, context, timeout=self.tool_timeout_seconds,
                                            max_retries=self.tool_max_retries,
                                            knowledge_timeout=self.knowledge_timeout_seconds):
@@ -721,6 +795,19 @@ class ReActNodes:
                         "ok": outcome.ok, "attempts": outcome.attempts, "status": outcome.status})
 
         ordered = [outcomes[call["id"]] for call in calls]
+        order_update: dict[str, Any] = {}
+        for outcome in ordered:
+            if outcome.name == "query_order" and outcome.ok and isinstance(outcome.data, dict):
+                queried_id = outcome.data.get("order_id")
+                if queried_id:
+                    order_update = {"order_id": str(queried_id), "order_data": outcome.data}
+                    draft = ticket_update.get("ticket_draft")
+                    if not isinstance(draft, dict):
+                        draft = state.get("ticket_draft")
+                    if isinstance(draft, dict):
+                        ticket_update["ticket_draft"] = {
+                            **draft, "order_id": str(queried_id), "status": "collecting",
+                        }
         # 模型收到的动作结果必须与前端实际展示一致。
         if _refund_action_blocked(
             state,
@@ -811,15 +898,25 @@ class ReActNodes:
             ],
             action_suggestions=actions,
         )
-        return {
-            "ticket_requested": False if any(item.name == "create_ticket" and
-                (item.ok or item.status in {"权限拒绝", "超时"}) for item in ordered) else bool(state.get("ticket_requested")),
+        keep_ticket = bool(ticket_update.get("ticket_requested"))
+        ticket_requested = (
+            True if keep_ticket else
+            False if any(item.name == "create_ticket" and
+                         (item.ok or item.status in {"权限拒绝", "超时"}) for item in ordered)
+            else bool(state.get("ticket_requested"))
+        )
+        result = {
+            "ticket_requested": ticket_requested,
             "retrieval_performed": bool(state.get("retrieval_performed")) or any(x.name == "query_faq" for x in ordered),
             "messages": tool_messages,
             "action_suggestions": actions,
             "sources": sources,
             "trace": trace,
+            **order_update,
         }
+        if "ticket_draft" in ticket_update:
+            result["ticket_draft"] = ticket_update["ticket_draft"]
+        return result
 
     def route_after_agent_llm(self, state: ConversationState) -> str:
         """给 T6 固定三种去向：执行工具、最终收敛、进入兜底节点。"""
