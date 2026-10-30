@@ -55,7 +55,7 @@ def test_offline_acceptance_runs_five_graph_paths_through_http_stream() -> None:
     assert small_talk.agent_steps == 0
     assert small_talk.tools == ()
     assert small_talk.actions == ()
-    assert small_talk.stop_reason == "small_talk_fixed_reply"
+    assert small_talk.stop_reason == "greeting_fixed_reply"
 
     weak = scenarios["weak_evidence"]
     assert weak.intent == "退款退货"

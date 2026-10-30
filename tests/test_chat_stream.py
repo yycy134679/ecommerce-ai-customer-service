@@ -1,12 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent.workflow import GREETING_REPLY
 from tests.fakes import FakeChatModel
 from tests.helpers import chat, message_rows, parse_sse
 
 
 def test_stream_events_and_joined_reply(make_app):
-    model = FakeChatModel(structured_args={"intent": "订单", "confidence": 0.95}, turns=[{"text": "你好，我是售后客服。"}])
+    model = FakeChatModel(structured_args={"intent": "闲聊", "confidence": 0.95})
     app = make_app(model)
     events = chat(app, "你好")
 
@@ -14,11 +15,8 @@ def test_stream_events_and_joined_reply(make_app):
     assert names[0] == "session"
     assert names.count("token") >= 1
     assert names[-1] == "done"
-    assert "".join(data["content"] for name, data in events if name == "token") == (
-        "你好，我是售后客服。"
-    )
-    assert model.seen[0][0].type == "system"
-    assert "MewHelp" in model.seen[0][0].content
+    assert "".join(data["content"] for name, data in events if name == "token") == GREETING_REPLY
+    assert model.seen == []
 
 
 def test_chat_uses_injected_coreference_model_through_runtime(make_app):

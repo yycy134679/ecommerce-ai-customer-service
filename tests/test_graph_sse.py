@@ -758,7 +758,7 @@ def test_non_stream_trace_has_agent_metrics_tools_usage_and_audit(make_app):
                 },
             },
             {
-                "text": "可以帮你转人工。",
+                "text": "可以帮你转人工演示。",
                 "usage_metadata": {
                     "input_tokens": 20,
                     "output_tokens": 5,

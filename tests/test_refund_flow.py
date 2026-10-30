@@ -24,15 +24,16 @@ class PolicyKnowledge:
     strategy = "hybrid_rerank"
     score_type = "Rerank"
 
-    def __init__(self, *, strong=True):
+    def __init__(self, *, strong=True, answer="未发货可申请退款。"):
         self.queries = []
         self.strong = strong
+        self.answer = answer
 
     def search_multi_with_diagnostics(self, query, expanded):
         self.queries.append((query, expanded))
         return {
             "results": [{"id": 11, "score": 0.9, "eligible": True,
-                         "question": "如何退款？", "answer": "未发货可申请退款。",
+                         "question": "如何退款？", "answer": self.answer,
                          "category": "退款", "section_path": "退款政策"}] if self.strong else [],
             "diagnostics": {"best_score": 0.9 if self.strong else 0.01,
                             "batch_eligible": self.strong, "batch_min_score": 0.05},
@@ -125,7 +126,9 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
         assert state.values["trace"]["order_fetch"] == "selected"
         assert state.values["trace"]["audit"]["written"]
         assert state.values["expanded_queries"] == ["退款办理条件", "退货退款流程", "售后申请政策"]
-        assert knowledge.queries[-1][1][-2:] == [
+        expanded = next(expanded for _, expanded in knowledge.queries
+                        if "如何申请退款及已发货订单拒收退款流程" in expanded)
+        assert expanded[-2:] == [
             "如何申请退款及已发货订单拒收退款流程",
             "退货退款适用范围与签收起算条件",
         ]
@@ -340,20 +343,27 @@ def test_low_combined_confidence_only_allows_verified_partial_answer(make_app, o
 
 @pytest.mark.parametrize("eligible", [True, False])
 def test_refund_action_requires_confirmed_eligibility_when_selfcheck_enabled(make_app, eligible):
-    model = refund_model()
+    question = "订单9995昨天收到，商品完好，不影响二次销售，普通商品，不是猫砂，也不是消耗品，页面没有标注不支持无理由退货，能退吗"
+    model = refund_model(question, "9995", turns=[
+        {"tool_calls": [{"name": "suggest_actions", "args": {"actions": ["refund_form"]}, "id": "refund-action"}]},
+        {"text": "已签收且条件满足时可以申请退款。[1]"},
+    ])
     model.structured_queue = [
         {"intent": "退款退货", "confidence": 0.97},
-        {"outcome": "complete", "reason": "政策信息", "missing": [], "source_ids": [],
+        {"outcome": "complete", "reason": "政策与订单条件齐全", "missing": [], "source_ids": [11],
          "refund_eligibility_confirmed": eligible, "eligibility_source_id": 11,
-         "eligibility_quote": "未发货可申请退款。"},
+         "eligibility_quote": "自签收之日起 7 天内"},
     ]
     app = make_app(model, evidence_selfcheck=True)
-    app.state.knowledge = PolicyKnowledge()
+    app.state.knowledge = PolicyKnowledge(answer=(
+        "自签收之日起 7 天内，商品完好且不影响二次销售可以申请退款；"
+        "定制类、生鲜类商品除外；猫砂等消耗品不支持退货。"
+    ))
     with TestClient(app) as client:
-        paused = post_chat(client)
-        chosen = paused[-1][1]["orders"][0]["order_id"]
-        events = parse_sse(client.post("/api/actions/resume", json={"session_id": "refund", "order_id": chosen}).text)
-    assert any(name == "actions" for name, _ in events) is eligible
+        state = client.portal.call(
+            lambda: app.state.agent_runtime.run_turn("refund", question, customer_id="b")
+        )
+    assert bool(state["action_suggestions"]) is eligible
     assert model.bind_calls[0]["tool_choice"] is None
     feedback = next(json.loads(message.content)["data"]
                     for message in model.seen[-1]

@@ -243,7 +243,8 @@ def test_knowledge_fallback_does_not_request_a_known_model_again(make_app):
                        stop_reason='knowledge_self_check')
     answer = nodes.fallback_reply(state)['final_answer']
     assert '补充商品型号' not in answer
-    assert '转人工' in answer
+    assert '建工单' in answer
+    assert '转人工' not in answer
 
 
 def test_coreference_sends_recent_context_and_preserves_order_validation(make_app):
@@ -567,7 +568,7 @@ def test_small_talk_uses_fixed_reply_and_never_calls_generation(make_app):
     assert update["action_suggestions"] == []
     assert len(model.messages) == calls_after_classification
     assert update["messages"][-1].content == update["final_answer"]
-    assert update["stop_reason"] == "small_talk_fixed_reply"
+    assert update["stop_reason"] == "greeting_fixed_reply"
 
 
 def test_fallback_uses_fixed_text_without_weak_citations(make_app):

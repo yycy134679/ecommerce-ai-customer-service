@@ -586,6 +586,7 @@ def test_create_ticket_tool_is_registered_and_requires_customer_confirmation(mak
                 ]
             },
             {"text": "已为你创建工单，稍后人工客服会联系你。"},
+            {"text": "没有创建工单。需要您明确要求并确认后才能提交建单。"},
         ]
     )
     app = make_app(model)

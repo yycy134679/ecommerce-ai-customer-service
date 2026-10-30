@@ -237,7 +237,7 @@ def _check_small_talk(outcome: ScenarioOutcome) -> list[str]:
         failures.append(f"tools={outcome.tools!r}")
     if outcome.actions:
         failures.append(f"actions={outcome.actions!r}")
-    if outcome.stop_reason != "small_talk_fixed_reply":
+    if outcome.stop_reason != "greeting_fixed_reply":
         failures.append(f"stop_reason={outcome.stop_reason!r}")
     return failures
 
@@ -439,7 +439,8 @@ def run_offline_acceptance() -> AcceptanceReport:
     """在临时 SQLite、内存知识报告和假模型上跑真实编译图与 HTTP SSE。"""
 
     from tests.fakes import FakeChatModel
-    from app.tools.business import query_order
+    from app.tools.business import query_logistics, query_order
+    from app.tools.registry import ToolSpec
 
     tracking_no = str(query_order.invoke({"order_id": "1001"})["tracking_no"])
     model = FakeChatModel(
@@ -497,6 +498,11 @@ def run_offline_acceptance() -> AcceptanceReport:
         Base.metadata.create_all(app.state.database.engine)
         knowledge = _ScriptedKnowledge([_strong_report(), _weak_report()])
         app.state.knowledge = knowledge
+
+        async def discover():
+            return [ToolSpec(query_logistics, "查物流", source="mcp", mcp_server="logistics")]
+
+        app.state.tool_registry.discover = discover
         with TestClient(app) as client:
             report = _run_scenarios(client, app, SPECS, mode="offline")
         if len(knowledge.queries) != 2:

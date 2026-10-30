@@ -246,6 +246,7 @@ def test_order_tool_checks_customer_identity_before_reading(make_app):
 
 
 def test_chat_order_lookup_cannot_read_another_demo_customers_order(make_app):
+    from app.agent.react import ORDER_LOOKUP_NOT_FOUND_REPLY
     from app.tools.business import list_customer_orders
     owned = {str(item['order_id']) for item in list_customer_orders('guest')}
     foreign = next(str(n) for n in range(3000, 9999) if str(n) not in owned)
@@ -258,8 +259,8 @@ def test_chat_order_lookup_cannot_read_another_demo_customers_order(make_app):
         events = parse_sse(client.post('/chat/stream', json={'session_id': 'foreign', 'message': f'查询订单{foreign}'}).text)
     tool_end = next(data for name, data in events if name == 'tool_end')
     assert tool_end['ok'] is False
-    assert '没有找到您的这笔订单' in ''.join(data['content'] for name, data in events if name == 'token')
-    assert '没有找到您的这笔订单' in str(model.seen[-1])
+    assert ''.join(data['content'] for name, data in events if name == 'token') == ORDER_LOOKUP_NOT_FOUND_REPLY
+    assert len(model.seen) == 1
 
 
 def test_registry_keeps_first_name_and_does_not_register_builtin_logistics(make_app):
