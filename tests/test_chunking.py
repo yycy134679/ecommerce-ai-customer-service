@@ -167,19 +167,20 @@ title: 缺少类型
         parse_document(doc)
 
 
+SOURCE_DOCUMENTS = (
+    "after-sales-manual.md",
+    "billing-shipping.md",
+    "member-benefits.md",
+    "product-faq.md",
+    "product-specs.md",
+    "returns-policy.md",
+)
+
+
 def test_repository_pet_docs_are_loadable_and_keep_source_wording():
     drafts = load_documents(Path("knowledge"))
     assert drafts
-    # 只核对仓库自带的六份来源文档；后台新增材料和飞轮核准答案也写在同一目录。
-    sources = {
-        "after-sales-manual.md",
-        "billing-shipping.md",
-        "member-benefits.md",
-        "product-faq.md",
-        "product-specs.md",
-        "returns-policy.md",
-    }
-    assert sources <= {p.name for p in Path("knowledge").glob("*.md")}
+    assert set(SOURCE_DOCUMENTS) <= {p.name for p in Path("knowledge").glob("*.md")}
     assert all(d.content_type in {"faq", "policy", "manual", "spec"} for d in drafts)
     assert any("邮费即运费" in d.answer for d in drafts)
     assert any("MH-LP100" in d.section_path for d in drafts)
@@ -194,7 +195,11 @@ def test_original_documents_keep_knowledge_with_confirmed_shipping_policy():
     source = json.loads(snapshot.read_text())["rows"]
     fields = ("category", "questions", "answer", "section_path", "content_type", "is_key_clause")
     original = Counter(tuple(item[field] for field in fields) for item in source)
-    current = Counter(tuple(getattr(item, field) for field in fields) for item in load_documents(Path("knowledge")))
+    current = Counter(
+        tuple(getattr(item, field) for field in fields)
+        for filename in SOURCE_DOCUMENTS
+        for item in parse_document(Path("knowledge") / filename)
+    )
     changed = {
         "商品与购物 FAQ / 运费怎么算",
         "会员权益 / 积分怎么用",
