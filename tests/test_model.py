@@ -233,7 +233,7 @@ def test_app_factory_constructs_separate_coreference_model_and_preserves_injecti
     settings = _settings(llm_model="qwen3.8-flash", llm_reasoning_effort="high")
     app = create_app(settings)
     assert app.state.chat_model.reasoning_effort == "high"
-    assert app.state.coreference_model.extra_body == {"enable_thinking": False}
+    assert app.state.coreference_model.reasoning_effort == "high"
     fake = FakeChatModel()
     injected = create_app(settings, chat_model=fake)
     assert injected.state.coreference_model is fake
