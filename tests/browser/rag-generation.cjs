@@ -65,7 +65,10 @@ test('生成评估页：历史空状态、单策略图、确认、停止续跑�
     res.end(await fs.readFile(path.resolve(__dirname, '../../app/web', file)));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  t.after(() => new Promise(resolve => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
   const browser = await chromium.launch({headless: true, channel: 'chrome'});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 1440, height: 1000}, reducedMotion: 'reduce'});
