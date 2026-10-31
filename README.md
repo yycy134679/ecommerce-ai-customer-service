@@ -63,10 +63,10 @@ uv run python -m app.knowledge.build --docs knowledge
 
 ```bash
 uv run python -m scripts.mcp_services up
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --reload-include '.env' --port 8000
 ```
 
-只运行一个客服进程，避免多个进程写同一个 SQLite 检查点。默认 MCP 服务在 8101、8102 端口，MySQL 在 3306，Milvus 在 19530；端口占用和服务状态排查见[常见问题](#常见问题)。
+`--reload-include '.env'` 让 `.env` 的修改也触发重载；重载重启进程并重新读取配置。只运行一个客服进程，避免多个进程写同一个 SQLite 检查点。默认 MCP 服务在 8101、8102 端口，MySQL 在 3306，Milvus 在 19530；端口占用和服务状态排查见[常见问题](#常见问题)。
 
 打开 [聊天页](http://127.0.0.1:8000/)，可先试“订单 1001 的物流到哪了？”。健康检查：
 

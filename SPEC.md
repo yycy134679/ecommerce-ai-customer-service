@@ -48,7 +48,7 @@ uv run pytest -q
 uv run pytest -q tests/test_rag_generation.py tests/test_ch09_flywheel.py tests/test_eval_trend.py
 uv run python -m scripts.ch09 eval-trend-backfill
 uv run python -m scripts.ch09 eval-flywheel --triggered-by 手动
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --reload-include '.env' --port 8000
 ```
 
 补写命令读取 `runs.sqlite`、当前评估题集和保留的历史评估题集，写 MySQL，不调用模型，不加入观测页的网页作业白名单。

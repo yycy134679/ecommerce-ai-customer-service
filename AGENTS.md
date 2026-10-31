@@ -15,7 +15,7 @@ uv run python -m app.db.seed
 uv run python -m app.knowledge.build
 uv run python -m scripts.mcp_services up
 # 当前宠物知识库不运行旧历史挖掘，避免演示问答重新入库
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --reload-include '.env' --port 8000
 uv run pytest -q
 ```
 
