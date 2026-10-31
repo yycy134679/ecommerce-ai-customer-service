@@ -193,7 +193,7 @@ v4 的 `judgment` 保留 `refused`、`refusal_reason`、`statement_reviews`，�
 | `low_confidence_questions` | 原话、会话、入池入口、原因、时间，及 `retrieved_chunks` 召回快照、`matched_review_id` 归并落点、`turn_id`；同入口同轮不重复入池 |
 | `turn_evidence` | 成功轮的稳定 ID、用户问题、最终回答、召回快照、意图和客服消息 ID；用于旧轮反馈，独立于检查点 |
 | `review_queue` | 标准化问题、示例答案、出现次数、审核状态（待审／通过／驳回）和核准答案；一行一个去重缺口 |
-| `eval_runs` | 完成轮次的触发方式、题数、指标 JSON 和时间；指标包含有效样本数及版本信息 |
+| `eval_runs` | 完整成功的全量端到端评估轮次的触发方式、题数、指标 JSON 和完成时间；网页及评估作业完成后自动写入，指标包含有效样本数及版本信息 |
 
 原 `faq` 表在迁移 `0004` 中退役，常见问题改写为知识文档。表结构由 Alembic 管理；`python -m app.db.seed` 可重复执行，不会重复插入演示数据。
 

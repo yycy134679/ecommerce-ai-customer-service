@@ -10,7 +10,7 @@
     recall5: {key: 'recall@5', label: 'Recall@5', full: 'Recall@5', digits: 2},
     evidence: {key: 'evidence', label: '证据覆盖', full: '证据覆盖', digits: 2},
   };
-  let cases = [], runs = [], report = null, pendingIds = [], pendingMode = 'end_to_end', currentConfig = {}, metric = 'mrr', timer = null;
+  let cases = [], runs = [], report = null, pendingIds = [], pendingFull = false, pendingMode = 'end_to_end', currentConfig = {}, metric = 'mrr', timer = null;
 
   function el(tag, text = '', className = '') {
     const node = document.createElement(tag); if (text !== '') node.textContent = text; if (className) node.className = className; return node;
@@ -264,6 +264,7 @@
   function confirmRun(ids) {
     if (!ids.length) { notify('当前筛选没有题目。', true); return; }
     pendingIds = ids;
+    pendingFull = !$('bucket').value;
     pendingMode = $('mode').value;
     $('confirm-text').textContent = `本次检索 ${ids.length} 道题 × 4 种策略，共 ${ids.length * 4} 个组合。${pendingMode === 'end_to_end' ? `混合 + 重排每题检索完成后立即进入生成与裁判，共 ${ids.length} 题。生成 / 裁判模型：${currentConfig.llm_model}。` : ''}查询改写、生成与裁判共享最多 ${currentConfig.rag_eval_concurrency} 个模型请求并发。使用 ${datasetVersion} 标注，历史分数不重算。`;
     $('confirm').showModal();
@@ -271,7 +272,7 @@
   $('confirm').addEventListener('close', async () => {
     if ($('confirm').returnValue !== 'start') return;
     try {
-      const run = await api('/runs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids: pendingIds, mode: pendingMode})});
+      const run = await api('/runs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids: pendingFull ? null : pendingIds, mode: pendingMode})});
       notify('已开始。关掉页面不会停止任务，可回来继续看。');
       await refresh(run.id);
     } catch (error) { notify(error.message, true); }

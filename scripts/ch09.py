@@ -8,7 +8,6 @@ import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from statistics import mean
 
 import httpx
 from sqlalchemy import select
@@ -231,70 +230,30 @@ def calibrate_run(settings):
     report(settings, "confidence_calibration", result)
 
 
-def persist_eval(database, manager, run_id, triggered_by):
-    from app.rag_eval.report import case_retrieval, generation_report
-
-    run = manager.storage.get_run(run_id)
-    if (
-        run["status"] != "completed"
-        or run.get("failed")
-        or run.get("generation_failed")
-    ):
-        raise ValueError("评估未完整成功，不写趋势成功记录")
-    cases = {x["id"]: x for x in run["snapshot"]["cases"]}
-    retrievals = manager.storage.retrievals(run_id)
-    values = [
-        case_retrieval(cases[x["id"]], x.get("hits", []))
-        for x in retrievals
-        if x["strategy"] == "hybrid_rerank"
-        and x.get("status", "completed") == "completed"
-    ]
-    metrics = {}
-    for name in ("recall@5", "recall@10", "mrr"):
-        valid = [x[name] for x in values if x[name] is not None]
-        metrics[name] = {"value": mean(valid) if valid else None, "n": len(valid)}
-    metrics.update(generation_report(run, manager.storage.results(run_id))["metrics"])
-    metrics.update(
-        run_id=run_id,
-        strategy="hybrid_rerank",
-        dataset_version=next(iter(cases.values())).get("dataset_version") if cases else None,
-        dataset_fingerprint=hashlib.sha256(
-            json.dumps(run["snapshot"]["cases"], sort_keys=True).encode()
-        ).hexdigest(),
-        knowledge_version=run["knowledge_version"],
-        config=run["snapshot"]["config"],
-    )
-    with database.session() as db:
-        # 批处理持有跨进程作业锁，运行ID确保重试完成不重复落轮次。
-        if not any(
-            row.metrics.get("run_id") == run_id for row in db.scalars(select(EvalRun))
-        ):
-            db.add(
-                EvalRun(
-                    triggered_by=triggered_by, dataset_size=len(cases), metrics=metrics
-                )
-            )
-            db.commit()
-        return [
-            {"id": r.id, "metrics": r.metrics, "created_at": r.created_at.isoformat()}
-            for r in db.scalars(select(EvalRun).order_by(EvalRun.id.desc()).limit(10))
-        ]
-
-
 def evaluate(settings, database, triggered_by, resume=None):
     from app.rag_eval.manager import EvaluationManager
 
     manager = EvaluationManager(settings, database)
-    if resume:
-        import time
-
-        run = manager.resume(resume)
-        while manager.storage.get_run(run["id"])["status"] in {"queued", "running"}:
-            time.sleep(1)
-    else:
-        run = manager.create(mode="end_to_end", launch=False)
+    handle = manager._lock()
+    try:
+        if resume:
+            run = manager.resume(resume, launch=False, _handle=handle)
+        else:
+            run = manager.create(mode="end_to_end", launch=False, triggered_by=triggered_by, _handle=handle)
         asyncio.run(manager.execute(run["id"]))
-    runs = persist_eval(database, manager, run["id"], triggered_by)
+    finally:
+        handle.close()
+    from app.rag_eval.trend import eligible, historical_context
+
+    completed = manager.storage.get_run(run["id"])
+    context = historical_context(manager) if completed.get("scope") is None else {}
+    if not eligible(completed, **context):
+        raise ValueError("评估未完整成功，不写趋势成功记录")
+    with database.session() as db:
+        runs = [
+            {"id": row.id, "metrics": row.metrics, "created_at": row.created_at.isoformat()}
+            for row in db.scalars(select(EvalRun).order_by(EvalRun.created_at.desc(), EvalRun.id.desc()).limit(10))
+        ]
     comparisons = []
     for newer, older in itertools.pairwise(runs):
         if (
@@ -349,6 +308,7 @@ def main():
             "cost-report",
             "calibrate-confidence",
             "eval-flywheel",
+            "eval-trend-backfill",
         ],
     )
     parser.add_argument("--resume", help="继续同配置下未完成的评估运行")
@@ -382,6 +342,11 @@ def main():
                 cost(settings, args.days)
             elif args.job == "calibrate-confidence":
                 calibrate_run(settings)
+            elif args.job == "eval-trend-backfill":
+                from app.rag_eval.manager import EvaluationManager
+                from app.rag_eval.trend import backfill
+
+                print(json.dumps(backfill(EvaluationManager(settings, database)), ensure_ascii=False), flush=True)
             else:
                 evaluate(settings, database, args.triggered_by, args.resume)
 

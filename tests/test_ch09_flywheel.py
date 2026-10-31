@@ -267,10 +267,9 @@ def test_selfcheck_rejection_is_separate_pool_entry(make_app, monkeypatch):
 
 
 def test_two_eval_runs_persist_once_each_and_keep_missing_scores(make_app):
-    from types import SimpleNamespace
-
     from app.db.models import EvalRun
-    from scripts.ch09 import persist_eval
+    from app.rag_eval.storage import RunStorage
+    from app.rag_eval.trend import persist
 
     app = make_app(FakeChatModel())
     cases = [
@@ -283,42 +282,32 @@ def test_two_eval_runs_persist_once_each_and_keep_missing_scores(make_app):
         }
     ]
 
-    def manager(run_id, score):
+    storage = RunStorage(app.state.settings.flywheel_dir / "eval-test")
+
+    def save_run(run_id, score, triggered_by):
         run = {
             "id": run_id,
             "status": "completed",
             "mode": "end_to_end",
-            "snapshot": {
-                "cases": cases,
-                "config": {"llm_model": "fake"},
-                "knowledge": [],
-            },
+            "scope": "full",
+            "updated_at": "2026-10-29T10:52:45+00:00",
+            "triggered_by": triggered_by,
+            "snapshot": {"cases": cases, "config": {"llm_model": "test"}, "knowledge": []},
             "knowledge_version": "test",
             "generation_total": 1,
         }
-        storage = SimpleNamespace(
-            get_run=lambda _: run,
-            retrievals=lambda _: [
-                {
-                    "id": "x",
-                    "strategy": "hybrid_rerank",
-                    "hits": [{"section_path": "政策", "answer": "答案"}],
-                }
-            ],
-            results=lambda _: [
-                {
-                    "id": "x",
-                    "strategy": "hybrid_rerank",
-                    "status": "completed",
-                    "metrics": {"faithfulness": score},
-                }
-            ],
-        )
-        return SimpleNamespace(storage=storage)
+        storage.save_run(run)
+        storage.save_retrieval(run_id, {"id": "x", "strategy": "hybrid_rerank",
+                                        "hits": [{"section_path": "政策", "answer": "答案"}]})
+        storage.save_result(run_id, {"id": "x", "strategy": "hybrid_rerank", "status": "completed",
+                                     "metrics": {"faithfulness": score}})
+        return run
 
-    persist_eval(app.state.database, manager("one", 1.0), "one", "手动")
-    persist_eval(app.state.database, manager("one", 1.0), "one", "手动")
-    persist_eval(app.state.database, manager("two", 0.5), "two", "定时")
+    first = save_run("one", 1.0, "手动")
+    second = save_run("two", 0.5, "定时")
+    persist(app.state.database, storage, first)
+    persist(app.state.database, storage, first)
+    persist(app.state.database, storage, second)
     with app.state.database.session() as db:
         rows = list(db.scalars(select(EvalRun).order_by(EvalRun.id)))
         assert len(rows) == 2

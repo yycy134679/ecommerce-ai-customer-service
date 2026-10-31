@@ -244,6 +244,11 @@ def test_end_to_end_manager_report_export_and_resume(make_app, tmp_path, monkeyp
     asyncio.run(manager.execute(run["id"]))
     saved = manager.storage.get_run(run["id"])
     assert saved["status"] == "completed" and saved["generation_completed"] == 1
+    from sqlalchemy import select
+    from app.db.models import EvalRun
+    with app.state.database.session() as db:
+        rows = list(db.scalars(select(EvalRun)))
+    assert len(rows) == 1 and rows[0].metrics["run_id"] == run["id"]
     assert manager.snapshot([small_case()])["knowledge"] == before
     with pytest.raises(ValueError, match="全部完成"):
         manager.resume(run["id"])
@@ -267,6 +272,27 @@ def test_end_to_end_manager_report_export_and_resume(make_app, tmp_path, monkeyp
     app.state.settings.llm_model = "changed"
     with pytest.raises(ValueError, match="变化"):
         manager.resume(paused["id"])
+
+
+def test_trend_write_failure_keeps_completed_report(make_app, tmp_path):
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+
+    app = app_with_knowledge(make_app)
+    class Engine(FakeEngine):
+        def __init__(self, settings, root, run):
+            super().__init__(settings, root, run)
+            self.settings, self.model = settings, RecordingModel()
+            self.guard = EvidenceGuard(self.model)
+
+    manager = EvaluationManager(app.state.settings, app.state.database, tmp_path / "runs", lambda: [small_case()], Engine, no_retrieval)
+    run = manager.create(launch=False, mode="end_to_end")
+    with app.state.database.engine.begin() as connection:
+        connection.execute(text("DROP TABLE eval_runs"))
+    with pytest.raises(OperationalError):
+        asyncio.run(manager.execute(run["id"]))
+    assert manager.storage.get_run(run["id"])["status"] == "completed"
+    assert (manager.storage.root / run["id"] / "report.md").is_file()
 
 
 def test_mixed_versions_are_not_aggregated_in_detail_or_progress(make_app, tmp_path, monkeypatch):

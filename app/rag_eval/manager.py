@@ -68,10 +68,12 @@ class EvaluationManager:
                 "knowledge": knowledge_snapshot(self.database),
                 "implementation": {p: (app / p).read_text() for p in sources}}
 
-    def create(self, ids=None, buckets=None, launch=True, mode="retrieval"):
+    def create(self, ids=None, buckets=None, launch=True, mode="retrieval", triggered_by="手动", _handle=None):
         if mode not in {"retrieval", "end_to_end"}:
             raise ValueError("未知评估模式")
-        handle = self._lock()
+        if _handle is not None and launch:
+            raise ValueError("持有外部文件锁时不能启动后台评估")
+        handle = _handle or self._lock()
         try:
             cases = self.dataset_loader()
             if ids:
@@ -92,6 +94,8 @@ class EvaluationManager:
                    "dataset_version": cases[0].get("dataset_version", "custom"),
                    "issue_count": sum(bool(c["issues"]) for c in cases), "message": "等待建立知识快照",
                    "collection": "rag_eval_" + run_id, "snapshot": snapshot, "mode": mode,
+                   "scope": "full" if ids is None and buckets is None else "subset",
+                   "triggered_by": triggered_by,
                    "generation_total": len(cases) if mode == "end_to_end" else 0,
                    "generated": 0, "generation_completed": 0, "generation_failed": 0,
                    "retrieval_failed": 0}
@@ -102,7 +106,7 @@ class EvaluationManager:
                 handle = None
             return self.public(run)
         finally:
-            if handle:
+            if handle and _handle is None:
                 handle.close()
 
     def _set_cancel(self, run_id, value):
@@ -119,8 +123,10 @@ class EvaluationManager:
         self._set_cancel(run_id, True)
         return {"message": "已请求停止；当前组合结束后保留结果并停止"}
 
-    def resume(self, run_id):
-        handle = self._lock()
+    def resume(self, run_id, *, launch=True, _handle=None):
+        if _handle is not None and launch:
+            raise ValueError("持有外部文件锁时不能启动后台评估")
+        handle = _handle or self._lock()
         try:
             run = self.storage.get_run(run_id)
             if run.get("mode") not in {"retrieval", "end_to_end"}:
@@ -134,11 +140,12 @@ class EvaluationManager:
             self._set_cancel(run_id, False)
             run.update(status="queued", message="继续未完成与失败组合", updated_at=now())
             self.storage.save_run(run)
-            self._launch(run_id, handle)
-            handle = None
+            if launch:
+                self._launch(run_id, handle)
+                handle = None
             return self.public(run)
         finally:
-            if handle:
+            if handle and _handle is None:
                 handle.close()
 
     def _launch(self, run_id, handle):
@@ -213,6 +220,11 @@ class EvaluationManager:
             results = self.storage.results(run_id)
             (folder / "report.md").write_text(
                 markdown(build(run, results, self.storage.ledger_state(run_id), self.storage.retrievals(run_id))))
+        from .trend import eligible, historical_context, persist
+
+        context = historical_context(self) if run.get("scope") is None else {}
+        if eligible(run, **context):
+            persist(self.database, self.storage, run, **context)
 
     @staticmethod
     def public(run):
