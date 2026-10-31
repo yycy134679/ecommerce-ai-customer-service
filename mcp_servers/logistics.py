@@ -3,6 +3,7 @@ import os
 from typing import Annotated
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from app.tools.business import _logistics_for_tracking_no
@@ -10,7 +11,7 @@ from app.tools.business import _logistics_for_tracking_no
 mcp = FastMCP("物流查询", host="127.0.0.1", port=int(os.getenv("MCP_PORT", "8101")), stateless_http=True, json_response=True)
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="查物流"))
 async def query_logistics(tracking_no: Annotated[str, Field(
     min_length=8,
     max_length=58,

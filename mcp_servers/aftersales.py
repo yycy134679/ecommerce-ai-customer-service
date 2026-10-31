@@ -3,6 +3,7 @@ import random
 from typing import Annotated
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 mcp = FastMCP("售后查询", host="127.0.0.1", port=int(os.getenv("MCP_PORT", "8102")), stateless_http=True, json_response=True)
@@ -17,7 +18,7 @@ OrderId = Annotated[
 ]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="查保修"))
 def query_warranty(order_id: OrderId) -> dict:
     (
         "按订单号查询演示保修状态。"
@@ -32,7 +33,7 @@ def query_warranty(order_id: OrderId) -> dict:
             "policy_ref": "AS-POLICY-07", "in_warranty": code == "IN_WARRANTY"}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="查退货进度"))
 def query_return_status(order_id: OrderId) -> dict:
     (
         "按订单号查询演示退货进度。"

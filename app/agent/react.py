@@ -109,6 +109,12 @@ BUSINESS_FAQ_RULES = """本轮已经查询常见问题，结果中的 citation �
 3. 结果只覆盖部分内容时，先回答有依据的部分，缺少的说明未知或请顾客补充。
 """
 
+BUSINESS_NO_SOURCE_RULES = """本轮还没有知识来源。
+1. 回答需要店铺政策、规则或办理方式等知识事实时，先调用 query_faq，再依据结果中的 citation 引用。
+2. 历史回答和历史工具结果里的 [编号] 只属于当时那一轮，本轮不能沿用；没有本轮来源时正文不写 [编号]。
+3. 工具结果中的订单、商品和物流事实不需要知识引用。
+"""
+
 PRODUCT_QUERY_RULES = """本轮是商品价格或库存查询。商品价格与库存必须使用本轮商品工具结果；具体工具名称和参数以本轮注册中心提供的工具定义为准，不要用知识库、历史价格或猜测代替工具结果。正文出现价格或库存时必须保留演示数据标识。
 """
 
@@ -474,6 +480,8 @@ class ReActNodes:
                 }
         elif route == ExitRoute.BUSINESS_DATA.value and state.get("sources"):
             rules.append(BUSINESS_FAQ_RULES)
+        elif route == ExitRoute.BUSINESS_DATA.value:
+            rules.append(BUSINESS_NO_SOURCE_RULES)
         order_data = state.get("order_data")
         if isinstance(order_data, dict) and order_data.get("selection_source") == "customer_selected":
             rules.append(

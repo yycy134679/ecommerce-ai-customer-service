@@ -75,6 +75,12 @@ def test_servers_chat_and_dynamic_rediscovery(make_app, tmp_path):
                 registry = client.portal.call(app.state.tool_registry.refreshed)
                 assert registry.get('query_logistics').source == 'mcp'
                 assert registry.get('query_delivery_eta') is None
+                # 徽标标签使用短标题，工具说明只交给模型。
+                assert {name: registry.label(name) for name in ('query_logistics', 'query_warranty', 'query_return_status')} == {
+                    'query_logistics': '查物流', 'query_warranty': '查保修', 'query_return_status': '查退货进度'}
+                start = next(data for event, data in parse_sse(result.text)
+                             if event == 'tool_start' and data['name'] == 'query_logistics')
+                assert start['label'] == '查物流'
                 for name in ('query_warranty', 'query_return_status'):
                     spec = registry.get(name)
                     assert spec.description and spec.json_schema['properties']
@@ -90,6 +96,9 @@ def test_servers_chat_and_dynamic_rediscovery(make_app, tmp_path):
                 assert parse_sse(result.text)[-1][0] == 'done'
                 assert 'query_delivery_eta' in model.bind_calls[-1]['names']
                 assert next(row for row in audits(app) if row.tool_name == 'query_delivery_eta').status == '成功'
+                # 没有短标题的新工具退回工具名，不显示整段说明。
+                start = next(data for event, data in parse_sse(result.text) if event == 'tool_start')
+                assert start['label'] == 'query_delivery_eta'
 
 
 def test_logistics_environment_delay_timeout_is_audited(make_app, tmp_path):

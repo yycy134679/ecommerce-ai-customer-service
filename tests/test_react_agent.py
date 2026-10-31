@@ -216,6 +216,50 @@ def test_order_1001_keeps_tool_round_preamble_between_tool_calls(make_app):
     assert assistant_calls == ["", "接着查物流。"]
 
 
+def test_business_turn_without_sources_forbids_reusing_history_citations(make_app):
+    # 上一轮回答带 [1]，本轮业务查询还没有 FAQ 来源，编号不能从历史沿用。
+    model = FakeChatModel(turns=[
+        {"tool_calls": [{"id": "order-1", "name": "query_order", "args": {"order_id": "1001"}}]},
+        {"text": "订单 1001 已发货。"},
+    ])
+    _, nodes, _ = react_nodes(make_app, model)
+    state = turn_state("已经发货的订单 1001 也想改地址，怎么办？", route=ExitRoute.BUSINESS_DATA.value)
+    state["messages"] = [
+        HumanMessage(content="订单能改地址吗？"),
+        AIMessage(content="未发货前可以取消后重新下单[1]。"),
+        *state["messages"],
+    ]
+
+    run_agent(nodes, state)
+
+    def rules(messages):
+        data = next(item for item in messages if isinstance(item, HumanMessage)
+                    and item.content.startswith("本轮应用规则"))
+        return data.content.split("以下是数据")[0]
+
+    first, after_tool = rules(model.seen[0]), rules(model.seen[1])
+    for text in (first, after_tool):
+        assert "本轮还没有知识来源" in text and "没有本轮来源时正文不写 [编号]" in text
+        assert "先调用 query_faq" in text
+        assert "结果中的 citation 是本轮来源编号" not in text
+
+
+def test_business_turn_with_faq_sources_keeps_citation_rules(make_app):
+    model = FakeChatModel(turns=[{"text": "已发货订单无法修改收货信息[1]。"}])
+    _, nodes, _ = react_nodes(make_app, model)
+    state = turn_state(
+        "已发货还能改地址吗？", route=ExitRoute.BUSINESS_DATA.value,
+        sources=[{"id": 165, "citation": 1, "answer": "已发货订单无法修改收货信息。"}],
+    )
+
+    asyncio.run(nodes.agent_llm(state))
+
+    data = next(item for item in model.seen[0] if isinstance(item, HumanMessage)
+                and item.content.startswith("本轮应用规则"))
+    assert "结果中的 citation 是本轮来源编号" in data.content
+    assert "本轮还没有知识来源" not in data.content
+
+
 def test_knowledge_route_binds_controlled_evidence_without_query_faq_or_create_ticket(make_app):
     model = FakeChatModel(turns=[{"text": "退款一般在 1 到 3 个工作日到账。[1]"}])
     _, nodes, _ = react_nodes(make_app, model)

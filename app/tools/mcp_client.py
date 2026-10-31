@@ -56,7 +56,8 @@ class MCPDiscovery:
         async def fetch_server(name):
             try:
                 tools = await asyncio.wait_for(self.client.get_tools(server_name=name), self.timeout)
-                specs = [ToolSpec(tool, tool.description or tool.name, source="mcp", mcp_server=name,
+                # 徽标只显示 annotations.title 短标题；description 是给模型的完整说明。
+                specs = [ToolSpec(tool, (tool.metadata or {}).get("title") or tool.name, source="mcp", mcp_server=name,
                                   permission="read" if name in READ_SERVERS and tool.name.startswith("query_") else "deny",
                                   timeout=self.timeout,
                                   format_result=format_logistics if name == "logistics" and tool.name == "query_logistics" else None)
