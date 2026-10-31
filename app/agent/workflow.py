@@ -93,6 +93,7 @@ def product_catalog_query(text: str) -> bool:
         r"(?:规格|型号|参数|尺寸|容量|净含量|重量|材质|颜色|功能|性能|功率|噪音|过滤|续航|"
         r"兼容|安装|使用|维护|清洗|耗材|说明书|保修|退换|"
         r"退货|退款|运费|发货|物流|配送|发票|优惠|活动|价保|政策|质量|故障|破损|售后|"
+        r"积分|会员|等级|权益|抵扣|抵用|"
         r"区别|对比|推荐|介绍|怎么样|好用|适合|赠品|促销|包邮|到货|适用|寿命|安全)",
         text,
     ):
@@ -627,10 +628,14 @@ class WorkflowNodes:
                         original,
                     )
                     query = f"订单 {selected_order}：{prior_question}"
-            order_id = selected_order or (
+            explicit_orders = mentioned_order_ids(original)
+            multi_order_query = len(explicit_orders) > 1 and not is_order_selection(original)
+            order_id = None if multi_order_query else selected_order or (
                 decision.order_id if decision.about_specific_order and not rejected and not ambiguous else None
             )
-            about_specific_order = decision.about_specific_order or bool(selected_order)
+            about_specific_order = False if multi_order_query else (
+                decision.about_specific_order or bool(selected_order)
+            )
             active_refund_order_id = state.get("active_refund_order_id")
             if (not active_refund_order_id and order_id is None
                     and (request_kind(query) in {"return_refund", "refund_only"}

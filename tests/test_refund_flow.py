@@ -892,6 +892,74 @@ def test_typed_order_choice_after_ambiguity_binds_selected_order(make_app):
     assert request["order_data"]["selection_source"] == "customer_selected"
 
 
+def test_corrected_order_phrase_binds_new_order_without_selector(make_app):
+    model = FakeChatModel(
+        coreference_queue=[coref("订单 1001 到哪了", "1001"),
+                           coref("订单 2002 查下物流", "2002")],
+        structured_queue=[{"intent": "物流", "confidence": 0.95},
+                          {"intent": "物流", "confidence": 0.95}],
+        turns=[{"text": "订单 1001 运输中。"},
+               {"text": "订单 2002 待付款，没有物流信息。"}],
+    )
+    app = make_app(model)
+    with TestClient(app) as client:
+        post_chat(client, "订单 1001 到哪了？", "correction")
+        events = post_chat(client, "说错了，是订单 2002，查下物流。", "correction")
+        state = snapshot(client, app, "correction").values
+
+    assert not any(name == "interrupt" for name, _ in events), events
+    assert state["order_id"] == "2002"
+    assert state["order_data"]["selection_source"] == "customer_selected"
+
+
+def test_selection_phrase_with_bare_order_id_binds_without_selector(make_app):
+    model = FakeChatModel(
+        coreference_queue=[
+            coref("帮我看下订单 1001 和 2002", None, specific=False),
+            coref("它能退吗", None, specific=True),
+            coref("订单 1001 还能退吗", "1001", specific=True),
+        ],
+        structured_queue=[
+            {"intent": "订单", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+            {"intent": "退款退货", "confidence": 0.95},
+            {"outcome": "complete", "reason": "顾客已明确选择订单", "missing": [], "source_ids": []},
+        ],
+        turns=[
+            {"text": "订单 1001 已发货，订单 2002 待付款。"},
+            {"text": "订单 1001 按已发货状态核对退款条件。[1]"},
+        ],
+    )
+    app = make_app(model, evidence_selfcheck=True)
+    app.state.knowledge = PolicyKnowledge()
+    with TestClient(app) as client:
+        first = post_chat(client, "帮我看下订单 1001 和 2002", "bare-selection")
+        assert first[-1][0] == "done"
+        second = post_chat(client, "它能退吗", "bare-selection")
+        assert second[-1][0] == "interrupt"
+        third = post_chat(client, "还是看 1001 吧，它还能退吗？", "bare-selection")
+        state = snapshot(client, app, "bare-selection").values
+
+    assert not any(name == "interrupt" for name, _ in third)
+    assert state["order_id"] == "1001"
+    assert state["order_data"]["selection_source"] == "customer_selected"
+
+
+def test_multi_order_message_skips_automatic_selector(make_app):
+    model = FakeChatModel(
+        coreference_queue=[coref("订单 1001 到哪了？顺便看看 2002", None, specific=True)],
+        structured_queue=[{"intent": "物流", "confidence": 0.95}],
+        turns=[{"text": "订单 1001 运输中，订单 2002 待付款。"}],
+    )
+    app = make_app(model)
+    with TestClient(app) as client:
+        events = post_chat(client, "订单 1001 到哪了？顺便看看 2002 是什么情况。", "multi-order")
+        state = snapshot(client, app, "multi-order").values
+
+    assert not any(name == "interrupt" for name, _ in events), events
+    assert state["order_id"] is None
+
+
 def test_unowned_refund_order_only_shows_customer_orders(make_app):
     from app.tools.business import list_customer_orders
     owned = {str(order['order_id']) for order in list_customer_orders('guest')}

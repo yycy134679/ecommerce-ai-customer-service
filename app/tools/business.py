@@ -60,7 +60,7 @@ class ProductIdArgs(BaseModel):
         min_length=1,
         max_length=32,
         pattern=r"^[A-Za-z0-9]+$",
-        description="商品编号，例如 P1001",
+        description="商品编号，例如 P1001；MH- 开头的型号请改用 product_name 传入",
     )
     product_name: str | None = Field(default=None, min_length=1, max_length=255, description="商品名称，例如猫粮")
 

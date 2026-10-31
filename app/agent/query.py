@@ -64,10 +64,14 @@ def mentioned_product_models(text: str) -> set[str]:
 
 
 def mentioned_order_ids(text: str) -> set[str]:
-    """只接受订单语境或单独发送的编号，排除金额、型号和编号子串。"""
+    """只接受订单语境、选择语句或单独发送的编号，排除金额、型号和编号子串。"""
     identifiers = set(re.findall(
         r"(?:订单(?:号|编号)?|order[_ ]?id)\s*[:：#为是]?\s*([A-Za-z0-9]{1,32})(?![A-Za-z0-9_.])",
         text, flags=re.IGNORECASE,
+    ))
+    identifiers.update(re.findall(
+        r"(?:还是|就|选|用|要|改成|换成|看|查)\s*(?:订单(?:号|编号)?\s*[:：#为是]?\s*)?(\d{4,32})(?![A-Za-z0-9_.])",
+        text,
     ))
     if re.fullmatch(r"\d{1,32}", text.strip()):
         identifiers.add(text.strip())

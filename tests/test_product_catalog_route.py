@@ -15,3 +15,5 @@ def test_specification_policy_and_mixed_questions_keep_the_knowledge_path():
     assert product_catalog_query("智能猫砂盆的价格和规格是什么？") is False
     assert product_catalog_query("智能猫砂盆有货吗，保修多久？") is False
     assert product_catalog_query("价格保护政策是什么？") is False
+    assert product_catalog_query("积分最多能抵多少钱？") is False
+    assert product_catalog_query("会员积分能抵多少运费？") is False

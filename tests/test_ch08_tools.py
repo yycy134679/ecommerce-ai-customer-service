@@ -132,6 +132,37 @@ def test_ticket_uses_order_from_recent_dialogue(make_app):
     assert len(rows) == 1 and rows[0].order_id == "1001" and rows[0].ticket_type == "补发"
 
 
+def test_exchange_ticket_uses_order_from_recent_dialogue(make_app):
+    model = FakeChatModel(
+        structured_queue=[{"intent": "售后", "confidence": .95}, {"intent": "人工", "confidence": .99}],
+        turns=[
+            {"tool_calls": [{"id": "ticket-1", "name": "create_ticket",
+                             "args": {"ticket_type": "换货", "description": "智能猫砂盆需要更换同款"}}]},
+            {"text": "已受理。"},
+        ],
+    )
+    app = make_app(model, evidence_selfcheck=False)
+    with TestClient(app) as client:
+        parse_sse(client.post('/chat/stream', json={
+            "session_id": "exchange-order", "message": "订单 1001 的智能猫砂盆想换个同款，怎么办？",
+        }).text)
+        events = parse_sse(client.post('/chat/stream', json={
+            "session_id": "exchange-order", "message": "帮我建个换货工单",
+        }).text)
+        assert events[-1][0] == "interrupt", events
+        preview = events[-1][1]
+        assert preview["preview"]["order_id"] == "1001"
+        assert preview["preview"]["ticket_type"] == "换货"
+        assert preview["preview"]["product_name"] == "智能猫砂盆"
+        result = client.post('/api/actions/resume', json={
+            "session_id": "exchange-order", "confirmed": True,
+            "confirmation_id": preview["confirmation_id"],
+        })
+        assert result.status_code == 200
+    rows = ticket_rows(app)
+    assert len(rows) == 1 and rows[0].order_id == "1001" and rows[0].ticket_type == "换货"
+
+
 def test_ticket_rejects_order_with_different_product(make_app):
     model = FakeChatModel(structured_args={"intent": "人工", "confidence": .99}, turns=[
         {"tool_calls": [{"id": "ticket-1", "name": "create_ticket",
