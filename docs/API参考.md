@@ -60,10 +60,10 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | --- | --- | --- |
 | `query_order` | `order_id` | 订单状态、商品、金额和 `tracking_no`；`shipping_city` 当前未填充；状态为待付款、已付款、已发货或已签收，待付款和已付款订单的 `tracking_no` 为空；只允许查询当前演示顾客名下订单，陌生订单按权限拒绝返回“没有找到您的这笔订单” |
 | `query_logistics`（物流 MCP） | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
-| `query_product` | `product_id` 或 `product_name`，至少提供一个 | P1000 系列演示商品的价格和库存；`product_name` 支持“猫粮”这类名称；MH- 系列型号规格走知识检索 |
+| `query_product` | `product_id` 或 `product_name`，至少提供一个；同时提供时按名称查询 | 演示价格、库存与包装规格 `spec`；`product_name` 支持商品名称和 MH- 型号；包装规格不能替代型号技术参数，技术参数与使用维护使用知识证据 |
 | `query_faq` | `keyword`、可选 `category` | 业务数据出口的常见问题工具；成功结果会按知识块 ID 去重并映射为 `sources`；知识和退款售后出口不绑定，由强制检索代替 |
-| `query_warranty`（售后 MCP） | `order_id` | 演示在保状态和保修期限 |
-| `query_return_status`（售后 MCP） | `order_id` | 演示退货处理进度 |
+| `query_warranty`（售后 MCP） | 顾客提供、选定或已查询确认的 `order_id` | 按订单号生成的独立演示在保状态和保修期限，不读取真实保修或工单记录；具体政策以知识证据为准 |
+| `query_return_status`（售后 MCP） | 顾客提供、选定或已查询确认的 `order_id` | 按订单号生成的独立演示进度，不读取退款或工单记录；`REFUNDED` 不表示真实退款成功，`NONE` 不表示顾客未提交申请 |
 | `query_promotions` | 无 | 演示优惠活动，也是新增内置模块的登记示例 |
 | `create_ticket` | `ticket_type`、`description` | 类型须为诉求类型枚举，描述为 1–500 字且非全空白；先展示预览，确认后返回真实工单号 |
 | `suggest_actions` | `actions`，1–3 个合法动作 | 只写动作建议；退款动作的订单号由状态提供，不转接、不建单 |

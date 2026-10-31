@@ -57,7 +57,7 @@ def test_query_faq_accepts_full_question_and_optional_category():
     schema = convert_to_openai_tool(query_faq)["function"]
     assert schema["name"] == "query_faq"
     assert set(schema["parameters"]["properties"]) == {"keyword", "category"}
-    assert "按关键词查询店铺常见问题" in schema["description"]
+    assert "查询店铺知识库中的政策、商品技术参数和常见问题" in schema["description"]
 
 
 def test_retrieval_keeps_similarity_order_and_first_line_question(make_app):

@@ -31,6 +31,7 @@ jobs:
       - name: 安装 Chrome 与系统依赖
         run: '"$RUNNER_TEMP/mewhelp-playwright/node_modules/.bin/playwright" install --with-deps chrome'
       - name: 运行离线浏览器场景
+        timeout-minutes: 5
         env:
           NODE_PATH: ${{ runner.temp }}/mewhelp-playwright/node_modules
         run: node --test tests/browser/*.cjs

@@ -50,7 +50,10 @@ class OrderIdArgs(BaseModel):
         min_length=1,
         max_length=32,
         pattern=r"^[A-Za-z0-9]+$",
-        description="顾客提供的订单号，例如 1001",
+        description=(
+            "订单号，例如 1001；只能使用顾客本轮提供、订单选择器选定或此前已查询确认的订单号；"
+            "订单必须属于当前顾客，不要猜测或虚构。"
+        ),
     )
 
 
@@ -60,9 +63,20 @@ class ProductIdArgs(BaseModel):
         min_length=1,
         max_length=32,
         pattern=r"^[A-Za-z0-9]+$",
-        description="商品编号，例如 P1001；MH- 开头的型号请改用 product_name 传入",
+        description=(
+            "演示商品编号，例如 P1000；通常取自 query_order 返回的 product_id。"
+            "MH- 开头的型号请作为 product_name 传入，不要填在这里。"
+        ),
     )
-    product_name: str | None = Field(default=None, min_length=1, max_length=255, description="商品名称，例如猫粮")
+    product_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=255,
+        description=(
+            "商品名称或 MH- 型号，例如猫粮、MH-LP100；顾客按名称询问价格或库存时使用。"
+            "同时传入 product_name 和 product_id 时按名称查询，通常只提供其中一个。"
+        ),
+    )
 
     @model_validator(mode="after")
     def require_product(self):
@@ -78,7 +92,9 @@ class TrackingNoArgs(BaseModel):
         min_length=8,
         max_length=58,
         pattern=rf"^(?:{TRACKING_PREFIX}[A-Za-z0-9_-]{{6,55}}|SF[0-9]{{12}})$",
-        description="物流单号，必须使用 query_order 返回的 tracking_no；订单号不能代替物流单号",
+        description=(
+            "物流单号，必须使用 query_order 返回的 tracking_no；订单号不能代替物流单号。"
+        ),
     )
 
 
@@ -86,9 +102,15 @@ class FaqArgs(BaseModel):
     keyword: str = Field(
         min_length=1,
         max_length=8000,
-        description="顾客本轮完整原话，保留型号、数字和条件；查询理解在检索模块内部完成",
+        description=(
+            "顾客本轮完整原话，保留型号、数字和条件；查询理解在检索模块内部完成。"
+        ),
     )
-    category: str | None = Field(default=None, max_length=255, description="明确已知的知识品类，精确匹配；不确定留空")
+    category: str | None = Field(
+        default=None,
+        max_length=255,
+        description="明确已知的知识品类，精确匹配；不确定时省略，省略后检索全部分类。",
+    )
 
 
 class TicketArgs(BaseModel):
@@ -96,9 +118,17 @@ class TicketArgs(BaseModel):
         min_length=1,
         pattern=r"\S",
         max_length=500,
-        description="用一段话概括顾客的问题和诉求",
+        description=(
+            "用一段话概括顾客的问题和诉求，包含商品、订单号、问题现象和已确认的条件；"
+            "不要加入顾客没有提供的事实。"
+        ),
     )
-    ticket_type: RequestType = Field(description="工单类型，从给定枚举中选择最贴近的一项")
+    ticket_type: RequestType = Field(
+        description=(
+            "工单类型：退货退款、仅退款、换货、补发、维修、投诉、咨询、其他；"
+            "选择最贴近顾客明确诉求的一项。退货退款、仅退款、换货、补发和维修需要关联有效订单。"
+        )
+    )
 
 
 def _stable_random(key: str) -> random.Random:
@@ -313,20 +343,41 @@ def owns_demo_order(customer_id: str, order_id: str) -> bool:
 
 @tool("query_order", args_schema=OrderIdArgs)
 def query_order(order_id: str) -> dict[str, object]:
-    """查询演示订单的状态、金额、商品和物流单号。"""
+    (
+        "查询演示订单的状态、金额、商品、数量、下单时间和物流单号。"
+        "order_id 只能来自顾客提供、订单选择器选定或此前确认的订单，订单必须属于当前顾客；不要用商品编号代替。"
+        "返回按订单号可复现的演示数据，不代表真实交易，其中 status 为待付款、已付款、已发货或已签收，tracking_no 可能为空。"
+        "需要物流轨迹时，把 tracking_no 交给 query_logistics；product_id 可交给 query_product。"
+        "只读，不改变订单状态和金额。"
+    )
 
     return _order_for_id(order_id)
 
 
 @tool("query_product", args_schema=ProductIdArgs)
 def query_product(product_id: str | None = None, product_name: str | None = None) -> dict[str, object]:
-    """按商品名称或 P1000 这类演示编号查询价格、库存和规格。"""
+    (
+        "查询演示商品的价格、库存和包装规格。"
+        "product_id 取自 query_order 返回的 product_id，product_name 取自顾客原话；"
+        "同时提供两者时按 product_name 查询，通常只提供其中一个。"
+        "返回 price、stock 和 spec，按名称查询时 product_id 可能为空；"
+        "spec 为演示包装规格（标准装、家庭装、试用装），不能替代 MH 型号的技术参数。"
+        "顾客询问 MH 型号的价格或库存时可以按名称查询；"
+        "技术参数、使用方法和维护要求使用本轮知识证据，仅在本轮绑定 query_faq 且需要补查时调用 query_faq。"
+        "价格和库存均为演示数据，只读，不修改商品资料或库存。"
+    )
     return _product_for_name(product_name) if product_name else _product_for_id(product_id)
 
 
 @tool("query_logistics", args_schema=TrackingNoArgs)
 def query_logistics(tracking_no: str) -> dict[str, object]:
-    """按物流单号查询承运商、物流状态、当前位置、预计送达时间和轨迹；物流单号来自 query_order，不能传订单号。"""
+    (
+        "按物流单号查询演示物流的承运商、状态、当前位置、预计送达时间和轨迹。"
+        "tracking_no 必须来自 query_order 返回的 tracking_no，不能用订单号代替。"
+        "返回的 status 可能是已揽件、运输中、派送中、已签收或查无此单；"
+        "数据按物流单号可复现，属于演示数据，不代表承运商实时轨迹或真实送达承诺。"
+        "查无此单时只能说明没有查到，不要推测包裹位置。只读，无副作用。"
+    )
 
     return _logistics_for_tracking_no(tracking_no)
 
@@ -335,7 +386,13 @@ def query_logistics(tracking_no: str) -> dict[str, object]:
 def query_faq(
     keyword: str, knowledge: Annotated[KnowledgeBase, InjectedToolArg], category: str | None = None
 ) -> list[dict[str, object]]:
-    """按关键词查询店铺常见问题。传入顾客本轮完整问题，不丢失型号与条件。"""
+    (
+        "查询店铺知识库中的政策、商品技术参数和常见问题。"
+        "keyword 传顾客本轮完整原话，保留型号、数字和条件；"
+        "category 只在明确知道品类时填写，否则省略。"
+        "返回命中的知识块，通常包含 question、answer 和 category，空列表表示没有命中。"
+        "MH 型号的规格、使用方法和维护要求以本工具的 answer 为准。只读，无副作用。"
+    )
 
     return knowledge.search(keyword, category=category) if category else knowledge.search(keyword)
 
@@ -348,7 +405,13 @@ def create_ticket_tool(
     conversation_id: Annotated[str, InjectedToolArg],
     order_id: Annotated[str | None, InjectedToolArg] = None,
 ) -> dict[str, str]:
-    """顾客明确要求且问题描述和工单类型齐全时调用；系统先展示预览，顾客确认后才创建工单并返回工单号。"""
+    (
+        "顾客明确要求建工单，且问题描述和工单类型齐全时调用。"
+        "系统会在任何写入之前展示预览，只有顾客确认后才创建一张待处理工单并返回 ticket_no；取消或未确认不会创建。"
+        "需要关联订单时，订单号由系统按当前顾客已选定的有效订单注入，调用参数不提供也不能替换订单号。"
+        "create_ticket 发起需要顾客预览确认的建单申请；suggest_actions 只记录给顾客看的入口建议，建议本身不会建单。"
+        "只写入一张工单，不转人工，也不提交退款或改变订单状态；只有返回 ticket_no 才能告知顾客建单成功。"
+    )
 
     return create_ticket(
         database,

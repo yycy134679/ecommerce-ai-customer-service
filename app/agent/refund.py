@@ -874,3 +874,18 @@ def model_refund_case(case: Mapping[str, Any] | None) -> dict[str, Any] | None:
     result = json.loads(json.dumps(case, ensure_ascii=False))
     result.pop("processed_messages", None)
     return result
+
+
+def prompt_refund_case(case: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """模型输入只保留动作权限结论，内部路径和条件继续留在 trace。"""
+
+    result = model_refund_case(case)
+    if result is None:
+        return None
+    decision = result.get("decision") or {}
+    result["decision"] = {
+        "allowed": decision.get("allowed") is True,
+        "model_eligibility_confirmed": decision.get("model_eligibility_confirmed") is True,
+        "order_confirmation_required": decision.get("order_confirmation_required") is True,
+    }
+    return result

@@ -28,7 +28,7 @@
 
 | 服务 | 用途 | 配置 |
 | --- | --- | --- |
-| 聊天模型 | 回答、意图分类、指代消解与摘要；指代消解固定关闭思考 | `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` |
+| 聊天模型 | 回答、意图分类、指代消解与摘要 | `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` |
 | 嵌入与重排 | 把文本转成检索向量，并重排候选知识 | `EMBEDDING_API_KEY`；示例使用硅基流动 |
 | MySQL 与 Milvus | 保存业务数据、知识原文和检索副本 | 使用仓库提供的 `compose.yaml` |
 
@@ -43,7 +43,7 @@ cp .env.example .env
 
 `.env.example` 默认使用 `INTENT_BACKEND=chat`，意图分类复用聊天模型，不需要额外的 OpenRouter 密钥。需要 Jev 的独立分类或范围判断时，按[运行指南](docs/运行指南.md#jev-分类与服务范围判断)填写 `JEV_*`。
 
-思考强度作用于主力 Agent、意图聊天分类、查询扩写和后台摘要；指代消解固定关闭思考。关闭参数和结构化输出方式都需与模型服务能力匹配。程序无法识别上下文窗口时，还需填写 `MODEL_CONTEXT_WINDOW`。配置说明见 [模型接入](docs/运行指南.md#接入不同的模型)和[配置参考](docs/运行指南.md#配置参考)。
+思考强度作用于主力 Agent、意图聊天分类、指代消解、查询扩写和后台摘要。关闭参数和结构化输出方式都需与模型服务能力匹配。程序无法识别上下文窗口时，还需填写 `MODEL_CONTEXT_WINDOW`。配置说明见 [模型接入](docs/运行指南.md#接入不同的模型)和[配置参考](docs/运行指南.md#配置参考)。
 
 ### 2. 初始化数据与知识
 
@@ -183,7 +183,7 @@ dev-notes/        开发与验收记录
 
 **提示缺少 `JEV_API_KEY`？** 在 `.env` 设置 `INTENT_BACKEND=chat`，或为 `jev` / `jev_scope` 配置独立 Jev 密钥。系统环境变量优先于 `.env`，修改后重启客服。
 
-**自定义模型启动时报上下文窗口错误？** 填写该服务公布的 `MODEL_CONTEXT_WINDOW`。指代消解固定关闭思考；上游响应仍慢导致选单前超时时，可调整 `COREFERENCE_TIMEOUT_SECONDS`；本机 Qwen3.8-Flash 的配置取舍见 [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
+**自定义模型启动时报上下文窗口错误？** 填写该服务公布的 `MODEL_CONTEXT_WINDOW`。上游响应慢导致指代消解超时时，可调整 `COREFERENCE_TIMEOUT_SECONDS`；思考配置的背景见 [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
 
 **新知识查不到？** 确认材料已保存并完成向量化。用 `/kb` 检索自测查看候选与分数；重建时 `--docs` 必须指向完整知识目录，维护前先看[备份与恢复](docs/运行指南.md#六份知识文档与恢复)。
 
