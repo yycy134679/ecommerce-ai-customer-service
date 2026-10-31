@@ -1,12 +1,12 @@
 # Issue 跟踪器：GitHub
 
-新需求、spec、实现计划和任务以 GitHub issue 的形式保存，使用 `gh` CLI 读写。
+新需求和 spec 以 GitHub issue 的形式保存，使用 `gh` CLI 读写。实现计划和任务可以保存在本地文件或 GitHub issue 中。
 
 目标仓库：[`yycy134679/MewHelp-ai-customer-service`](https://github.com/yycy134679/MewHelp-ai-customer-service/issues)。在本仓库目录外操作时，加上 `--repo yycy134679/MewHelp-ai-customer-service`。
 
 ## 历史资料
 
-已有 `.scratch/` 目录及其中的 spec、计划、任务卡和探索地图保留原路径，不批量迁移。用户提供本地历史任务路径时，继续按该文件原有格式读取和更新。后续新任务在 GitHub 创建；需要引用历史资料时，在 issue 正文注明仓库相对路径。
+已有 `.scratch/` 目录及其中的 spec、计划、任务卡和探索地图保留原路径，不批量迁移。用户提供本地历史任务路径时，继续按该文件原有格式读取和更新。需要在 issue 中引用历史资料时，注明仓库相对路径。
 
 开发与验收记录继续写入 `dev-notes/<chapter-or-feature-slug>.md`，相关 issue 链接到这份记录。
 
@@ -19,7 +19,7 @@
 ## 产物位置
 
 - spec：一个 issue，正文写完整 spec，带 `ready-for-agent` 标签。
-- plan：不单独写计划文件。`to-tickets` 把计划拆成子 issue，一张 ticket 一个 issue，阻塞关系用 GitHub 原生依赖。
+- plan：可以保存为本地计划文件。使用 `to-tickets` 时，计划可以拆成子 issue，一张 ticket 一个 issue，阻塞关系用 GitHub 原生依赖。
 - 实现和验收记录：写入 `dev-notes/<chapter-or-feature-slug>.md`，在相关 issue 中链接。
 - 长期产品设计、ADR 和术语表仍在 `docs/`、`GLOSSARY.md`，不放进 issue。
 

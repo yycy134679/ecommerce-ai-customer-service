@@ -41,7 +41,7 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 
 ## 当前状态
 
-测试数量、各批验收报告、遗留问题和历史验收记录见 [状态记录](dev-notes/status.md)。任务状态以 GitHub issue 为准。
+测试数量、各批验收报告、遗留问题和历史验收记录见 [状态记录](dev-notes/status.md)。任务状态见相应的任务记录。
 
 维护知识库前，读 [六份知识文档与恢复](docs/运行指南.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
 
@@ -51,7 +51,7 @@ RAG 评估前，读 [评估运行说明](docs/评估与验收.md#rag-检索与�
 
 ### Issue tracker
 
-新需求、计划和任务使用 GitHub Issues 管理。创建、读取或更新任务前，阅读 [任务跟踪规则](docs/agents/issue-tracker.md)。
+使用 GitHub Issues 跟踪任务时，阅读 [任务跟踪规则](docs/agents/issue-tracker.md)。
 
 ### Triage labels
 
