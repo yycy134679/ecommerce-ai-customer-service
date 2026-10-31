@@ -281,5 +281,5 @@ def test_query_understanding_prompt_forbids_inventing_shipping_context():
                 return QueryPlan(normalized="运费是多少", synonyms=["邮费", "配送费"])
             return SimpleNamespace(invoke=invoke)
     QueryUnderstanding(Model()).rewrite("邮费是多少")
-    assert "退货、换货、维修、商品、地区等条件一律不得添加" in seen[0].content
+    assert "不添加顾客没有提到的退货、换货、维修、商品、地区等条件" in seen[0].content
     assert seen[1].content == "邮费是多少"

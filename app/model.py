@@ -154,9 +154,9 @@ def build_chat_model(settings: Settings, *, model_name: str | None = None) -> Ch
 
 
 def build_coreference_model(settings: Settings) -> ChatOpenAI:
-    """指代消解沿用聊天模型配置，始终关闭思考。"""
+    """指代消解沿用聊天模型的思考配置。"""
 
-    return build_chat_model(settings.model_copy(update={"llm_reasoning_effort": "none"}))
+    return build_chat_model(settings)
 
 
 def build_summary_model(settings: Settings) -> ChatOpenAI:

@@ -45,8 +45,8 @@ from .query import (
     mentioned_product_models_ordered, recent_order_ids,
 )
 from .refund import (
-    build_refund_case, finalize_refund_case, model_refund_case, refund_order_from_history,
-    request_kind,
+    build_refund_case, finalize_refund_case, model_refund_case, prompt_refund_case,
+    refund_order_from_history, request_kind,
 )
 from .state import ConversationState, TokenUsage
 from .usage import accumulate_token_usage
@@ -1195,7 +1195,7 @@ class WorkflowNodes:
                     {
                         "order_data": state.get("order_data"),
                         "recent_dialogue": self._context_dialogue(state),
-                        "refund_case": model_refund_case(refund_case),
+                        "refund_case": prompt_refund_case(refund_case),
                     }
                     if state.get("route") == ExitRoute.REFUND.value
                     else {}
@@ -1239,7 +1239,7 @@ class WorkflowNodes:
                             self.model, self.structured_output_method, "本笔订单符合退款资格。",
                             state.get("resolved_query") or state["user_message"],
                             state.get("order_data"), eligibility_sources, self._context_dialogue(state),
-                            refund_case=model_refund_case(refund_case),
+                            refund_case=prompt_refund_case(refund_case),
                         ), timeout=self.retrieval_timeout_seconds)
                         usage = accumulate_token_usage(usage, review_raw)
                         eligibility_review = [item.model_dump() for item in checked.unsupported]

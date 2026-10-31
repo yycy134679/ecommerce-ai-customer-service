@@ -3,7 +3,10 @@ from pathlib import Path
 
 from langchain_core.messages import HumanMessage
 
-from app.agent.refund import build_refund_case, finalize_refund_case, order_stage
+from app.agent.refund import (
+    build_refund_case, finalize_refund_case, model_refund_case, order_stage,
+    prompt_refund_case,
+)
 from app.agent.react import _refund_action_blocked
 from app.agent.workflow import (
     COMPLAINT_REPLY,
@@ -444,3 +447,54 @@ def test_explicit_windows_and_condition_failures_are_not_overwritten_by_neutral_
     )
     assert follow_up["customer_statements"]["received"]["status"] == "not_met"
     assert follow_up["conditions"]["item_intact"]["status"] == "not_met"
+
+
+def test_model_input_refund_case_keeps_facts_and_hides_action_permission_path():
+    order = {
+        **query_order.invoke({"order_id": "1001"}),
+        "logistics": {"status": "已揽件"},
+        "delivery_record": "物流记录显示尚未签收",
+    }
+    question = "这笔订单如果拒收，该怎样办理退货退款？"
+    case = build_refund_case(
+        order_id="1001", order_data=order, messages=messages(question),
+        sources=[policy_source(), policy_exclusion_source()], question=question,
+        today=date(2026, 10, 31),
+    )
+    finalized = finalize_refund_case(
+        case, model_eligibility_confirmed=False, order_confirmation_required=False,
+    )
+    trace_case = model_refund_case(finalized)
+    prompt_case = prompt_refund_case(finalized)
+
+    assert prompt_case is not None and trace_case is not None
+    assert set(prompt_case["decision"]) == {
+        "allowed", "model_eligibility_confirmed", "order_confirmation_required",
+    }
+    assert prompt_case["decision"] == {
+        "allowed": trace_case["decision"]["allowed"],
+        "model_eligibility_confirmed": trace_case["decision"]["model_eligibility_confirmed"],
+        "order_confirmation_required": trace_case["decision"]["order_confirmation_required"],
+    }
+    assert prompt_case["request"] == trace_case["request"]
+    assert prompt_case["order_id"] == trace_case["order_id"]
+    assert prompt_case["customer_statements"] == trace_case["customer_statements"]
+    assert prompt_case["order_facts"] == trace_case["order_facts"]
+    assert prompt_case["conditions"] == trace_case["conditions"]
+    assert prompt_case["policy_conditions"] == trace_case["policy_conditions"]
+    assert "processed_messages" not in prompt_case
+    assert trace_case["decision"]["applicable_path"] == "ordinary_return"
+    assert trace_case["decision"]["required_conditions"]
+    assert trace_case["decision"]["reasons"]
+    assert finalized["decision"]["applicable_path"] == "ordinary_return"
+    assert prompt_refund_case(None) is None
+
+    confirmed = prompt_refund_case(finalize_refund_case(
+        case, model_eligibility_confirmed=True, order_confirmation_required=True,
+    ))
+    assert confirmed is not None
+    assert confirmed["decision"] == {
+        "allowed": False,
+        "model_eligibility_confirmed": True,
+        "order_confirmation_required": True,
+    }

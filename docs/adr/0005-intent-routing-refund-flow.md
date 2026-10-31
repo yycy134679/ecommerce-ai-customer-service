@@ -40,7 +40,7 @@ prepare_turn → coreference → classify_intent
 
 物流诉求在 `fetch_logistics` 中查询本轮订单和物流结果；其他业务数据诉求经过该节点时继续原有流程。历史结果只用于理解上下文，不作为本轮物流状态。
 
-指代消解固定关闭思考，并先检查近期对话中省略的商品型号和话题；其思考参数、提示词调整与真实评估见 [ADR 0009](0009-qwen-flash-reasoning-and-tool-boundaries.md)。
+指代消解使用 `LLM_REASONING_EFFORT` 指定的思考强度，并先检查近期对话中省略的商品型号和话题；其思考参数、提示词调整与真实评估见 [ADR 0009](0009-qwen-flash-reasoning-and-tool-boundaries.md)。
 
 ### 八类意图
 

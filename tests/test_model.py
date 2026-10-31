@@ -119,19 +119,18 @@ def test_thinking_options_in_outgoing_request(effort, purpose, model_name, disab
         ("deepseek-chat", {"thinking": {"type": "disabled"}}),
     ],
 )
-def test_coreference_always_disables_thinking(effort, model_name, disable_payload):
+def test_coreference_uses_configured_thinking(effort, model_name, disable_payload):
     settings = _settings(llm_model=model_name, llm_reasoning_effort=effort)
-    payload = _request_payload_for(build_coreference_model(settings))
-    for key, value in disable_payload.items():
-        assert payload[key] == value
-    assert "reasoning_effort" not in payload
-    assert (set(payload) & {"thinking", "enable_thinking"}) == set(disable_payload)
-    assert settings.llm_reasoning_effort == effort
-    chat_payload = _request_payload_for(build_chat_model(settings))
+    model = build_coreference_model(settings)
+    payload = model._get_request_payload([HumanMessage(content="你好")])
     if effort == "none":
-        assert all(chat_payload[key] == value for key, value in disable_payload.items())
+        assert payload["extra_body"] == disable_payload
+        assert "reasoning_effort" not in payload
     else:
-        assert chat_payload["reasoning_effort"] == effort
+        assert payload["reasoning_effort"] == effort
+        assert "thinking" not in payload
+        assert "enable_thinking" not in payload
+    assert settings.llm_reasoning_effort == effort
 
 
 def test_thinking_switch_uses_each_models_own_name():

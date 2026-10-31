@@ -10,7 +10,7 @@
 
 开启思考后，首次退款复测的指代消解超过原有 5 秒预算，超时回退后跳过选单。因此增加独立的 `COREFERENCE_TIMEOUT_SECONDS`，默认仍为 5 秒，本机设为 30 秒；意图分类和 Jev 的原有超时不变。`LLM_REASONING_EFFORT` 继续由聊天、意图聊天模型和后台摘要共用，开启思考会增加等待和 token 消耗。
 
-后续调整：生产和真实流程评估的指代消解继续使用相同的聊天模型名称和服务，但固定关闭思考，不再跟随 `LLM_REASONING_EFFORT`。Qwen 模型发送 `enable_thinking=false`；其他上游发送 DeepSeek 兼容的 `thinking.type=disabled`，需要上游支持该字段。主力 Agent、意图聊天分类、退款售后查询扩写和后台摘要继续使用 `LLM_REASONING_EFFORT`。独立超时 `COREFERENCE_TIMEOUT_SECONDS` 及默认 5 秒不变，上文的本机 30 秒验收配置保留。意图评估和 `compare_intents` 的流程评估使用生产配置中的指代超时与历史窗口；历史运行与报告保持原样。
+生产和真实流程评估的指代消解使用聊天模型名称、服务及 `LLM_REASONING_EFFORT`。主力 Agent、意图聊天分类、退款售后查询扩写和后台摘要共用该强度。设置为 `none` 时，Qwen 模型发送 `enable_thinking=false`，其他上游发送 DeepSeek 兼容的 `thinking.type=disabled`，需要上游支持对应字段。指代消解的独立超时由 `COREFERENCE_TIMEOUT_SECONDS` 设置，默认 5 秒；意图评估和 `compare_intents` 的流程评估使用生产配置中的指代超时与历史窗口。
 
 指代消解先检查原话是否省略了近期对话中的商品型号或话题，再判断是否需要原样保留；口语明确表达退款等售后诉求但缺少检索词时，补充对应业务词。历史没有明确依据或多个对象无法确定时不猜测，订单号来源校验及调用失败回退继续沿用 [ADR 0005](0005-intent-routing-refund-flow.md#指代消解与改写合一)。
 
