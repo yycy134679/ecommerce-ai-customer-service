@@ -25,6 +25,14 @@ def split_clauses(query: str) -> list[str]:
     return parts if len(parts) >= 2 else [query]
 
 
+def retrieval_clauses(keyword: str, normalized: str) -> list[str]:
+    """检索实际使用的子句：先拆改写句；改写句拆不开且与原句不同，再拆原句。"""
+    clauses = split_clauses(normalized)
+    if len(clauses) < 2 and normalized != keyword:
+        clauses = split_clauses(keyword)
+    return clauses
+
+
 def _merge_round_robin(clause_results: list[list[dict[str, object]]]) -> list[dict[str, object]]:
     """各子句轮流出一条，按知识块去重；同一章节的后续知识块挪到末尾。"""
     merged: list[dict[str, object]] = []
@@ -283,9 +291,7 @@ class KnowledgeBase:
                 normalized, expanded, plan = self.understanding.rewrite_with_plan(keyword)
             else:
                 normalized, expanded, plan = keyword, keyword, None
-            clauses = split_clauses(normalized)
-            if len(clauses) < 2 and normalized != keyword:
-                clauses = split_clauses(keyword)
+            clauses = retrieval_clauses(keyword, normalized)
             if len(clauses) >= 2:
                 return self._search_clauses(
                     keyword, normalized, expanded, clauses, category, strategy, plan

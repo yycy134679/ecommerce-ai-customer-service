@@ -87,9 +87,9 @@ class EvaluationEngine:
             raise ValueError("评估向量快照数量不一致")
 
     async def plan(self, case):
-        from ..knowledge.retrieval import split_clauses
+        from ..knowledge.retrieval import retrieval_clauses
         normalized, expanded = await self.understanding.arewrite(case["query"])
-        queries = list(dict.fromkeys([normalized, *split_clauses(normalized)]))
+        queries = list(dict.fromkeys([normalized, *retrieval_clauses(case["query"], normalized)]))
         values = await asyncio.gather(*(asyncio.to_thread(self.embeddings.embed_query, query) for query in queries))
         vectors = dict(zip(queries, values))
         return {"normalized": normalized, "expanded": expanded, "vector": vectors[normalized], "vectors": vectors}
