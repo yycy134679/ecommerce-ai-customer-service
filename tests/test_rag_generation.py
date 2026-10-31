@@ -141,7 +141,11 @@ def test_judge_retry_reuses_persisted_answer_and_skips_completed(tmp_path, monke
         return judgment().model_dump(), {"answer_coverage": 1}
     monkeypatch.setattr(generation_pass, "generate", generate)
     monkeypatch.setattr(generation_pass, "judge", judge)
-    for _ in range(3):
+    asyncio.run(generation_pass.run(engine, storage, "r", cases, run, lambda _: False))
+    failed = storage.results("r")[0]
+    assert failed["error"] == "judge：ValueError: 格式错误"
+    assert calls == {"generation": 1, "judge": 1}
+    for _ in range(2):
         asyncio.run(generation_pass.run(engine, storage, "r", cases, run, lambda _: False))
     assert calls == {"generation": 1, "judge": 2}
     assert run["generation_completed"] == 1 and run["generation_failed"] == 0
@@ -168,9 +172,8 @@ def test_concurrency_and_per_case_failure_isolation(tmp_path, monkeypatch):
     monkeypatch.setattr(generation_pass, "judge", judge)
     asyncio.run(generation_pass.run(engine, storage, "r", cases, run, lambda _: False))
     assert peak == 2
-    assert run["generation_completed"] == 6 and run["generation_failed"] == 1
-    failed = next(r for r in storage.results("r") if r["status"] == "failed")
-    assert "TimeoutError" in failed["error"] and "metrics" not in failed
+    assert run["generation_completed"] == 7 and run["generation_failed"] == 0
+    assert calls == 8
 
 
 def test_stop_after_generation_keeps_answer_and_does_not_start_waiting_cases(tmp_path, monkeypatch):

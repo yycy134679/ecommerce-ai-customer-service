@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from ..knowledge.retrieval import KnowledgeBase
 from .data import STRATEGIES
 from .engine import FixedEmbeddings, FixedUnderstanding
-from .execution import EvaluationStopped, model_step, progress_message
+from .execution import EvaluationStopped, exception_details, model_step, progress_message, retry_step
 
 
 def now():
@@ -40,7 +40,7 @@ async def run(engine, storage, run_id, cases, run, cancelled, concurrency=10, on
             except EvaluationStopped:
                 return
             except Exception as exc:
-                plan_error = type(exc).__name__
+                plan_error = exception_details(exc, engine.settings)
             for strategy in strategies:
                 if cancelled(run_id):
                     break
@@ -54,10 +54,15 @@ async def run(engine, storage, run_id, cases, run, cancelled, concurrency=10, on
                                        strategy=strategy, understanding=FixedUnderstanding(plan), reranker=engine.reranker,
                                        guard=engine.guard, min_score=engine.settings.retrieval_min_score,
                                        rerank_min_score=engine.settings.rerank_min_score)
-                    hits = await asyncio.to_thread(kb.search_with_scores, case["query"])
+                    hits = await retry_step(
+                        lambda: asyncio.to_thread(kb.search_with_scores, case["query"]),
+                        lambda: cancelled(run_id),
+                    )
                     row.update(status="completed", hits=hits[:10])
+                except EvaluationStopped:
+                    break
                 except Exception as exc:
-                    row.update(status="failed", hits=[], error=plan_error or type(exc).__name__)
+                    row.update(status="failed", hits=[], error=plan_error or exception_details(exc, engine.settings))
                 storage.save_retrieval(run_id, row)
                 key = (case["id"], strategy)
                 if row["status"] == "completed":

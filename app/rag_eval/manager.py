@@ -13,6 +13,7 @@ from .report import build, markdown
 from .retrieval_pass import run as run_retrieval
 from .storage import RunStorage
 from .generation_pass import run as run_generation
+from .execution import exception_details
 from ..knowledge.evidence_policy import RUBRIC_VERSION
 
 
@@ -210,7 +211,7 @@ class EvaluationManager:
             else:
                 run.update(status="completed_with_errors" if failures else "completed", message="评估结束")
         except Exception as exc:
-            run.update(status="interrupted", message=f"评估准备失败：{type(exc).__name__}；可修复后继续", updated_at=now())
+            run.update(status="interrupted", message=f"评估准备失败：{exception_details(exc, self.settings)}；可修复后继续", updated_at=now())
         finally:
             if engine is not None:
                 engine.database.engine.dispose()

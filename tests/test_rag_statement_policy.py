@@ -13,7 +13,7 @@ from app.db.models import LowConfidenceQuestion
 from app.knowledge.answering import EvidenceAnswer, EvidenceGuard, REFUSAL
 from app.knowledge.evidence_policy import FACTUAL_BOUNDARIES, GENERATION_INSTRUCTIONS, JUDGE_INSTRUCTIONS, RUBRIC_VERSION
 from app.rag_eval import generation_pass, judging
-from app.rag_eval.ledger import ClaimLedger, case_record
+from app.rag_eval.ledger import case_record
 from app.rag_eval.manager import EvaluationManager
 from app.rag_eval.storage import RunStorage
 from fastapi.testclient import TestClient
@@ -268,12 +268,12 @@ def test_distorted_judge_failure_retry_reuses_saved_generation(tmp_path, monkeyp
     run = dict(id='r', generation_total=1, total=4)
     asyncio.run(generation_pass.run(engine, store, 'r', [case], run, lambda _: False))
     row = store.results('r')[0]
-    assert row['status'] == 'failed' and row['stage'] == 'judge' and 'metrics' not in row
+    assert row['status'] == 'completed' and row['stage'] == 'judge'
     assert row['generation'] == generation
-    assert ClaimLedger(store).listing('r')['total'] == 0
+    assert calls == ['generation'] and len(model.requests) == 2
+    assert row['judgment']['rubric_version'] == RUBRIC_VERSION
     asyncio.run(generation_pass.run(engine, store, 'r', [case], run, lambda _: False))
     assert calls == ['generation'] and len(model.requests) == 2
-    assert store.results('r')[0]['judgment']['rubric_version'] == RUBRIC_VERSION
 
 
 def test_policy_is_snapshotted_and_changed_implementation_blocks_resume(make_app, tmp_path):

@@ -10,6 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_
 from ..knowledge.evidence_policy import JUDGE_INSTRUCTIONS, RUBRIC_VERSION
 
 
+class JudgeValidationError(ValueError):
+    """裁判输出未通过业务校验。"""
+
+
 class PointJudgment(BaseModel):
     model_config = ConfigDict(extra="forbid")
     point_id: StrictInt = Field(ge=1)
@@ -82,8 +86,14 @@ def validate_core_reviews(case, generation, reviews):
     answer = "".join(generation["answer"].split())
     for item in items:
         quote = "".join(item.question_quote.split())
-        if item.id in ids or not quote or quote not in question or quote in questions:
-            raise ValueError("核心事项编号或问题摘录无效、重复")
+        if item.id in ids:
+            raise JudgeValidationError(f"核心事项编号重复：{item.id}")
+        if not quote:
+            raise JudgeValidationError(f"核心事项 {item.id} 的问题摘录为空")
+        if quote not in question:
+            raise JudgeValidationError(f"核心事项 {item.id} 的问题摘录不是连续原文：{item.question_quote!r}")
+        if quote in questions:
+            raise JudgeValidationError(f"核心事项 {item.id} 的问题摘录重复：{item.question_quote!r}")
         ids.add(item.id)
         questions.add(quote)
         if not item.reason.strip():
@@ -151,8 +161,13 @@ async def judge(model, method: str, case: dict, generation: dict) -> tuple[dict,
         }, ensure_ascii=False)),
     ])
     result = JudgeResponseV4.model_validate(result)
-    facts = factual_judgment(result, generation["answer"])
-    metrics = score(case, generation, facts, rubric_version=RUBRIC_VERSION, core_reviews=result.core_reviews)
+    try:
+        facts = factual_judgment(result, generation["answer"])
+        metrics = score(case, generation, facts, rubric_version=RUBRIC_VERSION, core_reviews=result.core_reviews)
+    except JudgeValidationError:
+        raise
+    except ValueError as exc:
+        raise JudgeValidationError(str(exc)) from exc
     return {**facts.model_dump(), "rubric_version": RUBRIC_VERSION,
             "core_reviews": [item.model_dump() for item in result.core_reviews],
             "core_abstained": all(item.status == "unknown" for item in result.core_reviews),

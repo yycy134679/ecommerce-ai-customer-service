@@ -4,9 +4,9 @@ from __future__ import annotations
 import asyncio
 
 from ..knowledge.answering import answer_from_evidence, citation_sources, final_answer
-from .judging import judge
+from .judging import JudgeValidationError, judge
 from .retrieval_pass import now
-from .execution import EvaluationStopped, model_step, progress_message
+from .execution import EvaluationStopped, exception_details, model_step, progress_message, transient_error
 
 
 async def generate(engine, query: str, hits: list[dict]) -> dict:
@@ -58,12 +58,13 @@ async def run(engine, storage, run_id, cases, run, cancelled, ready=None):
             row["stage"] = "judge"
             judgment, metrics = await model_step(
                 engine, lambda: judge(engine.model, engine.settings.structured_output_method, case, row["generation"]),
-                lambda: cancelled(run_id))
+                lambda: cancelled(run_id),
+                retryable=lambda exc: isinstance(exc, JudgeValidationError) or transient_error(exc))
             row.update(status="completed", judgment=judgment, metrics=metrics)
         except EvaluationStopped:
             return
         except Exception as exc:
-            row.update(status="failed", error=f"{row['stage']}：{type(exc).__name__}")
+            row.update(status="failed", error=f"{row['stage']}：{exception_details(exc, engine.settings)}")
         storage.save_result(run_id, row)
         progress()
 

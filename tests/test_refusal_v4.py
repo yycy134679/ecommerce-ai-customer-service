@@ -1,6 +1,10 @@
 """固定裁判输出，验证程序对核心事项和事实的计分。"""
+import asyncio
+from types import SimpleNamespace
+
 import pytest
-from app.rag_eval.judging import AnswerJudgment, score
+from app.rag_eval.execution import exception_details, model_step, transient_error
+from app.rag_eval.judging import AnswerJudgment, JudgeValidationError, score
 
 
 def review(q, status, quote=None, id=1):
@@ -58,6 +62,54 @@ def test_original_a28_and_d13_and_pure_refusal():
 def test_invalid_reviews_fail(reviews):
     with pytest.raises(ValueError):
         run('是否包邮', '未知', reviews)
+
+
+@pytest.mark.parametrize(('reviews', 'message'), [
+    ([review('是否包邮', 'unknown', '未知', 1), review('包邮', 'unknown', '未知', 1)], '编号重复：1'),
+    ([review('是否包邮', 'unknown', '未知', 1), review('是否包邮', 'unknown', '未知', 2)], '摘录重复'),
+    ([review('不同的问法', 'unknown', '未知', 1)], '不是连续原文'),
+])
+def test_core_review_validation_reports_specific_reason(reviews, message):
+    with pytest.raises(JudgeValidationError, match=message):
+        run('是否包邮', '未知', reviews)
+
+
+def test_judge_validation_retry_rechecks_and_reports_failure():
+    reviews = [review('不存在', 'unknown', '未知')]
+    attempts = 0
+
+    async def operation():
+        nonlocal attempts
+        attempts += 1
+        return run('是否包邮', '未知', reviews)
+
+    async def execute():
+        engine = SimpleNamespace(settings=SimpleNamespace(rag_eval_concurrency=1))
+        with pytest.raises(JudgeValidationError) as failure:
+            await model_step(engine, operation, lambda: False,
+                             retryable=lambda exc: isinstance(exc, JudgeValidationError) or transient_error(exc))
+        assert '不存在' in exception_details(failure.value, engine.settings)
+
+    asyncio.run(execute())
+    assert attempts == 2
+
+
+def test_judge_validation_retry_succeeds_with_valid_review():
+    attempts = 0
+
+    async def operation():
+        nonlocal attempts
+        attempts += 1
+        question = '不存在' if attempts == 1 else '是否包邮'
+        return run('是否包邮', '未知', [review(question, 'unknown', '未知')])
+
+    async def execute():
+        engine = SimpleNamespace(settings=SimpleNamespace(rag_eval_concurrency=1))
+        return await model_step(engine, operation, lambda: False,
+                                retryable=lambda exc: isinstance(exc, JudgeValidationError) or transient_error(exc))
+
+    assert asyncio.run(execute())['correct_refusal'] == 1
+    assert attempts == 2
 
 
 def test_partial_answer_keeps_coverage():
