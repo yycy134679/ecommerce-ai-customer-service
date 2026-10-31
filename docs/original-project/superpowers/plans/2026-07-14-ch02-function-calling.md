@@ -18,7 +18,7 @@
 - LLM 链路沿用 ch01:应用层 `ChatOpenAI` 说 OpenAI 协议,直连 `CHAT_BASE_URL` 指定的上游;个别模型对 `temperature` 有限制(glm 只接受 `temperature=1`)。
 - 单轮硬约束对两个出口都成立:收敛那步**不** `bind_tools`,天然收敛,不出现第二轮工具执行;流式出口收敛用 `astream` 逐 token。
 - `create_ticket.conversation_id` 由系统注入(`InjectedToolArg`),**不暴露给模型**;写类工具(`create_ticket`)**不自动重试**。
-- 建表以 [sql/ch02-ddl.sql](sql/ch02-ddl.sql) 为**权威**,ORM 只映射、**不用 `metadata.create_all`**。
+- 建表以 `sql/ch02-ddl.sql` 为**权威**,ORM 只映射、**不用 `metadata.create_all`**。
 - `/api/chat` 升级为带工具链的 SSE 流式主入口(见 Task 12);`/api/extract`、`app/core/llm.py` **保持 ch01 原样**。内存 `SessionStore` 与 `CUSTOMER_SERVICE_PROMPT` 弃用但**不删文件**(chat 不再引用)。
 - 前端聊天页改造走 **Vibe Coding**(不套 brainstorm/TDD/code review);验收在浏览器聊天页跑三条。
 - 涉及库 API 已在计划前用 Context7 核对(LangChain 1.3 / SQLAlchemy 2.0);实现中若遇 API 偏差以官方文档+实测为准。

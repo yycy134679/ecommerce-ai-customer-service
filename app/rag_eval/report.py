@@ -97,7 +97,6 @@ def build(run: dict, results: list[dict], ledger_state: dict | None = None, retr
         for strategy in STRATEGIES:
             scope = (lambda row: True) if key == "overall" else (lambda row: row["case"]["bucket"] == key)
             retrieval_group = [row for row in retrieval_rows if row["strategy"] == strategy and scope(row)]
-            answer_group = [row for row in rows if row["result"]["strategy"] == strategy and scope(row)]
             values = {
                 "mrr": [row["retrieval"]["mrr"] for row in retrieval_group],
                 "recall@5": [row["retrieval"]["recall@5"] for row in retrieval_group],

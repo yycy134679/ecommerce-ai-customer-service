@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.db.models import KnowledgeChunk
 from app.rag_eval.data import load_dataset, ranking_metrics, summarize
-from app.rag_eval.engine import EvaluationEngine, knowledge_snapshot
+from app.rag_eval.engine import EvaluationEngine
 from app.rag_eval.manager import EvaluationManager, EvaluationBusy
 from tests.fakes import FakeChatModel
 from tests.helpers import index_chunks

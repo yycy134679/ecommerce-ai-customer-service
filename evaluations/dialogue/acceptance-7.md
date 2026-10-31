@@ -159,4 +159,4 @@
 
 每组记录：编号、运行时间、项目版本、模型与思考配置、订单和数据前提、完整提问、完整回复、工具结果、来源、动作、暂停恢复事件、逐轮判断和失败原因。判定使用通过、未通过、不适用或运行失败；不适用和运行失败不算通过。旧报告不覆盖。
 
-本文件包含对话与核对重点，尚未写入自动验收脚本。真实模型运行结果见[本次七组验收报告](../../data/dialogue-acceptance/20261030-232753/report.md)，数据目录不纳入 Git。
+本文件包含对话与核对重点；组定义见 [groups-batch1.json](groups-batch1.json)，自动运行使用 `uv run python -m scripts.dialogue_acceptance all --groups evaluations/dialogue/groups-batch1.json --run-id 20261031-example`。真实模型运行结果见[本次七组验收报告](../../docs/reports/20261030-232753/report.md)，运行方法见[评估与验收](../../docs/评估与验收.md#多轮对话验收需用户授权)。

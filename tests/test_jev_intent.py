@@ -43,7 +43,7 @@ def decision(label="物流", *, confidence=.8):
 
 @pytest.fixture
 def jev_http(monkeypatch):
-    import app.tools.mcp_client  # 在替换 httpx.AsyncClient 前加载 MCP 类型注解。
+    import app.tools.mcp_client  # noqa: F401  # 在替换 httpx.AsyncClient 前加载 MCP 类型注解。
     original = httpx.AsyncClient
     requests, transports = [], []
 

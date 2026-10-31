@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Callable
+from typing import Callable
 from uuid import uuid4
 
 from langchain_core.messages import HumanMessage

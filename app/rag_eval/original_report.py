@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .original_caliber import (
-    ABSENT_BUCKET, BUCKET_LABELS, GRADED_BUCKETS, STRATEGIES, STRATEGY_LABELS,
+    BUCKET_LABELS, GRADED_BUCKETS, STRATEGIES, STRATEGY_LABELS,
 )
 from .original_usage import summarize_usage
 from .report import case_retrieval

@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 
 from app.agent.intent import INTENT_CRITERIA, SCOPE_QUESTION
 from app.agent.workflow import OTHER_REPLY, SCOPE_FALLBACK, WorkflowNodes, route_for_intent
-from app.config import Settings
 from app.model import build_intent_model
 from tests.fakes import FakeChatModel
 from tests.test_jev_intent import decision, jev_http, settings

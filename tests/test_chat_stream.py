@@ -112,7 +112,7 @@ def test_http_rejects_too_many_input_tokens_without_clearing_pause(make_app):
 
 
 def test_run_turn_rejects_too_many_input_tokens_before_model_or_audit(make_app):
-    from app.agent.runtime import UserInputTooLong
+    from app.services.context import UserInputTooLong
 
     model = FakeChatModel(
         structured_args={"intent": "订单", "confidence": 0.95},

@@ -5,7 +5,7 @@ import asyncio
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Iterable, Sequence, cast
+from typing import Any, Sequence, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
@@ -13,7 +13,7 @@ from langchain_core.runnables import RunnableLambda
 from app.agent.state import ConversationState, reset_turn_fields
 from app.agent.query import CoreferenceDecision
 from app.knowledge.understanding import QueryExpansion
-from app.agent.workflow import IntentDecision, IntentLabel, WorkflowNodes
+from app.agent.workflow import IntentLabel, WorkflowNodes
 
 
 INTENT_LABELS: tuple[str, ...] = tuple(item.value for item in IntentLabel)

@@ -69,7 +69,7 @@ scripts/               # eval_agent.py / demo_agent.sh
 
 ## 数据模型(4 张表)
 
-以 [sql/ch02-ddl.sql](sql/ch02-ddl.sql) 为权威;ORM 只映射,不用 `create_all`。DDL/seed 均自带 `SET NAMES utf8mb4`——否则 docker mysql client 默认 latin1 会把中文 ENUM 值/数据 double-encode 存成乱码。
+以 `sql/ch02-ddl.sql` 为权威;ORM 只映射,不用 `create_all`。DDL/seed 均自带 `SET NAMES utf8mb4`——否则 docker mysql client 默认 latin1 会把中文 ENUM 值/数据 double-encode 存成乱码。
 
 | 表 | 主键 | 关键字段 | 说明 |
 |---|---|---|---|

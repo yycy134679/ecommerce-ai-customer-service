@@ -1,6 +1,5 @@
 """从聊天接口和统一引擎验证第八章的外部行为。"""
 import asyncio
-import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +7,6 @@ from langchain_core.tools import tool
 from sqlalchemy import select
 
 from app.db.models import ToolAuditLog
-from app.repositories.conversations import ensure_conversation
 from app.tools.executor import ToolContext, execute_tool
 from app.tools.registry import ToolRegistry, ToolSpec
 from tests.fakes import FakeChatModel

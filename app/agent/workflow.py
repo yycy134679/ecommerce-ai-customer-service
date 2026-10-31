@@ -37,7 +37,7 @@ from ..tools.executor import ToolContext, execute_tool
 from ..tools.registry import ToolRegistry
 from .intent import (
     ChatIntentClassifier, IntentClassifier, IntentClassificationError,
-    IntentDecision, IntentLabel, INTENT_PROMPT,
+    IntentLabel,
 )
 from .query import (
     COREFERENCE_PROMPT, CoreferenceDecision, explicit_selected_order_id,

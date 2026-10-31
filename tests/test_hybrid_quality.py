@@ -14,7 +14,6 @@ from app.knowledge.reranking import edge_order, RemoteReranker
 from app.knowledge.retrieval import KnowledgeBase
 from app.knowledge.understanding import QueryUnderstanding, QueryPlan
 from app.knowledge.vector_store import MilvusVectorStore
-from app.repositories import knowledge as repo
 from tests.fakes import FakeChatModel
 from tests.helpers import chat, index_chunks
 

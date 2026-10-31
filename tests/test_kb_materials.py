@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import threading
-import time
 from pathlib import Path
 
 import httpx
@@ -12,7 +11,6 @@ from sqlalchemy import select
 
 from app.db.models import KnowledgeChunk
 from app.knowledge.build import build_knowledge
-from app.knowledge.chunking import parse_markdown
 from app.knowledge.materials import MAX_MATERIAL_BYTES, MaterialNotFound
 from app.knowledge.text import content_hash
 from app.repositories import knowledge as repo

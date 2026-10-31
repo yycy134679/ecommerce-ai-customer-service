@@ -9,7 +9,6 @@ from ..db.database import Database
 from ..repositories import knowledge as repo
 from .chunking import (
     SUPPORTED_CONTENT_TYPES,
-    ChunkDraft,
     ParsedDocument,
     parse_document,
     parse_markdown,

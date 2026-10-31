@@ -1,6 +1,7 @@
 """LangGraph 对话状态、运行骨架、确定性节点与 ReAct 节点。"""
 
 from .graph import build_conversation_graph
+from .intent import IntentDecision
 from .react import (
     AGENT_FALLBACK,
     AGENT_FINAL,
@@ -15,7 +16,6 @@ from .workflow import (
     AuditResult,
     EvidenceGateDecision,
     ExitRoute,
-    IntentDecision,
     IntentLabel,
     WorkflowNodes,
     build_audit_messages,
