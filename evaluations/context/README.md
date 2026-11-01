@@ -22,7 +22,7 @@ uv run python -m scripts.context_acceptance --live --output data/context-accepta
 uv run python -m scripts.context_acceptance --live --only-id expansion-context-01 --only-id answer-context-08 --output data/context-selected-new
 ```
 
-输出包含 `config.json`、`inputs.jsonl`、`results.jsonl` 和 `report.json`。配置摘要记录模型、推理强度、案例与相关源码的 SHA-256；指代模型按项目配置固定关闭思考。每项结果保留输入、实际输出、确定性检查和语义裁判的原文依据。任何判分失败返回退出码 1；模型或协议错误直接终止。每次运行使用新目录，历史结果保留原样。
+输出包含 `config.json`、`inputs.jsonl`、`results.jsonl` 和 `report.json`。配置摘要记录模型、推理强度、案例与相关源码的 SHA-256；指代模型沿用 `LLM_REASONING_EFFORT`。每项结果保留输入、实际输出、确定性检查和语义裁判的原文依据。任何判分失败返回退出码 1；模型或协议错误直接终止。每次运行使用新目录，历史结果保留原样。
 
 ## 判断标准
 

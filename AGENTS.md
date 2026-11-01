@@ -19,7 +19,7 @@ uv run uvicorn app.main:app --reload --reload-include '.env' --port 8000
 uv run pytest -q
 ```
 
-只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`；后台从 `/admin` 进入，另有 `/kb`、`/review`、`/observability` 和 `/rag-eval`。已有环境升级见 [运行指南](docs/运行指南.md#从第八章升级)，Langfuse 独立启停见 [第九章运行说明](docs/运行指南.md#观测与数据飞轮)。
+只运行一个应用进程，避免多个进程写同一个 `CHECKPOINT_PATH` 文件。聊天页为 `http://127.0.0.1:8000/`；后台从 `/admin` 进入，另有 `/kb`、`/review`、`/observability` 和 `/rag-eval`。已有环境升级见 [运行指南](docs/运行指南.md#已有环境升级与配置)，Langfuse 独立启停见 [第九章运行说明](docs/运行指南.md#观测与数据飞轮)。
 
 ## 使用的技术
 
@@ -43,7 +43,7 @@ Python 3.12（项目环境）、FastAPI、LangChain、LangGraph、MCP Python SDK
 
 测试数量、各批验收报告、遗留问题和历史验收记录见 [状态记录](dev-notes/status.md)。任务状态见相应的任务记录。
 
-维护知识库前，读 [六份知识文档与恢复](docs/运行指南.md#六份知识文档与恢复)，保留备份和旧集合；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
+维护知识库前，读 [知识文档、备份与恢复](docs/运行指南.md#知识文档备份与恢复)，保留备份、旧集合和 `knowledge/kb-*.md`；旧演示历史保持离线，不参与当前宠物知识库的挖掘。
 
 RAG 评估前，读 [评估运行说明](docs/评估与验收.md#rag-检索与生成质量评估) 和[原项目 300 题](evaluations/original/eval_ch04.jsonl)；分流、指代或扩写评估前，读 [意图评估说明](evaluations/intents/README.md)。真实模型评估需用户授权；知识、标注、模型、阈值或相关实现变化后新建运行，旧报告和快照保持原样。RAG 页面保持报告和个案台账，不增加全部题目的逐题明细。
 

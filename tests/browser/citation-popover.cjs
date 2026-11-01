@@ -113,7 +113,7 @@ test('引用浮层：来源映射、关闭方式、键盘、边界与手机', as
     assert.equal(await panel.count(), 1);
     assert.ok(await panel.locator('.source-original').evaluate(node => node.scrollHeight > node.clientHeight && node.scrollTop > 0));
     await citations.nth(1).click(); await closed();
-    await citations.nth(0).click(); await page.locator('.room-head h1').click(); await closed();
+    await citations.nth(0).click(); await page.locator('.topbar .live-dot').click(); await closed();
     await citations.nth(0).focus(); await page.keyboard.press('Enter');
     await page.keyboard.press('Escape'); await closed();
     assert.ok(await citations.nth(0).evaluate(node => document.activeElement === node));

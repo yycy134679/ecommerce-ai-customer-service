@@ -59,7 +59,7 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | 工具 | 入参 | 返回与约束 |
 | --- | --- | --- |
 | `query_order` | `order_id` | 订单状态、商品、金额和 `tracking_no`；`shipping_city` 当前未填充；状态为待付款、已付款、已发货或已签收，待付款和已付款订单的 `tracking_no` 为空；只允许查询当前演示顾客名下订单，陌生订单按权限拒绝返回“没有找到您的这笔订单” |
-| `query_logistics`（物流 MCP） | `tracking_no` | 承运商、状态、当前位置、预计送达和轨迹；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
+| `query_logistics`（物流 MCP） | `tracking_no` | 状态、当前位置和轨迹；`TRK` 单号另返回承运商和预计送达，`SF` 单号返回 `carrier_code`，承运商名称和预计送达为空；订单号不能替代物流单号，传订单号会在参数校验阶段被拒绝 |
 | `query_product` | `product_id` 或 `product_name`，至少提供一个；同时提供时按名称查询 | 演示价格、库存与包装规格 `spec`；`product_name` 支持商品名称和 MH- 型号；包装规格不能替代型号技术参数，技术参数与使用维护使用知识证据 |
 | `query_faq` | `keyword`、可选 `category` | 业务数据出口的常见问题工具；成功结果会按知识块 ID 去重并映射为 `sources`；知识和退款售后出口不绑定，由强制检索代替 |
 | `query_warranty`（售后 MCP） | 顾客提供、选定或已查询确认的 `order_id` | 按订单号生成的独立演示在保状态和保修期限，不读取真实保修或工单记录；具体政策以知识证据为准 |
@@ -171,7 +171,7 @@ Agent 按当前注册快照和出口规则绑定工具。知识出口不绑定 `
 | `GET /api/rag-eval/runs/{run_id}/ledger/{case_id}/{strategy}` | 个案详情、裁判陈述和证据 |
 | `PUT /api/rag-eval/runs/{run_id}/ledger/{case_id}/{strategy}/claims/{claim_index}` | 保存单条人工结论和可选备注 |
 
-创建运行和续跑受理返回 202，停止请求返回当前运行状态。运行、题目或个案不存在返回 404；有运行正在进行等冲突返回 409；题集、模式、标注或导出格式不合约定返回 422；导出仅支持 `json` 和 `markdown`。
+创建运行和续跑受理返回 202；停止请求返回受理提示，当前组合结束后停止，运行状态通过详情或进度接口查询。运行、题目或个案不存在返回 404；有运行正在进行等冲突返回 409；题集、模式、标注或导出格式不合约定返回 422；导出仅支持 `json` 和 `markdown`。
 
 `GET /api/rag-eval/runs/{run_id}` 返回总体 `summary`、分桶 `buckets` 和逐题原始 `results`；`GET /api/rag-eval/runs/{run_id}/progress` 沿用汇总，但裁剪逐题字段。某策略混用裁判版本时，对应汇总设 `mixed_versions:true`，答案覆盖、完整回答、忠实度、可答误拒和拒答通过率均为 `null`，有效样本数为 0；检索指标与原始分数继续保留。
 

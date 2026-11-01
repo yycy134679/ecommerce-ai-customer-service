@@ -6,9 +6,9 @@
 
 用 `--ids B1` 运行单题，用 `--buckets B_model` 运行一个桶，用 `--resume RUN_ID` 继续同一配置的运行。结果保存在 `data/rag-eval`，页面可导出逐题 JSON 和分桶 Markdown 报告。
 
-`dataset.json` 和 `corpus/` 是上一轮 20 题演示材料，[pet300-v2](pet300/README.md) 是迁移前的 300 题及修正标注；它们保留供历史记录引用。当前入口使用更新后的运费标注和运行时在线知识快照。
+[pet300-v2](pet300/README.md) 是迁移前的 300 题及修正标注，保留供历史报告使用。当前入口使用更新后的运费标注和运行时在线知识快照。
 
-第九章的 `eval-flywheel` 命令复用同一评估引擎，完整成功后将汇总写入 MySQL `eval_runs`。原项目题集的 `calibrate-confidence` 只使用人工确认、未标记冲突的拒答标注；迁移后原有阈值尚未重新校准。该命令默认读取 `evaluations/original/calibration-review.json`，该文件当前不存在，未建立前会直接报错。命令和续跑方式见[运行指南](../docs/运行指南.md#观测与数据飞轮)。
+网页和 `eval-flywheel` 作业的全量端到端评估完整成功后，汇总写入 MySQL `eval_runs`，观测页据此显示趋势。置信度校准、补写趋势和续跑方式见[运行指南](../docs/运行指南.md#生成报表与定期运行)。
 
 意图分流、指代补全和退款扩写使用独立标注集与脚本，见[意图评估说明](intents/README.md)。
 

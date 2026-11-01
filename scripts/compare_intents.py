@@ -278,7 +278,7 @@ def main(argv=None) -> int:
         'jev_instructions_sha256': hashlib.sha256(INTENT_INSTRUCTIONS.encode()).hexdigest(),
         'models': {'chat': settings.intent_model or settings.llm_model, 'jev': settings.jev_model},
         'temperature': settings.llm_temperature, 'reasoning_effort': settings.llm_reasoning_effort,
-        'coreference_reasoning_effort': 'none',
+        'coreference_reasoning_effort': settings.llm_reasoning_effort,
         'structured_output_method': settings.structured_output_method, 'timeout_seconds': 5,
         'chat_sdk_max_retries': chat_model.max_retries, 'concurrency': 1, 'schedule': tasks,
         'declared_before_run': {'accuracy': '旧题与新题分别报告，失败计错',

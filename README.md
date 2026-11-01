@@ -129,7 +129,7 @@ flowchart TB
 
 ## 知识、工具与观测
 
-**知识维护**：当前使用原项目的六份宠物商品知识和 52 个知识块；迁移前的退款表单说明和其他知识保存在备份中。MySQL 保存知识原文，Milvus 保存检索副本。来源、差异和恢复方法见[原项目数据迁移](docs/原项目数据迁移.md)。
+**知识维护**：知识文档保存在 `knowledge/`，包括六份基础文档和录入、审核发布生成的 `kb-*.md`；MySQL 保存知识原文，Milvus 保存检索副本。材料、备份与恢复方法见[知识文档、备份与恢复](docs/运行指南.md#知识文档备份与恢复)。
 
 **扩展工具**：内置模块提供 `register(registry)` 后重启客服即可登记；运行时注册的工具下次决策可用。MCP 工具在绑定和执行前重新发现，新增工具只需重启对应工具服务。未知来源默认拒绝，权限按本地配置管理。详见[工具与 MCP](docs/运行指南.md#工具与-mcp)。
 
@@ -145,15 +145,13 @@ flowchart TB
 
 ```bash
 uv run pytest -q
-uv run python -m compileall -q app scripts evaluations
+uv run python -m compileall -q app mcp_servers scripts evaluations
 git diff --check
 ```
 
 浏览器测试使用 Node.js、Playwright 与 Chrome。安装方法、真实模型验收脚本及评估命令见[评估与验收](docs/评估与验收.md)。推送 `main` 或提交 PR 时，[GitHub Actions](https://github.com/yycy134679/MewHelp-ai-customer-service/actions) 会运行离线自动检查。
 
-2026-10-28 的证据检查改造通过 647 项离线测试，以及退款选单、商品不一致换码两条真实复测，见[验收记录](dev-notes/evidence-check.md)。真实模型评估需先获得授权；知识、标注、模型或相关实现变化后新建运行，保留历史报告与快照。
-
-测试数量、各批验收报告、遗留问题和历史验收记录见[状态记录](dev-notes/status.md)。
+真实模型评估需先获得授权；知识、标注、模型或相关实现变化后新建运行，保留历史报告与快照。测试数量、各批验收报告、遗留问题和历史验收记录见[状态记录](dev-notes/status.md)。
 
 ## 项目结构
 
@@ -185,7 +183,7 @@ dev-notes/        开发与验收记录
 
 **自定义模型启动时报上下文窗口错误？** 填写该服务公布的 `MODEL_CONTEXT_WINDOW`。上游响应慢导致指代消解超时时，可调整 `COREFERENCE_TIMEOUT_SECONDS`；思考配置的背景见 [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
 
-**新知识查不到？** 确认材料已保存并完成向量化。用 `/kb` 检索自测查看候选与分数；重建时 `--docs` 必须指向完整知识目录，维护前先看[备份与恢复](docs/运行指南.md#六份知识文档与恢复)。
+**新知识查不到？** 确认材料已保存并完成向量化。用 `/kb` 检索自测查看候选与分数；重建时 `--docs` 必须指向完整知识目录，维护前先看[备份与恢复](docs/运行指南.md#知识文档备份与恢复)。
 
 **物流或保修工具不可用？** 执行 `uv run python -m scripts.mcp_services status`；需要时启动对应服务。日志在 `log/`，工具发现和执行的超时由 `MCP_TOOL_TIMEOUT_SECONDS` 配置。
 
