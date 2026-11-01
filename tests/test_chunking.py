@@ -186,7 +186,7 @@ def test_repository_pet_docs_are_loadable_and_keep_source_wording():
     assert any("MH-LP100" in d.section_path for d in drafts)
 
 
-def test_original_documents_keep_knowledge_with_confirmed_shipping_policy():
+def test_original_documents_keep_knowledge_with_confirmed_shipping_and_warranty_policy():
     import json
     from collections import Counter
     snapshot = Path("data/original-project-20261029/online-knowledge.json")
@@ -200,11 +200,31 @@ def test_original_documents_keep_knowledge_with_confirmed_shipping_policy():
         for filename in SOURCE_DOCUMENTS
         for item in parse_document(Path("knowledge") / filename)
     )
-    changed = {
+    shipping = {
         "商品与购物 FAQ / 运费怎么算",
         "会员权益 / 积分怎么用",
         "开票与配送 / 运费与包邮",
     }
+    # 电子类商品的规格块补充保修条款，保修说明列出电子类商品型号。
+    warranty_specs = {
+        "商品规格手册 / 智能猫砂盆 Pro(型号 MH-LP100)",
+        "商品规格手册 / 智能猫砂盆 Lite(型号 MH-LP50)",
+        "商品规格手册 / 智能猫砂盆 Max(型号 MH-LP200)",
+        "商品规格手册 / 自动饮水机(型号 MH-W20)",
+        "商品规格手册 / 自动饮水机 Plus(型号 MH-W40)",
+        "商品规格手册 / 自动饮水机 Pro 不锈钢(型号 MH-W60)",
+        "商品规格手册 / 自动喂食器 基础版(型号 MH-FD10)",
+        "商品规格手册 / 自动喂食器 摄像头版(型号 MH-FD30)",
+        "商品规格手册 / 全景看护摄像头(型号 MH-CAM1)",
+    }
+    changed = shipping | warranty_specs | {"售后手册 / 保修说明"}
     assert {item[3] for item in original - current} == changed
     assert {item[3] for item in current - original} == changed
-    assert all("10 元" in item[2] for item in current if item[3] in changed)
+    assert all("10 元" in item[2] for item in current if item[3] in shipping)
+    assert all(
+        "保修:整机保修 12 个月,自签收日起算" in item[2]
+        for item in current
+        if item[3] in warranty_specs
+    )
+    manual = next(item for item in current if item[3] == "售后手册 / 保修说明")
+    assert all(model in manual[2] for model in ("MH-LP100", "MH-W40", "MH-FD30", "MH-CAM1"))
