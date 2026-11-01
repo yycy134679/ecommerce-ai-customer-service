@@ -27,6 +27,9 @@ def markdown_files() -> list[Path]:
     for path in paths:
         if SKIP_DIRS.intersection(path.parts):
             continue
+        # 已删除但尚未提交的文档仍出现在索引里，指向它的链接由引用方报出。
+        if not path.exists():
+            continue
         relative = path.relative_to(ROOT)
         if relative.parts[0] == "dev-notes" and path.name != "status.md":
             continue
