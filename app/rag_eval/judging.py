@@ -81,7 +81,7 @@ def validate_core_reviews(case, generation, reviews):
     if not reviews:
         raise ValueError("核心事项不能为空")
     items = [CoreReview.model_validate(item) for item in reviews]
-    ids, questions = set(), set()
+    ids = set()
     question = "".join(case["query"].split())
     answer = "".join(generation["answer"].split())
     for item in items:
@@ -92,10 +92,7 @@ def validate_core_reviews(case, generation, reviews):
             raise JudgeValidationError(f"核心事项 {item.id} 的问题摘录为空")
         if quote not in question:
             raise JudgeValidationError(f"核心事项 {item.id} 的问题摘录不是连续原文：{item.question_quote!r}")
-        if quote in questions:
-            raise JudgeValidationError(f"核心事项 {item.id} 的问题摘录重复：{item.question_quote!r}")
         ids.add(item.id)
-        questions.add(quote)
         if not item.reason.strip():
             raise ValueError("核心事项缺少理由")
         if item.status != "unaddressed" and not item.answer_quotes:

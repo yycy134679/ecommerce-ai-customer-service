@@ -72,6 +72,7 @@ JUDGE_INSTRUCTIONS = (
     "或只是拒绝作保证，不是整题拒答；拒答后仍给出实质答案也不是完整拒答。"
     "纯拒答仍记录其权限说明，但没有 fact。refusal_reason 说明依据。"
     "core_reviews 逐项列出顾客实际询问的事项，背景不算事项；id 唯一，question_quote 摘录问题连续原文。"
+    "多个不同事项共用同一段原文时可以使用相同摘录，reason 必须说明该条判断针对的具体事项；不要重复列出同一事项。"
     "status 为 answered（给出肯定或否定结论）、unknown（明确承认该事项无法确定）、"
     "unaddressed（未回应）。answer_quotes 摘录答案连续原文，reason 说明判断及事项划分依据。"
     "泛泛免责、仅拒绝保证不是 unknown；先说未知又给出确定结论为 answered。不要输出总分。"

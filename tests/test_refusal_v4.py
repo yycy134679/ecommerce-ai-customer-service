@@ -57,7 +57,7 @@ def test_original_a28_and_d13_and_pure_refusal():
 
 
 @pytest.mark.parametrize('reviews', [[], [review('不存在', 'unknown', '未知')], [review('是否包邮', 'unknown', '不存在')],
-    [review('是否包邮', 'unknown')], [review('是否包邮', 'unknown', '未知'), review('是否包邮', 'unknown', '未知', 2)],
+    [review('是否包邮', 'unknown')],
     [review('是否包邮', 'unknown', '未知'), review('包邮', 'unknown', '未知', 1)]])
 def test_invalid_reviews_fail(reviews):
     with pytest.raises(ValueError):
@@ -66,12 +66,24 @@ def test_invalid_reviews_fail(reviews):
 
 @pytest.mark.parametrize(('reviews', 'message'), [
     ([review('是否包邮', 'unknown', '未知', 1), review('包邮', 'unknown', '未知', 1)], '编号重复：1'),
-    ([review('是否包邮', 'unknown', '未知', 1), review('是否包邮', 'unknown', '未知', 2)], '摘录重复'),
     ([review('不同的问法', 'unknown', '未知', 1)], '不是连续原文'),
 ])
 def test_core_review_validation_reports_specific_reason(reviews, message):
     with pytest.raises(JudgeValidationError, match=message):
         run('是否包邮', '未知', reviews)
+
+
+def test_shared_question_quote_preserves_each_matter_status():
+    question = '饮水机 MH-W20 和 MH-W60 的水箱和换滤芯周期分别是多少'
+    quote = 'MH-W20 和 MH-W60 的水箱和换滤芯周期分别是多少'
+    answer = '水箱容量未知，换滤芯周期未说明。'
+    reviews = [review(quote, 'unknown', '水箱容量未知', 1),
+               review(quote, 'unknown', '换滤芯周期未说明', 2)]
+    assert run(question, answer, reviews)['correct_refusal'] == 1
+    reviews[1] = review(quote, 'unaddressed', id=2)
+    assert run(question, answer, reviews)['correct_refusal'] == 0
+    reviews[1] = review(quote, 'answered', '换滤芯周期未说明', 2)
+    assert run(question, answer, reviews)['correct_refusal'] == 0
 
 
 def test_judge_validation_retry_rechecks_and_reports_failure():
