@@ -14,7 +14,6 @@ def test_chat_page_is_served_at_root(make_app):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert "MewHelp 售后对话" in response.text
-    assert "把麻烦留在这里" in response.text
     assert "/app.js" in response.text
     assert "订单 1001 的物流到哪了" in response.text
     assert "可以查订单、物流和常见问题" in response.text

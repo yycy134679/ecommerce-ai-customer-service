@@ -67,12 +67,10 @@
       </aside>
       <div class="nav-scrim" aria-hidden="true"></div>
 
-      <header class="topbar room-head">
+      <header class="topbar">
         <button class="menu-toggle" type="button" aria-controls="nav-rail" aria-expanded="false" aria-label="打开菜单">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13" /></svg>
         </button>
-        <h1>售后对话</h1>
-        <p class="topbar-note">不用先准备订单号，想到什么就说什么。</p>
         <div class="topbar-actions">
           <p class="live-dot">客服在线</p>
         </div>
@@ -81,30 +79,24 @@
       <main class="sheet room">
         <section class="messages" id="messages" role="log" aria-label="对话记录">
           <div class="empty-state" id="empty-state">
-            <h2 class="rise" style="--i: 0">把麻烦留在这里。</h2>
-            <p class="rise" style="--i: 1">退货、换货、退款或物流问题，先说给我听。信息不全会追问，不会替你猜。</p>
             <div class="scene-grid" aria-label="常见问题">
-              <button class="scene rise" style="--i: 2" type="button" data-prompt="退货政策是什么？">
+              <button class="scene rise" style="--i: 0" type="button" data-prompt="退货政策是什么？">
                 <strong>退货</strong>
                 <span>退货政策是什么？</span>
               </button>
-              <button class="scene rise" style="--i: 3" type="button" data-prompt="订单 1001 的智能猫砂盆想换货，需要怎么操作？">
+              <button class="scene rise" style="--i: 1" type="button" data-prompt="订单 1001 的智能猫砂盆想换货，需要怎么操作？">
                 <strong>换货</strong>
                 <span>订单 1001 的智能猫砂盆想换货，需要怎么操作？</span>
               </button>
-              <button class="scene rise" style="--i: 4" type="button" data-prompt="我想申请退款，需要准备哪些信息？">
+              <button class="scene rise" style="--i: 2" type="button" data-prompt="我想申请退款，需要准备哪些信息？">
                 <strong>退款</strong>
                 <span>我想申请退款，需要准备哪些信息？</span>
               </button>
-              <button class="scene rise" style="--i: 5" type="button" data-prompt="订单 1001 的物流到哪了？">
+              <button class="scene rise" style="--i: 3" type="button" data-prompt="订单 1001 的物流到哪了？">
                 <strong>物流</strong>
                 <span>订单 1001 的物流到哪了？</span>
               </button>
             </div>
-            <p class="more-prompt rise" style="--i: 6">
-              还想问别的？比如
-              <button class="text-link" type="button" data-prompt="邮费是多少？">邮费是多少</button>
-            </p>
           </div>
         </section>
 
