@@ -143,7 +143,7 @@ def test_live_pipeline_uses_separate_coreference_model(tmp_path, monkeypatch):
     output = tmp_path / 'report'
     assert main(['--live', '--output-dir', str(output)]) == 0
     manifest = json.loads((output / 'manifest.json').read_text())
-    assert manifest['coreference_reasoning_effort'] == 'none'
+    assert manifest['coreference_reasoning_effort'] == settings.llm_reasoning_effort
 
 
 def test_latency_uses_median_and_interpolated_p95():

@@ -24,7 +24,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run python -m scripts.check_project_style
       - run: uv run pytest -q
-      - run: uv run python -m compileall -q app scripts
+      - run: uv run python -m compileall -q app mcp_servers scripts evaluations
       - run: node --check app/web/app.js
       - name: 安装浏览器测试依赖
         run: npm install --prefix "$RUNNER_TEMP/mewhelp-playwright" playwright@1.62.1
