@@ -10,16 +10,14 @@ import re
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
-STRATEGIES = ("dense", "bm25", "hybrid", "hybrid_rerank")
+from .data import LABELS, STRATEGIES as STRATEGIES
+
+STRATEGY_LABELS = LABELS
 GRADED_BUCKETS = ("A_policy", "B_model", "C_colloquial", "E_multi")
 ABSENT_BUCKET = "D_absent"
 BUCKET_LABELS = {
     "A_policy": "政策类", "B_model": "型号类", "C_colloquial": "口语类",
     "D_absent": "库外类", "E_multi": "跨文档类", "overall": "总体",
-}
-STRATEGY_LABELS = {
-    "dense": "纯向量", "bm25": "纯 BM25", "hybrid": "混合 RRF",
-    "hybrid_rerank": "混合 + 重排",
 }
 
 

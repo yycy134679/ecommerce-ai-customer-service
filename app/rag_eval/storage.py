@@ -14,6 +14,7 @@ class RunStorage:
         with self.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS snapshots (run_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS results (
                     run_id TEXT NOT NULL, case_id TEXT NOT NULL, strategy TEXT NOT NULL, payload TEXT NOT NULL,
                     PRIMARY KEY(run_id, case_id, strategy));
@@ -39,19 +40,52 @@ class RunStorage:
             yield db
 
     def save_run(self, run: dict):
+        metadata = {key: value for key, value in run.items() if key != "snapshot"}
+        snapshot = run.get("snapshot")
+        if snapshot is not None:
+            metadata["config"] = snapshot.get("config", {})
         with self.connect() as db:
-            db.execute("INSERT OR REPLACE INTO runs VALUES (?,?)", (run["id"], json.dumps(run, ensure_ascii=False)))
+            if snapshot is not None:
+                db.execute("INSERT OR REPLACE INTO snapshots VALUES (?,?)",
+                           (run["id"], json.dumps(snapshot, ensure_ascii=False)))
+            db.execute("INSERT OR REPLACE INTO runs VALUES (?,?)", (run["id"], json.dumps(metadata, ensure_ascii=False)))
+
+    def update_run(self, run: dict):
+        metadata = {key: value for key, value in run.items() if key not in {"snapshot", "config"}}
+        with self.connect() as db:
+            # json_set 保留旧记录内嵌的快照，也保留值为 null 的进度字段。
+            assignments = ", ".join("?, json(?)" for _ in metadata)
+            parameters = [part for key, value in metadata.items()
+                          for part in (f"$.{key}", json.dumps(value, ensure_ascii=False))]
+            db.execute(f"""INSERT INTO runs VALUES (?, ?) ON CONFLICT(id) DO UPDATE
+                           SET payload=json_set(runs.payload, {assignments})""",
+                       (run["id"], json.dumps(metadata, ensure_ascii=False), *parameters))
 
     def get_run(self, run_id: str) -> dict:
         with self.connect() as db:
-            row = db.execute("SELECT payload FROM runs WHERE id=?", (run_id,)).fetchone()
+            return self.read_run(db, run_id)
+
+    @staticmethod
+    def read_run(db: sqlite3.Connection, run_id: str) -> dict:
+        row = db.execute("SELECT payload FROM runs WHERE id=?", (run_id,)).fetchone()
         if not row:
             raise KeyError("评估运行不存在")
-        return json.loads(row[0])
+        run = json.loads(row[0])
+        if "snapshot" not in run:
+            snapshot = db.execute("SELECT payload FROM snapshots WHERE run_id=?", (run_id,)).fetchone()
+            if snapshot:
+                run["snapshot"] = json.loads(snapshot[0])
+        return run
 
     def runs(self) -> list[dict]:
         with self.connect() as db:
-            rows = db.execute("SELECT payload FROM runs ORDER BY rowid DESC").fetchall()
+            rows = db.execute("""
+                SELECT CASE WHEN json_type(payload, '$.snapshot') IS NOT NULL
+                    THEN json_set(json_remove(payload, '$.snapshot'), '$.config',
+                                  json_extract(payload, '$.snapshot.config'))
+                    ELSE payload END
+                FROM runs ORDER BY rowid DESC
+            """).fetchall()
         return [json.loads(r[0]) for r in rows]
 
     def results(self, run_id: str) -> list[dict]:

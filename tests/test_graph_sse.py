@@ -994,7 +994,7 @@ def test_non_stream_trace_has_agent_metrics_tools_usage_and_audit(make_app):
     assert trace["route"] == "业务数据类"
     assert trace["forced_rag"] is False
     assert trace["retrieval_strategy"] is None
-    assert trace["gate"] == {"applied": False, "passed": None}
+    assert trace["evidence_gate"] == {"applied": False, "passed": None}
     assert trace["agent_steps"] == 2
     assert trace["agent_tools"][0]["name"] == "suggest_actions"
     assert trace["token_usage"] == {

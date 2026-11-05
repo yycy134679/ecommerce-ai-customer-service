@@ -42,6 +42,7 @@ def react_nodes(make_app, model: FakeChatModel, **overrides: Any):
     app = make_app(model)
     events: list[dict[str, Any]] = []
     nodes = ReActNodes(
+        settings=app.state.settings,
         model=model,
         registry=app.state.tool_registry,
         database=app.state.database,
@@ -553,6 +554,7 @@ def test_langgraph_custom_stream_forwards_tool_preamble_and_final_text(make_app)
     )
     app = make_app(model)
     nodes = ReActNodes(
+        settings=app.state.settings,
         model=model,
         registry=app.state.tool_registry,
         database=app.state.database,
@@ -619,6 +621,7 @@ def test_retry_exhaustion_is_returned_to_the_model_as_a_tool_result(make_app):
     )
     events: list[dict[str, Any]] = []
     nodes = ReActNodes(
+        settings=app.state.settings,
         model=model,
         registry=registry,
         database=app.state.database,

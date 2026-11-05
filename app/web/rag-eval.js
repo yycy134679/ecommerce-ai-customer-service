@@ -11,10 +11,9 @@
     evidence: {key: 'evidence', label: '证据覆盖', full: '证据覆盖', digits: 2},
   };
   let cases = [], runs = [], report = null, pendingIds = [], pendingFull = false, pendingMode = 'end_to_end', currentConfig = {}, metric = 'mrr', timer = null;
+  let requestSequence = 0;
 
-  function el(tag, text = '', className = '') {
-    const node = document.createElement(tag); if (text !== '') node.textContent = text; if (className) node.className = className; return node;
-  }
+  const {element: el, percent} = window.MewHelpCommon;
   async function api(url, options = {}) {
     const response = await fetch('/api/rag-eval' + url, options);
     const data = await response.json();
@@ -22,7 +21,6 @@
     return data;
   }
   function notify(text, error = false) { $('notice').textContent = text; $('notice').classList.toggle('error', error); }
-  function percent(value) { return value == null ? '—' : `${(value * 100).toFixed(1)}%`; }
   function decimal(value, digits = 3) { return value == null ? '—' : Number(value).toFixed(digits); }
   function cell(series, key, strategy) { return series?.[strategy]?.[key] || {value: null, n: 0}; }
   function targetCases() {
@@ -227,8 +225,10 @@
     document.dispatchEvent(new CustomEvent('rag-eval:updated', {detail: {runId: run.id}}));
   }
 
-  async function loadHistory(selectId = currentRunId()) {
-    const data = await api('/runs'); runs = data.runs;
+  async function loadHistory(selectId, sequence) {
+    const data = await api('/runs');
+    if (sequence !== requestSequence) return null;
+    runs = data.runs;
     const menu = $('history'); menu.replaceChildren();
     if (!runs.length) { const option = el('option', '尚无运行'); option.value = ''; menu.append(option); }
     for (const run of runs) {
@@ -241,15 +241,19 @@
   }
   function currentRunId() { return $('history').value || null; }
 
-  async function refresh(selectId) {
+  async function refresh(selectId = currentRunId()) {
+    const sequence = ++requestSequence;
     try {
-      const chosen = await loadHistory(selectId);
+      const chosen = await loadHistory(selectId, sequence);
+      if (sequence !== requestSequence) return;
       if (!chosen) { notify('还没有评估运行。选一个分桶开跑，或直接运行全部 300 题。'); return; }
       const data = await api(`/runs/${chosen}/report`);
+      if (sequence !== requestSequence) return;
       const detail = await api(`/runs/${chosen}/progress`);
+      if (sequence !== requestSequence) return;
       data.results = detail.results; data.summary = detail.summary;
       renderProgress(data);
-    } catch (error) { notify(error.message, true); }
+    } catch (error) { if (sequence === requestSequence) notify(error.message, true); }
   }
 
   function issuesInto(target, items, id = '') {

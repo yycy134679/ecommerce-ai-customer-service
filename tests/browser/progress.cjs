@@ -1,4 +1,4 @@
-// NODE_PATH=/tmp/mewhelp-playwright/node_modules node --test tests/browser/progress.cjs
+// NODE_PATH=data/browser-tools/node_modules node --test tests/browser/progress.cjs
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -8,11 +8,14 @@ const { chromium } = require('playwright');
 
 test('聊天步骤随真实事件更新，并显示失败', async (t) => {
   let stream;
+  let streamReceived;
+  const streamReady = new Promise(resolve => { streamReceived = resolve; });
   const root = path.resolve(__dirname, '../../app/web');
   const server = http.createServer(async (req, res) => {
     if (req.url === '/chat/stream') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       stream = res;
+      streamReceived();
       return;
     }
     const file = req.url === '/' ? 'index.html' : req.url.slice(1);
@@ -30,7 +33,7 @@ test('聊天步骤随真实事件更新，并显示失败', async (t) => {
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.locator('#message').fill('退款多久到账？');
   await page.locator('#send').click();
-  await page.waitForTimeout(100);
+  await streamReady;
   const emit = (event, data) => stream.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   emit('session', { session_id: 'fixture' });
   emit('progress_start', { id: 'knowledge', label: '查找相关知识' });
@@ -48,5 +51,5 @@ test('聊天步骤随真实事件更新，并显示失败', async (t) => {
   assert.deepEqual(await page.locator('.tool-badge').allTextContents(), [
     '已完成查找相关知识', '已完成分析并决定下一步', '查订单 · 执行超时',
   ]);
-  await page.screenshot({ path: '/tmp/mewhelp-progress.png' });
+  await page.screenshot({ path: '.tmp/browser-screenshots/mewhelp-progress.png' });
 });

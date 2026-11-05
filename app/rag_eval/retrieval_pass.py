@@ -73,7 +73,7 @@ async def run(engine, storage, run_id, cases, run, cancelled, concurrency=10, on
                 run.update(retrieved=len(existing), completed=len(existing), retrieval_failed=len(failures),
                            failed=len(failures) + run.get("generation_failed", 0), updated_at=now())
                 run["message"] = progress_message(run)
-                storage.save_run(run)
+                storage.update_run(run)
                 if strategy == "hybrid_rerank" and on_retrieval is not None:
                     on_retrieval(case)
 

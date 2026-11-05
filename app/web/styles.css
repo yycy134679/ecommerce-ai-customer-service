@@ -1052,7 +1052,7 @@ kbd {
 }
 
 .ticket-dialog[open] {
-  animation: ticket-arrive 220ms var(--ease) both;
+  animation: message-in 220ms var(--ease) both;
 }
 
 .ticket-dialog::backdrop {
@@ -1221,13 +1221,6 @@ kbd {
 @keyframes badge-pulse {
   50% {
     opacity: 0.35;
-  }
-}
-
-@keyframes ticket-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
   }
 }
 

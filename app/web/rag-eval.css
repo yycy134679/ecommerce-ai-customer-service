@@ -53,7 +53,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--mono);backgr
 .panel{padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card)}
 .panel-head{display:flex;align-items:center;gap:8px 12px;justify-content:space-between;flex-wrap:wrap}
 .panel-head h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pill.judge{color:#fff;background:var(--text)}
 .panel-note{max-width:120ch;margin-top:8px;font-size:var(--fs-body);line-height:1.7;color:var(--muted)}
 .panel-note:empty{display:none}
 .panel-stat{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}

@@ -36,6 +36,7 @@ def turn_state(message: str, **overrides):
 def workflow_nodes(make_app, model, knowledge=None, **kwargs):
     app = make_app(model if isinstance(model, FakeChatModel) else FakeChatModel())
     return app, WorkflowNodes(
+        settings=app.state.settings,
         model=model,
         knowledge=knowledge or app.state.knowledge,
         database=app.state.database,
@@ -431,6 +432,7 @@ def test_forced_retrieval_reuses_real_knowledge_base_and_keeps_source_data(make_
         ],
     )
     nodes = WorkflowNodes(
+        settings=app.state.settings,
         model=app.state.chat_model,
         knowledge=app.state.knowledge,
         database=app.state.database,

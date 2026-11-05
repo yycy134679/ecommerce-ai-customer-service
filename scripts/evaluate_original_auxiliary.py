@@ -20,6 +20,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
 
 from app.schemas import RequestType
+from app.sse import decode_sse_event
 
 
 DEFAULT_DATASET_DIR = Path("evaluations/original")
@@ -604,14 +605,13 @@ async def _http_extract(base_url: str, text: str) -> Mapping[str, Any]:
 
 async def _tool_names_from_lines(lines: Any) -> list[str]:
     names: list[str] = []
-    event = ""
-    data: list[str] = []
+    buffered: list[str] = []
 
     def consume() -> None:
-        nonlocal event, data
+        event, data = decode_sse_event(buffered)
         if event == "tool_start" and data:
             try:
-                payload = json.loads("\n".join(data))
+                payload = json.loads(data)
             except json.JSONDecodeError:
                 payload = {}
             name = payload.get("name") if isinstance(payload, dict) else None
@@ -619,20 +619,18 @@ async def _tool_names_from_lines(lines: Any) -> list[str]:
                 names.append(name)
         elif event == "error" and data:
             try:
-                payload = json.loads("\n".join(data))
+                payload = json.loads(data)
             except json.JSONDecodeError:
                 payload = {}
             message = payload.get("message") if isinstance(payload, dict) else None
             raise RuntimeError(str(message or "聊天流返回 error 事件"))
-        event, data = "", []
+        buffered.clear()
 
     async for line in lines:
         if line == "":
             consume()
-        elif line.startswith("event:"):
-            event = line[6:].strip()
-        elif line.startswith("data:"):
-            data.append(line[5:].lstrip())
+        else:
+            buffered.append(line)
     consume()
     return names
 

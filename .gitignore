@@ -34,3 +34,6 @@ models/
 
 # MCP 本地进程标识
 /log/*.pid
+
+# 临时中间结果
+/.tmp/

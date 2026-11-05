@@ -106,7 +106,7 @@ def export(run_id: str, request: Request, format: str = "json"):
     results = store.results(run_id)
     if format == "markdown":
         content = report_builder.markdown(
-            report_builder.build(run, results, store.ledger_state(run_id), store.retrievals(run_id)))
+            report_builder.build(run, results, store.retrievals(run_id)))
         content += ledger_markdown(ClaimLedger(store).cases(run_id))
         return Response(content, media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{run_id}.md"'})
@@ -131,7 +131,7 @@ def run_report(run_id: str, request: Request):
     store = manager(request).storage
     run = call(lambda: store.get_run(run_id))
     results = store.results(run_id)
-    return report_builder.build(run, results, store.ledger_state(run_id), store.retrievals(run_id))
+    return report_builder.build(run, results, store.retrievals(run_id))
 
 
 @router.get("/runs/{run_id}/cases/{case_id}")

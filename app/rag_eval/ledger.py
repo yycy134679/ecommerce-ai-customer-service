@@ -49,6 +49,8 @@ class ClaimLedger:
         runs = [self.storage.get_run(run_id)] if run_id else self.storage.runs()
         records = []
         for run in runs:
+            if "snapshot" not in run:
+                run = self.storage.get_run(run["id"])
             reviews = self.storage.claim_reviews(run["id"])
             for result in self.storage.results(run["id"]):
                 record = case_record(run, result, reviews)

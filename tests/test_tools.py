@@ -94,6 +94,12 @@ def test_logistics_tool_only_accepts_tracking_number():
         query_logistics.invoke({"tracking_no": tracking_no, "order_id": "1001"})
 
 
+def test_legacy_tracking_numbers_are_rejected():
+    for tracking_no in ("TRKc2hpcG1lbnQ6MTAwMQ", "TRKc2hpcG1lbnQ6MTAwMg", "TRKc2hpcG1lbnQ6MTAwNw"):
+        with pytest.raises(ValidationError):
+            query_logistics.invoke({"tracking_no": tracking_no})
+
+
 def test_logistics_schema_accepts_tracking_number_for_longest_order_id():
     order = query_order.invoke({"order_id": "A" * 31 + "1"})
     tracking_no = order["tracking_no"]

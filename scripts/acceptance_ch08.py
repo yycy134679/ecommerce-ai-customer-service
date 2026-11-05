@@ -16,19 +16,15 @@ from app.agent.intent import ChatIntentClassifier, IntentClassifier
 from app.config import load_settings
 from app.db.models import Ticket, ToolAuditLog
 from app.factory import create_app
+from app.sse import decode_sse_event
 
 
 def parse_sse(text):
     events = []
     for block in text.replace('\r\n', '\n').split('\n\n'):
-        name, lines = None, []
-        for line in block.splitlines():
-            if line.startswith('event:'):
-                name = line[6:].strip()
-            elif line.startswith('data:'):
-                lines.append(line[5:].strip())
-        if name and lines:
-            events.append({'event': name, 'data': json.loads('\n'.join(lines))})
+        name, data = decode_sse_event(block.splitlines())
+        if name and data:
+            events.append({'event': name, 'data': json.loads(data)})
     return events
 
 

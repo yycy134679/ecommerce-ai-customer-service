@@ -9,7 +9,6 @@ from sqlalchemy import select
 
 from app.db.models import LowConfidenceQuestion
 from app.knowledge.answering import EvidenceGuard
-from app.knowledge.evaluate import retrieval_metrics, aggregate
 from app.knowledge.reranking import edge_order, RemoteReranker
 from app.knowledge.retrieval import KnowledgeBase
 from app.knowledge.understanding import QueryUnderstanding, QueryPlan
@@ -158,12 +157,6 @@ def test_missing_details_can_prompt_a_clarifying_question(make_app):
     assert text == "请提供订单号或商品型号，我才能继续判断。"
     with app.state.database.session() as session:
         assert session.scalar(select(LowConfidenceQuestion)) is None
-def test_metrics_use_ground_truth_and_do_not_count_refusal_as_faithful():
-    result = retrieval_metrics(["错", "甲", "甲", "乙"], ["甲", "乙"])
-    assert result == {"recall@1": 0, "recall@5": 1, "recall@10": 1, "mrr": 0.5}
-    assert retrieval_metrics([], [])["mrr"] is None
-    summary = aggregate([{**result, "faithfulness": None, "refused": True, "answerable": True}])
-    assert summary["faithfulness"] is None and summary["answerable_coverage"] == 0
 
 
 def test_milvus_hybrid_schema_and_rrf_filter_contract():

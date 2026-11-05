@@ -65,7 +65,7 @@ def _validate_title(value: str) -> str:
 def _validate_type(value: str) -> str:
     content_type = value.strip().lower()
     if content_type not in SUPPORTED_CONTENT_TYPES:
-        raise MaterialError("内容类型必须是 faq、policy 或 manual")
+        raise MaterialError("内容类型必须是：" + "、".join(sorted(SUPPORTED_CONTENT_TYPES)))
     return content_type
 
 

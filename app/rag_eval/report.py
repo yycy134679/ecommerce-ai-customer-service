@@ -5,8 +5,7 @@ import re
 import unicodedata
 from statistics import mean
 
-STRATEGIES = ("dense", "bm25", "hybrid", "hybrid_rerank")
-LABELS = {"dense": "纯向量", "bm25": "纯 BM25", "hybrid": "混合 RRF", "hybrid_rerank": "混合 + 重排"}
+from .data import LABELS, STRATEGIES
 BUCKETS = (
     ("A_policy", "政策类"),
     ("B_model", "型号类"),
@@ -63,7 +62,7 @@ def _mean(values):
     return (sum(values) / len(values), len(values)) if values else (None, 0)
 
 
-def build(run: dict, results: list[dict], ledger_state: dict | None = None, retrievals: list[dict] | None = None) -> dict:
+def build(run: dict, results: list[dict], retrievals: list[dict] | None = None) -> dict:
     """把结果整理成页面和导出共用的报告结构。"""
     cases = {case["id"]: case for case in run["snapshot"]["cases"]}
     done = [r for r in results if r.get("status") == "completed"]

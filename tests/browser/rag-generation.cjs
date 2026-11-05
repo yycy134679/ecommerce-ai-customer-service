@@ -60,7 +60,7 @@ test('生成评估页：历史空状态、单策略图、确认、停止续跑�
       res.end(JSON.stringify(value)); return;
     }
     const file = url === '/rag-eval' ? 'rag-eval.html' : url.slice(1);
-    if (!['rag-eval.html', 'rag-eval.css', 'rag-eval.js', 'rag-ledger.js'].includes(file)) {res.writeHead(404); res.end(); return;}
+    if (!['rag-eval.html', 'rag-eval.css', 'rag-eval.js', 'rag-ledger.js', 'common.js'].includes(file)) {res.writeHead(404); res.end(); return;}
     res.setHeader('Content-Type', {'html': 'text/html', 'css': 'text/css', 'js': 'text/javascript'}[file.split('.').pop()]);
     res.end(await fs.readFile(path.resolve(__dirname, '../../app/web', file)));
   });

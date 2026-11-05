@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import random
-from datetime import datetime, timedelta
 from typing import Annotated
 
 from langchain_core.tools import InjectedToolArg, tool
@@ -19,31 +16,6 @@ from ..schemas import RequestType
 PRODUCTS = [
     "智能猫砂盆", "猫粮 5kg", "猫爬架", "自动饮水机",
 ]
-
-LEGACY_PRODUCTS = [
-    ("云朵卫衣", "奶油白 / M", 199.0), ("轻羽冲锋衣", "雾灰 / L", 459.0),
-    ("棉感针织衫", "燕麦色 / S", 239.0), ("直筒牛仔裤", "深蓝 / 30", 299.0),
-    ("羊毛围巾", "驼色 / 均码", 129.0), ("帆布托特包", "米白 / 均码", 89.0),
-]
-
-STATUS_BY_DIGIT = [
-    "待付款",
-    "已发货",
-    "已签收",
-    "待发货",
-    "已取消",
-    "已发货",
-    "已签收",
-    "已签收",
-    "待发货",
-    "已取消",
-]
-
-CITIES = ["杭州", "上海", "南京", "苏州", "宁波", "合肥", "武汉", "成都"]
-CARRIERS = ["顺丰速运", "中通快递", "圆通速递", "京东物流"]
-TRACKING_PREFIX = "TRK"
-TRACKING_PAYLOAD_PREFIX = "shipment:"
-
 
 class OrderIdArgs(BaseModel):
     order_id: str = Field(
@@ -91,7 +63,7 @@ class TrackingNoArgs(BaseModel):
     tracking_no: str = Field(
         min_length=8,
         max_length=58,
-        pattern=rf"^(?:{TRACKING_PREFIX}[A-Za-z0-9_-]{{6,55}}|SF[0-9]{{12}})$",
+        pattern=r"^SF[0-9]{12}$",
         description=(
             "物流单号，必须使用 query_order 返回的 tracking_no；订单号不能代替物流单号。"
         ),
@@ -161,47 +133,6 @@ def _product_for_name(name: str, product_id: str | None = None) -> dict[str, obj
     }
 
 
-def _legacy_base_order_for_id(order_id: str) -> dict[str, object]:
-    """演示用订单数据：按订单号生成，不包含物流单号。"""
-
-    rng = _stable_random(order_id)
-    last = order_id[-1]
-    status = (
-        STATUS_BY_DIGIT[int(last)]
-        if last.isdigit()
-        else rng.choice(["待付款", "待发货", "已发货", "已签收", "已取消"])
-    )
-    product_index = rng.randrange(len(LEGACY_PRODUCTS))
-    product_id = f"P{1000 + product_index}"
-    name, spec, price = LEGACY_PRODUCTS[product_index]
-    product = {"name": name, "spec": spec, "price": price}
-    quantity = rng.choice([1, 1, 2])
-    created_at = datetime(2026, 10, 18, 9, 30) - timedelta(
-        days=rng.randint(1, 8), hours=rng.randint(0, 12)
-    )
-    return {
-        "order_id": order_id,
-        "status": status,
-        "created_at": created_at.strftime("%Y-%m-%d %H:%M"),
-        "amount": round(float(product["price"]) * quantity, 2),
-        "currency": "CNY",
-        "product_id": product_id,
-        "product_name": product["name"],
-        "spec": product["spec"],
-        "quantity": quantity,
-        "shipping_city": rng.choice(CITIES),
-    }
-
-
-def _tracking_no_for_order(order: dict[str, object]) -> str | None:
-    if order["status"] not in {"已发货", "已签收"}:
-        return None
-    # 单号做可逆编码而不是直接拼接订单号，避免 Agent 凭订单号猜出单号而绕过 query_order。
-    payload = f"{TRACKING_PAYLOAD_PREFIX}{order['order_id']}".encode("utf-8")
-    token = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
-    return f"{TRACKING_PREFIX}{token}"
-
-
 def _order_for_id(order_id: str) -> dict[str, object]:
     """按订单号生成演示数据，并保持订单与物流状态一致。"""
     rng = random.Random(f"order:{order_id}")
@@ -223,63 +154,6 @@ def _order_for_id(order_id: str) -> dict[str, object]:
             "tracking_no": tracking_no}
 
 
-def _shipment_for_order(order: dict[str, object]) -> dict[str, object] | None:
-    """按订单生成可复现的发货记录；订单查询和物流详情共用这一份数据。"""
-
-    order_id = str(order["order_id"])
-    tracking_no = _tracking_no_for_order(order)
-    if tracking_no is None:
-        return None
-
-    rng = _stable_random("logistics:" + order_id)
-    carrier = rng.choice(CARRIERS)
-    city = order["shipping_city"]
-    base = datetime(2026, 10, 17, 18, 0) + timedelta(hours=rng.randint(0, 12))
-    traces = [
-        {
-            "time": (base - timedelta(hours=30)).strftime("%m-%d %H:%M"),
-            "location": "杭州转运中心",
-            "description": "快件已发出",
-        },
-        {
-            "time": (base - timedelta(hours=14)).strftime("%m-%d %H:%M"),
-            "location": f"{city}分拨中心",
-            "description": "到达分拨中心",
-        },
-        {
-            "time": base.strftime("%m-%d %H:%M"),
-            "location": f"{city}市",
-            "description": "运输中，正在派送",
-        },
-    ]
-    if order["status"] == "已签收":
-        traces.append(
-            {
-                "time": (base + timedelta(hours=3)).strftime("%m-%d %H:%M"),
-                "location": f"{city}市",
-                "description": "已签收，签收人：本人",
-            }
-        )
-    latest_location = traces[-1]["location"]
-    return {
-        "order_id": order_id,
-        "carrier": carrier,
-        "tracking_no": tracking_no,
-        "status": "已签收" if order["status"] == "已签收" else "运输中",
-        "current_location": latest_location,
-        "estimated_delivery": (
-            "已签收"
-            if order["status"] == "已签收"
-            else (base + timedelta(days=1)).strftime("%Y-%m-%d")
-        ),
-        "traces": list(reversed(traces)),
-    }
-
-
-def _shipment_for_order_id(order_id: str) -> dict[str, object] | None:
-    return _shipment_for_order(_legacy_base_order_for_id(order_id))
-
-
 def _logistics_for_tracking_no(tracking_no: str) -> dict[str, object]:
     if tracking_no.startswith("SF") and len(tracking_no) == 14 and tracking_no[2:].isdigit():
         rng = random.Random(f"logistics:{tracking_no}")
@@ -296,28 +170,7 @@ def _logistics_for_tracking_no(tracking_no: str) -> dict[str, object]:
         return {"tracking_no": tracking_no, "status_code": code, "status": status,
                 "current_city": city, "current_location": city, "trace": trace,
                 "traces": [{"description": item} for item in trace], "carrier_code": "SF-EXP-01"}
-    try:
-        token = tracking_no.removeprefix(TRACKING_PREFIX)
-        padded = token + "=" * (-len(token) % 4)
-        payload = base64.urlsafe_b64decode(padded).decode("utf-8")
-        if not payload.startswith(TRACKING_PAYLOAD_PREFIX):
-            raise ValueError("物流单号前缀不匹配")
-        order_id = payload.removeprefix(TRACKING_PAYLOAD_PREFIX)
-    except (binascii.Error, UnicodeDecodeError, ValueError):
-        shipment = None
-    else:
-        shipment = _shipment_for_order_id(order_id)
-    if shipment is None or shipment["tracking_no"] != tracking_no:
-        return {
-            "order_id": None,
-            "carrier": None,
-            "tracking_no": tracking_no,
-            "status": "查无此单",
-            "current_location": None,
-            "estimated_delivery": None,
-            "traces": [],
-        }
-    return shipment
+    raise ValueError("物流单号格式必须为 SF 加十二位数字")
 
 
 def list_customer_orders(customer_id: str) -> list[dict[str, object]]:

@@ -382,7 +382,14 @@ class _FixedSequenceModel:
 
 
 def _workflow(model: Any) -> WorkflowNodes:
+    from app.config import Settings
+    defaults = {name: field.default for name, field in Settings.model_fields.items() if not field.is_required()}
+    settings = Settings(_env_file=None, **{
+        **defaults, "llm_base_url": "http://offline.test/v1", "llm_api_key": "offline", "llm_model": "offline",
+        "embedding_api_key": "offline", "database_url": "sqlite:///:memory:", "model_context_window": 128000,
+    })
     return WorkflowNodes(
+        settings=settings,
         model=model,
         knowledge=cast(Any, None),
         database=cast(Any, None),

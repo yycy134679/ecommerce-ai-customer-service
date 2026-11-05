@@ -33,7 +33,7 @@ async def run(engine, storage, run_id, cases, run, cancelled, ready=None):
                    generation_failed=sum(r["status"] == "failed" for r in rows), updated_at=now())
         run["failed"] = run.get("retrieval_failed", 0) + run["generation_failed"]
         run["message"] = progress_message(run)
-        storage.save_run(run)
+        storage.update_run(run)
 
     async def one(case):
         if cancelled(run_id) or existing.get(case["id"], {}).get("status") == "completed":

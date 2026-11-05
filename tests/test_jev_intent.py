@@ -73,7 +73,7 @@ def jev_http(monkeypatch):
 
 def nodes_for(make_app, **kwargs):
     app = make_app(FakeChatModel(), **JEV_CONFIG)
-    nodes = WorkflowNodes(model=app.state.chat_model, intent_model=app.state.intent_model,
+    nodes = WorkflowNodes(settings=app.state.settings, model=app.state.chat_model, intent_model=app.state.intent_model,
                           database=app.state.database, knowledge=app.state.knowledge, **kwargs)
     return app, nodes
 
@@ -83,7 +83,7 @@ def test_jev_decision_uses_complete_query_and_fixed_route(make_app, jev_http, la
     requests, transports = jev_http(lambda _: httpx.Response(200, json=decision(label)))
     app = make_app(FakeChatModel(), **JEV_CONFIG, jev_base_url="https://decisions.test/api/",
                    jev_model="typesafe/jev-1.14", intent_model="unused-chat-classifier")
-    nodes = WorkflowNodes(model=app.state.chat_model, intent_model=app.state.intent_model,
+    nodes = WorkflowNodes(settings=app.state.settings, model=app.state.chat_model, intent_model=app.state.intent_model,
                           knowledge=app.state.knowledge, database=app.state.database,
                           recent_message_limit=2)
     state = turn_state("它呢", resolved_query="订单 1001 的物流到哪了", messages=[
