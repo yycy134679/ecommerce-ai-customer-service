@@ -79,7 +79,7 @@ test('退款：选单续流、退款表单、失败重试、键盘与窄屏', as
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const screenshots = path.join(root, '.scratch/ch06-acceptance/browser');
+  const screenshots = path.join(root, '.tmp/browser-screenshots/browser');
   await fs.mkdir(screenshots, { recursive: true });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   const send = async (text) => {
@@ -206,6 +206,6 @@ test('退款端到端：真实 SSE 接口、LangGraph 暂停恢复和工单落�
   assert.equal(rows[0].ticket_type, '退货退款');
   assert.match(rows[0].description, /不想要了（七天无理由）/);
   assert.match(await page.locator('.message-action-status--ticket').innerText(), new RegExp(rows[0].ticket_no));
-  await fs.mkdir(path.join(root, '.scratch/ch06-acceptance/browser'), { recursive: true });
-  await page.screenshot({ path: path.join(root, '.scratch/ch06-acceptance/browser/full-stack-refund-success.png'), fullPage: true });
+  await fs.mkdir(path.join(root, '.tmp/browser-screenshots/browser'), { recursive: true });
+  await page.screenshot({ path: path.join(root, '.tmp/browser-screenshots/browser/full-stack-refund-success.png'), fullPage: true });
 });

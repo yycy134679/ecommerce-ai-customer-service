@@ -80,9 +80,6 @@ class ToolRegistry:
             discovery_errors = tuple(getattr(discovered, "errors", ()))
         return ToolRegistry(specs, discovery_errors=discovery_errors)
 
-    @property
-    def tools(self) -> list[BaseTool]:
-        return [spec.tool for spec in self._specs.values()]
 
     def get(self, name: str) -> ToolSpec | None:
         return self._specs.get(name)

@@ -64,11 +64,12 @@ def test_metrics_count_invalid_labels_and_exceptions_as_wrong() -> None:
     assert "RuntimeError" in (report.errors[1].error or "")
 
 
-def test_workflow_evaluation_uses_production_classifier_and_recent_context() -> None:
+def test_workflow_evaluation_uses_production_classifier_and_recent_context(make_app) -> None:
     model = FakeChatModel(
         structured_queue=[{"intent": "物流", "confidence": 0.95}, {"intent": "退款退货", "confidence": 0.95}]
     )
     workflow = WorkflowNodes(
+        settings=make_app(model).state.settings,
         model=model,
         knowledge=None,  # type: ignore[arg-type]
         database=None,  # type: ignore[arg-type]

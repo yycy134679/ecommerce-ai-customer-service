@@ -188,10 +188,15 @@ def _split_layers(
     )
 
 
-def _text_content(message: BaseMessage) -> str:
+def text_content(message: BaseMessage | None) -> str:
+    if message is None:
+        return ""
     content = message.content
     if isinstance(content, str):
         return content
+    if isinstance(content, list):
+        return "".join(block if isinstance(block, str) else str(block.get("text") or "")
+                       for block in content if isinstance(block, (str, dict)))
     return str(content or "")
 
 
@@ -218,7 +223,7 @@ def _render_layer2(
             else message
         )
         if isinstance(global_limited, AIMessage):
-            content = _text_content(global_limited)
+            content = text_content(global_limited)
             if len(content) > settings.layer2_reply_keep_chars:
                 content = content[: settings.layer2_reply_keep_chars] + "…（略）"
             rendered.append(global_limited.model_copy(update={"content": content}))
@@ -274,7 +279,7 @@ def _safe_tool_protocol(messages: list[BaseMessage]) -> list[BaseMessage]:
                 if str(call.get("id") or "") in valid_call_ids
             ]
             dropped = [call for call in message.tool_calls if call not in kept]
-            content = _text_content(message)
+            content = text_content(message)
             if dropped:
                 marks = "；".join(
                     f"（工具调用 {call.get('name') or '工具'} 未返回结果）"
@@ -391,9 +396,9 @@ def next_layer1_anchor(settings: Settings, state: Mapping[str, Any]) -> int | No
 
 
 def recent_dialogue(
-    settings: Settings, state: Mapping[str, Any]
+    settings: Settings, state: Mapping[str, Any], *, limit: int = 6
 ) -> list[dict[str, str]]:
-    """给指代消解与意图识别摘要行加滑窗内最后六条可读对话。"""
+    """给指代消解与意图识别提供摘要和滑窗内最近的可读对话。"""
 
     dialogue: list[dict[str, str]] = []
     summary = str(state.get("summary") or "").strip()
@@ -408,12 +413,13 @@ def recent_dialogue(
         message
         for message in history_window(settings, state)
         if isinstance(message, (HumanMessage, AIMessage))
-        and _text_content(message).strip()
-    ][-6:]
+        and text_content(message).strip()
+    ]
+    readable = readable[-limit:] if limit > 0 else []
     dialogue.extend(
         {
             "role": "user" if isinstance(message, HumanMessage) else "assistant",
-            "content": _text_content(message).strip()[:1200],
+            "content": text_content(message).strip()[:1200],
         }
         for message in readable
     )

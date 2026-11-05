@@ -56,7 +56,7 @@ def test_report_series_cards_and_ledger():
     run = {"id": "r1", "status": "running", "total": 12, "completed": 5, "failed": 1, "knowledge_version": "k / 52 块",
            "snapshot": {"cases": cases, "knowledge": [{}] * 52,
                         "config": {"embedding_model": "e", "rerank_model": "r", "llm_model": "j"}}}
-    data = report.build(run, results, {"A2": {"disposition": "已解决", "note": "补了原文"}})
+    data = report.build(run, results)
     assert data["series"]["mrr"]["dense"]["A_policy"]["value"] == 0.5
     assert data["series"]["mrr"]["dense"]["overall"]["n"] == 2
     assert data["series"]["evidence"]["dense"]["A_policy"]["value"] == 0.5
@@ -73,7 +73,7 @@ def test_retrieval_pass_fills_charts_before_answers():
                   {"id": "A2", "strategy": "dense", "hits": [hit("错", "无关")]}]
     run = {"id": "r", "status": "running", "total": 8, "completed": 0, "failed": 0, "retrieved": 3,
            "knowledge_version": "k", "snapshot": {"cases": cases, "knowledge": [{}], "config": {}}}
-    data = report.build(run, [], None, retrievals)
+    data = report.build(run, [], retrievals)
     assert data["counts"]["retrieved"] == 3 and data["counts"]["completed"] == 0
     assert data["series"]["mrr"]["dense"]["overall"]["value"] == 0.5
     assert data["series"]["mrr"]["bm25"]["overall"]["value"] == 0

@@ -48,7 +48,7 @@ test('等待、并行工具、确认恢复和失败时的思考状态', async (t
   assert.equal(await thinking().isVisible(), true);
   assert.equal(await thinking().innerText(), '思考中');
   assert.equal(await thinking().getAttribute('role'), 'status');
-  await page.screenshot({ path: '/tmp/mewhelp-thinking-desktop.png', animations: 'disabled' });
+  await page.screenshot({ path: '.tmp/browser-screenshots/mewhelp-thinking-desktop.png', animations: 'disabled' });
   emit(first, 'session', { session_id: 'thinking' });
   emit(first, 'tool_start', { id: 'a', label: '查订单', name: 'query_order' });
   emit(first, 'tool_start', { id: 'b', label: '查物流', name: 'query_logistics' });
@@ -68,7 +68,7 @@ test('等待、并行工具、确认恢复和失败时的思考状态', async (t
   await send('我要退款');
   const second = await waitStream(2);
   assert.equal(await thinking().isVisible(), true);
-  await page.screenshot({ path: '/tmp/mewhelp-thinking-mobile.png', animations: 'disabled' });
+  await page.screenshot({ path: '.tmp/browser-screenshots/mewhelp-thinking-mobile.png', animations: 'disabled' });
   emit(second, 'session', { session_id: 'thinking' });
   emit(second, 'interrupt', { kind: 'select_order', orders: [{ order_id: '1', status: '待发货', product_name: '商品', sku: '标准', amount: 10 }] });
   second.end();

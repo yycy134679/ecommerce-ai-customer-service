@@ -53,7 +53,7 @@ class EvaluationManager:
             for run in self.storage.runs():
                 if run["status"] in {"running", "queued"}:
                     run.update(status="interrupted", message="进程已停止，可继续未完成组合", updated_at=now())
-                    self.storage.save_run(run)
+                    self.storage.update_run(run)
         finally:
             handle.close()
 
@@ -140,7 +140,7 @@ class EvaluationManager:
                 raise ValueError("该运行已全部完成，请新建运行重跑")
             self._set_cancel(run_id, False)
             run.update(status="queued", message="继续未完成与失败组合", updated_at=now())
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             if launch:
                 self._launch(run_id, handle)
                 handle = None
@@ -190,12 +190,12 @@ class EvaluationManager:
         engine = None
         try:
             run.update(status="running", updated_at=now())
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             engine = self.engine_factory(self.settings, self.storage.root, run)
             await asyncio.to_thread(engine.prepare)
             run.update(retrieved=sum(r.get("status", "completed") == "completed" for r in self.storage.retrievals(run_id)),
                        message="检索段开始", updated_at=now())
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             if run.get("mode") == "end_to_end":
                 await self._pipeline(engine, run_id, run)
             else:
@@ -215,12 +215,12 @@ class EvaluationManager:
         finally:
             if engine is not None:
                 engine.database.engine.dispose()
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             folder = self.storage.root / run_id
             folder.mkdir(exist_ok=True)
             results = self.storage.results(run_id)
             (folder / "report.md").write_text(
-                markdown(build(run, results, self.storage.ledger_state(run_id), self.storage.retrievals(run_id))))
+                markdown(build(run, results, self.storage.retrievals(run_id))))
         from .trend import eligible, historical_context, persist
 
         context = historical_context(self) if run.get("scope") is None else {}
@@ -229,7 +229,8 @@ class EvaluationManager:
 
     @staticmethod
     def public(run):
-        return {**{k: v for k, v in run.items() if k != "snapshot"}, "config": run["snapshot"]["config"]}
+        return {**{k: v for k, v in run.items() if k != "snapshot"},
+                "config": run["snapshot"]["config"] if "snapshot" in run else run.get("config", {})}
 
     def list_runs(self):
         self._recover()

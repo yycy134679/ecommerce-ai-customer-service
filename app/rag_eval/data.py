@@ -82,20 +82,3 @@ def summarize(results: list[dict]) -> dict:
             metrics[key + "_n"] = len(values)
         summary[strategy] = {"completed": len(done), "failed": sum(r["status"] == "failed" for r in selected), **metrics}
     return summary
-
-
-def report(run: dict, results: list[dict]) -> str:
-    lines = ["# RAG 四策略评估", "", f"运行：{run['id']}；状态：{run['status']}；完成：{run['completed']}/{run['total']}；失败：{run['failed']}。",
-             f"知识版本：{run['knowledge_version']}；数据集：{run.get('dataset_version', 'pet300-v1')}；标注冲突题数：{run['issue_count']}。",
-             "", "严格按该运行的标注快照计分。失败不算零分；拒答和无事实答案不计 Faithfulness。部分运行只汇总已完成样本。",
-             "", "| 分桶 / 策略 | 完成 | 失败 | Recall@1 | Recall@5 | Recall@10 | MRR@10 | 证据覆盖 | 答案覆盖 | 完整回答率 | 可答误拒率 | 库外正确拒答率 | Faithfulness |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
-    buckets = ["全部", *sorted({r["bucket"] for r in results})]
-    for bucket in buckets:
-        group = results if bucket == "全部" else [r for r in results if r["bucket"] == bucket]
-        for strategy, values in summarize(group).items():
-            def fmt(value):
-                return "—" if value is None else f"{value:.3f}"
-            keys = ("recall@1", "recall@5", "recall@10", "mrr@10", "evidence_coverage", "answer_coverage", "answer_complete", "false_refusal", "correct_refusal", "faithfulness")
-            lines.append(f"| {bucket} / {LABELS[strategy]} | {values['completed']} | {values['failed']} | " + " | ".join(fmt(values[k]) for k in keys) + " |")
-    return "\n".join(lines) + "\n"

@@ -10,6 +10,7 @@ from app.db.models import KnowledgeChunk
 from app.rag_eval.data import load_dataset, ranking_metrics, summarize
 from app.rag_eval.engine import EvaluationEngine
 from app.rag_eval.manager import EvaluationManager, EvaluationBusy
+from app.rag_eval.storage import RunStorage
 from tests.fakes import FakeChatModel
 from tests.helpers import index_chunks
 
@@ -91,6 +92,45 @@ def test_failed_rows_are_not_counted_as_zero_scores():
     score = summarize(rows)['dense']
     assert score['failed'] == 1 and score['answer_coverage'] == 1 and score['answer_coverage_n'] == 1
     assert score['faithfulness'] is None
+
+
+def test_progress_updates_preserve_snapshot_and_list_only_metadata(tmp_path):
+    storage = RunStorage(tmp_path / "runs")
+    snapshot = {"config": {"llm_model": "test"}, "cases": [small_case()], "knowledge": [],
+                "implementation": {"example.py": "原始源码"}}
+    run = {"id": "current", "status": "queued", "completed": 0, "snapshot": snapshot}
+    storage.save_run(run)
+    with storage.connect() as db:
+        db.executescript("""
+            CREATE TRIGGER snapshot_update_forbidden BEFORE UPDATE ON snapshots
+            BEGIN SELECT RAISE(ABORT, '快照禁止重写'); END;
+            CREATE TRIGGER snapshot_insert_forbidden BEFORE INSERT ON snapshots
+            BEGIN SELECT RAISE(ABORT, '快照禁止重写'); END;
+        """)
+    run["snapshot"] = {"config": {}, "implementation": {"example.py": "运行中变更"}}
+    run.update(status="running", completed=3)
+    storage.update_run(run)
+    saved = RunStorage(tmp_path / "runs").get_run("current")
+    assert saved["completed"] == 3 and saved["snapshot"] == snapshot
+    assert storage.runs() == [{"id": "current", "status": "running", "completed": 3,
+                               "config": snapshot["config"]}]
+
+
+def test_legacy_storage_is_readable_without_migration(tmp_path):
+    import json
+
+    storage = RunStorage(tmp_path / "runs")
+    legacy = {"id": "legacy", "status": "paused", "snapshot": {
+        "config": {"llm_model": "old"}, "cases": [small_case()], "knowledge": []}}
+    payload = json.dumps(legacy, ensure_ascii=False)
+    with storage.connect() as db:
+        db.execute("INSERT INTO runs VALUES (?, ?)", (legacy["id"], payload))
+    reopened = RunStorage(tmp_path / "runs")
+    assert reopened.get_run("legacy") == legacy
+    assert reopened.runs() == [{"id": "legacy", "status": "paused", "config": {"llm_model": "old"}}]
+    with reopened.connect() as db:
+        assert db.execute("SELECT payload FROM runs").fetchone()[0] == payload
+        assert db.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0] == 0
 
 
 def test_storage_recovery_resume_plan_and_version_guard(make_app, tmp_path, monkeypatch):

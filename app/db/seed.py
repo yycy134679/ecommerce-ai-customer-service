@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 
@@ -97,7 +98,7 @@ def seed(database: Database) -> dict[str, int]:
             select(Ticket).where(Ticket.conversation_id == "demo-1001")
         )
         if ticket is None:
-            prefix = "TK" + datetime.now(timezone.utc).strftime("%Y%m%d")
+            prefix = "TK" + datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y%m%d")
             session.add(
                 Ticket(
                     ticket_no=next_ticket_no(session, prefix),

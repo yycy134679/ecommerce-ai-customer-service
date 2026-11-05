@@ -362,7 +362,7 @@ def _run_scenarios(
         )
         state = dict(snapshot.values)
         trace = dict(state.get("trace") or {})
-        gate = dict(trace.get("gate") or {})
+        gate = dict(trace.get("evidence_gate") or trace.get("gate") or {})
         actions_event = next(
             (data for name, data in events if name == "actions"),
             {},

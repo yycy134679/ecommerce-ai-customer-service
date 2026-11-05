@@ -15,6 +15,10 @@ _CLAUSE_SEPARATOR = re.compile(r"[,，;；?？。]")
 _MIN_CLAUSE_LENGTH = 4
 
 
+def relative_score_floor(best_score: float) -> float:
+    return max(0.02, best_score * 0.1)
+
+
 def split_clauses(query: str) -> list[str]:
     """把一问多意图的问题按标点拆成子句；拆不出两条就原样返回一条。"""
     parts = [
@@ -253,7 +257,7 @@ class KnowledgeBase:
         }
         if strategy == "hybrid_rerank" and merged:
             best = max(float(item["score"]) for item in merged)
-            floor = max(0.02, best * 0.1)
+            floor = relative_score_floor(best)
             diagnostics.update(
                 best_score=best,
                 batch_min_score=self.rerank_min_score,
@@ -399,7 +403,7 @@ class KnowledgeBase:
         }
         if strategy == "hybrid_rerank" and hits:
             best_score = max(score for _, score in hits)
-            floor = max(0.02, best_score * 0.1)
+            floor = relative_score_floor(best_score)
             diagnostics.update(
                 best_score=best_score,
                 batch_min_score=self.rerank_min_score,
@@ -449,7 +453,7 @@ class KnowledgeBase:
                     raise RuntimeError("尚未配置重排模型")
                 ranked = self.reranker.rank(keyword, [f"{r['question']}\n{r['answer']}" for r in results])
                 best = max((score for _, score in ranked), default=0)
-                relative_floor = max(0.02, best * 0.1)
+                relative_floor = relative_score_floor(best)
                 diagnostics.update(best_score=best, batch_min_score=self.rerank_min_score,
                                    batch_eligible=best >= self.rerank_min_score,
                                    candidate_min_score=relative_floor)

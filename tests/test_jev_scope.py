@@ -25,7 +25,7 @@ def scoped(label='退款退货', probability=.9):
 
 def setup(make_app, model=None, **kwargs):
     app = make_app(model or FakeChatModel(), **CONFIG)
-    nodes = WorkflowNodes(model=app.state.chat_model, intent_model=app.state.intent_model,
+    nodes = WorkflowNodes(settings=app.state.settings, model=app.state.chat_model, intent_model=app.state.intent_model,
                           knowledge=app.state.knowledge, database=app.state.database, **kwargs)
     return app, nodes
 

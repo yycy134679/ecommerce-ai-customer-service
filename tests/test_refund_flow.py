@@ -1047,7 +1047,7 @@ def test_multi_query_deduplicates_chunks_and_uses_resolved_query_for_reranking(m
     assert {item['id'] for item in state['evidence']} == set(ids)
     assert len(state['evidence']) == 3
     assert state['retrieval_diagnostics']['rerank_query'] == '订单 2002 能退吗\n退款条件'
-    assert state['trace']['gate']['passed']
+    assert state['trace']['evidence_gate']['passed']
 
 
 def test_two_resume_requests_serialize_and_only_one_audits(make_app):

@@ -72,6 +72,7 @@
 
   let materials = [];
   let selectedName = "";
+  let materialRequestSequence = 0;
   let activeTab = "material";
   let sourceMode = "upload";
   let uploadFile = null;
@@ -293,6 +294,7 @@
     selectedName = name;
     renderMaterialList();
     await loadMaterial(name);
+    if (selectedName !== name) return;
     switchTab("material");
     if (window.innerWidth <= 880) {
       document.querySelector(".workspace").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -300,6 +302,7 @@
   }
 
   async function loadMaterial(name) {
+    const requestSequence = ++materialRequestSequence;
     elements.detail.hidden = false;
     elements.detailEmpty.hidden = true;
     elements.detail.replaceChildren();
@@ -309,8 +312,10 @@
     elements.detail.append(loading);
     try {
       const material = await api(`/api/kb/materials/${encodeURIComponent(name)}`);
+      if (requestSequence !== materialRequestSequence) return;
       renderMaterialDetail(material);
     } catch (error) {
+      if (requestSequence !== materialRequestSequence) return;
       elements.detail.replaceChildren();
       const note = document.createElement("p");
       note.className = "error-note";
@@ -450,6 +455,7 @@
   }
 
   function showMaterialEmpty() {
+    materialRequestSequence += 1;
     elements.detail.hidden = true;
     elements.detailEmpty.hidden = false;
   }

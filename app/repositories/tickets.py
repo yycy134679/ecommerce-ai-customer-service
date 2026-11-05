@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -31,7 +32,7 @@ def create_ticket(
 ) -> dict[str, str]:
     """只创建一张工单；转人工是独立的前端动作，不改会话状态。"""
 
-    prefix = "TK" + datetime.now(timezone.utc).strftime("%Y%m%d")
+    prefix = "TK" + datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y%m%d")
     candidate: int | None = None
     for _ in range(3):
         with database.session() as session:

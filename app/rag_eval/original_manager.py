@@ -151,7 +151,7 @@ class OriginalEvaluationManager(EvaluationManager):
                 raise ValueError("该运行已全部完成，请新建运行重跑")
             self._set_cancel(run_id, False)
             run.update(status="queued", message="继续未完成与失败组合", updated_at=now())
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             if launch:
                 self._launch(run_id, handle)
                 handle = None
@@ -168,7 +168,7 @@ class OriginalEvaluationManager(EvaluationManager):
         try:
             run.update(status="running", message="检索段开始", updated_at=now(),
                        execution_seconds=0.0, retrieval_seconds=None, generation_seconds=None)
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             engine = self.engine_factory(self.settings, self.storage.root, run)
             await asyncio.to_thread(engine.prepare)
             cases = run["snapshot"]["cases"]
@@ -182,11 +182,11 @@ class OriginalEvaluationManager(EvaluationManager):
             retrieved = sum(row.get("status", "completed") == "completed" for row in retrievals)
             run.update(retrieved=retrieved, completed=retrieved, retrieval_failed=retrieval_failed,
                        failed=retrieval_failed, updated_at=now(), message="检索段结束")
-            self.storage.save_run(run)
+            self.storage.update_run(run)
 
             if not run.get("skip_generation") and not self.cancelled(run_id):
                 run.update(message="生成段开始", updated_at=now())
-                self.storage.save_run(run)
+                self.storage.update_run(run)
                 generation_started = time.monotonic()
                 try:
                     models = self.model_builder(engine)
@@ -233,12 +233,12 @@ class OriginalEvaluationManager(EvaluationManager):
                 dispose = getattr(getattr(engine, "database", None), "engine", None)
                 if dispose is not None:
                     dispose.dispose()
-            self.storage.save_run(run)
+            self.storage.update_run(run)
             try:
                 self.write_report(run)
             except Exception as exc:
                 run["message"] = f"报告写入失败：{type(exc).__name__}"
-                self.storage.save_run(run)
+                self.storage.update_run(run)
 
     def write_report(self, run: dict) -> Path:
         folder = self.storage.root / run["id"]

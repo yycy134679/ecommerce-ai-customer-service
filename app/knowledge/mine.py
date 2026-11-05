@@ -23,7 +23,6 @@ from .vector_store import MilvusVectorStore, VectorStore, cosine
 from .vectorize import vectorize_pending
 
 
-DEFAULT_INPUT = Path("knowledge/history")
 
 
 class QACategory(str, Enum):
@@ -308,8 +307,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--input",
         type=Path,
-        default=DEFAULT_INPUT,
-        help="历史对话 JSONL 目录，默认 knowledge/history",
+        required=True,
+        help="已审核的人工客服历史对话 JSONL 目录，必须明确指定",
     )
     args = parser.parse_args(argv)
 

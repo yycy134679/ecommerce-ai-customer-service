@@ -10,7 +10,6 @@ dependencies = [
     "fastapi==0.146.0",
     "httpx==0.28.1",
     "jsonschema==4.26.0",
-    "langchain==1.4.6",
     "langchain-core==1.6.12",
     "langchain-mcp-adapters==0.3.2",
     "langchain-openai==1.7.2",

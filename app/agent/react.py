@@ -28,14 +28,14 @@ from ..db.database import Database
 from ..knowledge.answering import citation_sources
 from ..knowledge.evidence_policy import FACTUAL_BOUNDARIES
 from ..knowledge.retrieval import KnowledgeBase
-from ..services.context import count_tokens, history_window, turn_context, truncate_tool_result
+from ..services.context import count_tokens, history_window, text_content as _text_content, turn_context, truncate_tool_result
 from ..tools.executor import ToolContext, ToolOutcome, execute_calls, validation_error, MAX_TOOL_CALLS_PER_TURN
 from ..tools.registry import ToolRegistry
 from ..tools.ticket_request import ticket_product_mismatch, ticket_requires_order
 from .refund import prompt_refund_case
 from .state import ConversationState, TokenUsage
 from .usage import accumulate_token_usage
-from .workflow import ExitRoute, build_evidence_context
+from .workflow import ExitRoute, build_evidence_context, _merge_trace
 
 
 AGENT_TOOLS = "tools"
@@ -179,34 +179,6 @@ def _route_value(route: str | ExitRoute | None) -> str:
     return str(route or "")
 
 
-def allowed_agent_tool_names(route: str | ExitRoute | None, registry: ToolRegistry | None = None) -> tuple[str, ...]:
-    """兼容查询入口；运行时传入当前发现的注册表，不维护固定工具名单。"""
-    from ..tools.registry import build_registry
-    key = _route_value(route)
-    if key not in {ExitRoute.KNOWLEDGE.value, ExitRoute.BUSINESS_DATA.value, ExitRoute.REFUND.value}:
-        raise ValueError(f"未知 Agent 出口：{route}")
-    return (registry or build_registry(None)).allowed_names(key)
-
-
-def _merge_trace(state: Mapping[str, Any], **updates: Any) -> dict[str, Any]:
-    return {**dict(state.get("trace") or {}), **updates}
-
-
-def _text_content(message: BaseMessage | None) -> str:
-    if message is None:
-        return ""
-    content = message.content
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "".join(
-            str(block.get("text") or "")
-            for block in content
-            if isinstance(block, dict)
-        )
-    return str(content or "")
-
-
 def _normalized_calls(message: AIMessage | None) -> list[dict[str, Any]]:
     calls: list[dict[str, Any]] = []
     for index, call in enumerate((message.tool_calls if message else []) or []):
@@ -344,7 +316,7 @@ class ReActNodes:
         registry: ToolRegistry,
         database: Database,
         knowledge: KnowledgeBase | None,
-        settings: Settings | None = None,
+        settings: Settings,
         max_steps: int | None = None,
         tool_timeout_seconds: float | None = None,
         tool_max_retries: int | None = None,
@@ -359,26 +331,22 @@ class ReActNodes:
         self.max_steps = (
             max_steps
             if max_steps is not None
-            else (settings.agent_max_steps if settings is not None else 6)
+            else settings.agent_max_steps
         )
         self.tool_timeout_seconds = (
             tool_timeout_seconds
             if tool_timeout_seconds is not None
-            else (settings.tool_timeout_seconds if settings is not None else 5.0)
+            else settings.tool_timeout_seconds
         )
         self.tool_max_retries = (
             tool_max_retries
             if tool_max_retries is not None
-            else (settings.tool_max_retries if settings is not None else 2)
+            else settings.tool_max_retries
         )
         self.knowledge_timeout_seconds = (
             knowledge_timeout_seconds
             if knowledge_timeout_seconds is not None
-            else (
-                settings.retrieval_timeout_seconds
-                if settings is not None
-                else 60.0
-            )
+            else settings.retrieval_timeout_seconds
         )
         if self.max_steps < 1:
             raise ValueError("Agent 最大步数必须大于 0")
@@ -407,7 +375,7 @@ class ReActNodes:
         messages = list(state["messages"])
         turn_start = next((index for index in range(len(messages) - 1, -1, -1)
                            if isinstance(messages[index], HumanMessage)), 0)
-        history = history_window(self.settings, state) if self.settings else messages[:turn_start]
+        history = history_window(self.settings, state)
         route = _route_value(state.get("route"))
         if route == ExitRoute.REFUND.value and not _has_action(state, "refund_form"):
             # 旧回答中的按钮步骤不属于本轮可用动作，不能作为本轮可执行事实。
@@ -462,7 +430,7 @@ class ReActNodes:
         data_extra: dict[str, Any] = {}
         if route == ExitRoute.REFUND.value:
             rules.append(REFUND_AGENT_RULES)
-            if self.settings and not self.settings.evidence_selfcheck:
+            if not self.settings.evidence_selfcheck:
                 rules.append(
                     "本轮由你根据订单、顾客陈述和本轮政策判断退款资格；"
                     "顾客需要办理退款、政策支持且必要条件已经确认时，调用 suggest_actions 建议 refund_form。"
@@ -521,9 +489,8 @@ class ReActNodes:
             rule_text = "本轮应用规则（由程序提供，必须遵守；只适用于本轮）：\n" + rule_text + "\n"
         data = data.model_copy(update={"content": rule_text + str(data.content)})
         current = messages[turn_start:]
-        if self.settings:
-            current = [truncate_tool_result(self.settings, item) if isinstance(item, ToolMessage)
-                       else item for item in current]
+        current = [truncate_tool_result(self.settings, item) if isinstance(item, ToolMessage)
+                   else item for item in current]
         return [*history, current[0], data, *current[1:]]
 
     def _log_context(self, state: ConversationState, messages: list[BaseMessage]) -> None:
@@ -531,8 +498,8 @@ class ReActNodes:
             "model_ctx conversation_id=%s summary=%s window_count=%s tokens=%s messages=%s",
             state["conversation_id"],
             json.dumps(state.get("summary") or "", ensure_ascii=False),
-            len(history_window(self.settings, state)) if self.settings else 0,
-            count_tokens(self.settings, messages) if self.settings else "unknown",
+            len(history_window(self.settings, state)),
+            count_tokens(self.settings, messages),
             json.dumps([{"role": item.type, "content": str(item.content)[:40]}
                         for item in messages], ensure_ascii=False),
         )
@@ -812,7 +779,7 @@ class ReActNodes:
         context = ToolContext(database=self.database, conversation_id=state["conversation_id"],
                               knowledge=self.knowledge, confirmed_call_id=confirmed_id, origins=state.get("tool_catalog") or {},
                               ticket_requested=bool(state.get("ticket_requested")), denied_calls=denied,
-                              demo_ticket_delay_seconds=self.settings.demo_ticket_delay_seconds if self.settings else 0,
+                              demo_ticket_delay_seconds=self.settings.demo_ticket_delay_seconds,
                               customer_id=state.get("customer_id", ""),
                               order_id=state.get("order_id"))
         async for outcome in execute_calls(registry, calls, context, timeout=self.tool_timeout_seconds,
@@ -839,7 +806,7 @@ class ReActNodes:
         # 模型收到的动作结果必须与前端实际展示一致。
         if _refund_action_blocked(
             state,
-            selfcheck_enabled=bool(self.settings and self.settings.evidence_selfcheck),
+            selfcheck_enabled=self.settings.evidence_selfcheck,
         ):
             for outcome in ordered:
                 if (outcome.name == "suggest_actions" and outcome.ok

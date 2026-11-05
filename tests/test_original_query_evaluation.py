@@ -28,7 +28,7 @@ def test_original_cases_keep_questions_history_and_expectations():
     ]
 
 
-def test_evaluation_uses_each_original_input_and_keeps_errors_visible():
+def test_evaluation_uses_each_original_input_and_keeps_errors_visible(make_app):
     model = FakeChatModel(
         coreference_queue=[
             {"resolved_query": "蓝牙耳机能退吗", "order_id": None, "about_specific_order": False},
@@ -39,7 +39,7 @@ def test_evaluation_uses_each_original_input_and_keeps_errors_visible():
         expansion_queue=[{"queries": ["一", "二", "三"]}] * 3,
         structured_queue=[{"intent": "物流", "confidence": 0.9}],
     )
-    workflow = WorkflowNodes(model=model, knowledge=None, database=None)
+    workflow = WorkflowNodes(settings=make_app(model).state.settings, model=model, knowledge=None, database=None)
     result = asyncio.run(evaluate(load_cases(), workflow, "all"))
     assert result["coreference"]["passed"] == 3
     assert result["coreference"]["details"][1]["error"] == "RuntimeError"

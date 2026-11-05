@@ -356,4 +356,4 @@ async def run(engine, storage, run_id: str, cases: list[dict], run: dict,
         refusal_failed=sum(row.get("status") == "failed" for row in refusal_rows),
         message="生成段结束",
     )
-    storage.save_run(run)
+    storage.update_run(run)

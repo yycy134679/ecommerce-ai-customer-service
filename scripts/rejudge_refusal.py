@@ -18,15 +18,15 @@ from app.knowledge.evidence_policy import RUBRIC_VERSION
 from app.model import build_chat_model
 from app.rag_eval.execution import model_step
 from app.rag_eval.judging import judge
+from app.rag_eval.storage import RunStorage
 
 
 def read_source(run_id):
     path = ROOT / 'data/rag-eval/runs.sqlite'
     with sqlite3.connect(f'{path.as_uri()}?mode=ro', uri=True) as db:
-        row = db.execute('SELECT payload FROM runs WHERE id=?', (run_id,)).fetchone()
-        if not row:
+        if not db.execute('SELECT 1 FROM runs WHERE id=?', (run_id,)).fetchone():
             raise ValueError('源运行不存在')
-        run = json.loads(row[0])
+        run = RunStorage.read_run(db, run_id)
         rows = [json.loads(r[0]) for r in db.execute(
             "SELECT payload FROM results WHERE run_id=? AND strategy='hybrid_rerank'", (run_id,))]
     cases = run['snapshot']['cases']

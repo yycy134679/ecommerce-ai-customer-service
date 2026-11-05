@@ -16,7 +16,6 @@ from uuid import uuid4
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import (
     AIMessage,
-    BaseMessage,
     HumanMessage,
     SystemMessage,
     ToolMessage,
@@ -25,10 +24,10 @@ from langgraph.config import get_stream_writer
 from langgraph.types import interrupt
 
 from ..config import Settings
-from ..services.context import history_window, recent_dialogue
+from ..services.context import history_window, recent_dialogue, text_content as _text_content
 from ..db.database import Database
 from ..knowledge.answering import citation_sources, record_low_confidence
-from ..knowledge.retrieval import KnowledgeBase
+from ..knowledge.retrieval import KnowledgeBase, relative_score_floor
 from ..knowledge.understanding import QueryExpansion, QueryUnderstanding
 from ..repositories.conversations import ensure_conversation
 from ..repositories.messages import NewMessage, append_messages
@@ -176,38 +175,6 @@ def _error_text(exc: BaseException) -> str:
     detail = str(exc).strip()
     name = type(exc).__name__
     return f"{name}：{detail[:240]}" if detail else name
-
-
-def _recent_dialogue(
-    messages: list[BaseMessage], current_message: str, limit: int
-) -> list[dict[str, str]]:
-    """只给分类模型有限、可读的最近对话，不带工具协议和系统提示。"""
-
-    candidates = list(messages)
-    if (
-        candidates
-        and isinstance(candidates[-1], HumanMessage)
-        and str(candidates[-1].content) == current_message
-    ):
-        candidates.pop()
-    if limit <= 0:
-        return []
-    dialogue: list[dict[str, str]] = []
-    for message in reversed(candidates):
-        if isinstance(message, ToolMessage) or isinstance(message, SystemMessage):
-            continue
-        content = message.content if isinstance(message.content, str) else ""
-        if not content.strip():
-            continue
-        dialogue.append(
-            {
-                "role": "user" if isinstance(message, HumanMessage) else "assistant",
-                "content": content.strip()[:1200],
-            }
-        )
-        if len(dialogue) == limit:
-            break
-    return list(reversed(dialogue))
 
 
 def small_talk_kind(text: str) -> str | None:
@@ -399,19 +366,6 @@ def build_evidence_context(sources: list[dict[str, Any]]) -> str:
     return "\n\n".join(lines)
 
 
-def _text_content(message: BaseMessage) -> str:
-    content = message.content
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "".join(
-            str(block.get("text") or "")
-            for block in content
-            if isinstance(block, dict)
-        )
-    return str(content or "")
-
-
 def _stored_tool_calls(message: AIMessage) -> list[dict[str, Any]]:
     calls = []
     for call in message.tool_calls or []:
@@ -499,33 +453,37 @@ class WorkflowNodes:
         coreference_model: BaseChatModel | None = None,
         intent_model: BaseChatModel | IntentClassifier | None = None,
         registry: ToolRegistry | None = None,
-        tool_timeout_seconds: float = 3.0,
-        tool_max_retries: int = 2,
+        tool_timeout_seconds: float | None = None,
+        tool_max_retries: int | None = None,
         database: Database,
-        structured_output_method: str = "function_calling",
+        structured_output_method: str | None = None,
         intent_timeout_seconds: float = 5.0,
-        retrieval_timeout_seconds: float = 60.0,
+        retrieval_timeout_seconds: float | None = None,
         recent_message_limit: int = 6,
-        settings: Settings | None = None,
+        settings: Settings,
         logger: logging.Logger | None = None,
     ) -> None:
         self.settings = settings
         self.model = model
         self.coreference_model = coreference_model if coreference_model is not None else model
         self.intent_model = intent_model or model
+        self.structured_output_method = structured_output_method or settings.structured_output_method
         self.intent_classifier = (
             self.intent_model if isinstance(self.intent_model, IntentClassifier)
-            else ChatIntentClassifier(self.intent_model, structured_output_method)
+            else ChatIntentClassifier(self.intent_model, self.structured_output_method)
         )
         self.registry = registry
-        self.tool_timeout_seconds = tool_timeout_seconds
-        self.tool_max_retries = tool_max_retries
-        self.understanding = QueryUnderstanding(model, structured_output_method)
+        self.tool_timeout_seconds = (
+            tool_timeout_seconds if tool_timeout_seconds is not None else settings.tool_timeout_seconds
+        )
+        self.tool_max_retries = tool_max_retries if tool_max_retries is not None else settings.tool_max_retries
+        self.understanding = QueryUnderstanding(model, self.structured_output_method)
         self.knowledge = knowledge
         self.database = database
-        self.structured_output_method = structured_output_method
         self.intent_timeout_seconds = intent_timeout_seconds
-        self.retrieval_timeout_seconds = retrieval_timeout_seconds
+        self.retrieval_timeout_seconds = (
+            retrieval_timeout_seconds if retrieval_timeout_seconds is not None else settings.retrieval_timeout_seconds
+        )
         self.recent_message_limit = recent_message_limit
         self.logger = logger or logging.getLogger("app.workflow")
 
@@ -539,17 +497,14 @@ class WorkflowNodes:
         writer(event)
 
     def _context_dialogue(self, state: ConversationState) -> list[dict[str, str]]:
-        if self.settings is not None:
-            return recent_dialogue(self.settings, state)
-        return _recent_dialogue(list(state.get("messages") or []), state["user_message"],
-                                self.recent_message_limit)
+        return recent_dialogue(self.settings, state, limit=self.recent_message_limit)
 
     async def resolve_coreference(self, state: ConversationState) -> dict[str, Any]:
         """补全问题并核对订单号来源，原始消息始终保留。"""
         original = state["user_message"]
         messages = list(state.get("messages") or [])
         recent = self._context_dialogue(state)
-        window = history_window(self.settings, state) if self.settings else messages
+        window = history_window(self.settings, state)
         known = recent_order_ids(window, self.recent_message_limit)
         self.logger.info("history_ctx conversation_id=%s history=%s", state.get("conversation_id", "evaluation"),
                          json.dumps(recent, ensure_ascii=False))
@@ -565,8 +520,7 @@ class WorkflowNodes:
                     HumanMessage(content=json.dumps({
                         "当前原话": original, "近期对话": recent, "近期订单号": sorted(known),
                     }, ensure_ascii=False)),
-                ]), timeout=(self.settings.coreference_timeout_seconds
-                             if self.settings else self.intent_timeout_seconds),
+                ]), timeout=self.settings.coreference_timeout_seconds,
             )
             parsed = raw
             if isinstance(raw, dict) and "parsed" in raw:
@@ -1138,6 +1092,64 @@ class WorkflowNodes:
             ),
         }
 
+    async def _record_low_confidence(
+        self, state: ConversationState, entry_point: str, reason: str
+    ) -> dict[str, str]:
+        conversation_id = state["conversation_id"]
+        await asyncio.to_thread(ensure_conversation, self.database, conversation_id)
+        await asyncio.to_thread(
+            record_low_confidence,
+            self.database,
+            state["user_message"],
+            conversation_id,
+            entry_point,
+            reason,
+            list(state.get("retrieval_candidates") or [])[:self.settings.retrieved_snapshot_size],
+            state.get("turn_id"),
+        )
+        return {"entry_point": entry_point, "reason": reason}
+
+    async def _check_refund_eligibility(self, state, decision, sufficient, refund_case, partial_probe, usage):
+        from ..flywheel.selfcheck import review_refund_claims, verified_refund_eligibility
+
+        if refund_case is not None and decision.passed:
+            refund_case = build_refund_case(
+                order_id=str(state["order_id"]),
+                order_data=state.get("order_data"),
+                messages=list(state.get("messages") or []),
+                sources=list(decision.candidates),
+                question=state.get("resolved_query") or state["user_message"],
+                previous=refund_case,
+                customer_id=state.get("customer_id"),
+            )
+        confirmed = (verified_refund_eligibility(sufficient, list(decision.candidates))
+                     if state.get("route") == ExitRoute.REFUND.value else False)
+        if partial_probe:
+            confirmed = False
+        review = None
+        if confirmed:
+            try:
+                sources = [item for item in decision.candidates if item.get("id") == sufficient.eligibility_source_id]
+                checked, raw = await asyncio.wait_for(review_refund_claims(
+                    self.model, self.structured_output_method, "本笔订单符合退款资格。",
+                    state.get("resolved_query") or state["user_message"],
+                    state.get("order_data"), sources, self._context_dialogue(state),
+                    refund_case=prompt_refund_case(refund_case),
+                ), timeout=self.retrieval_timeout_seconds)
+                usage = accumulate_token_usage(usage, raw)
+                review = [item.model_dump() for item in checked.unsupported]
+                confirmed = not review
+            except Exception as exc:
+                confirmed = False
+                review = {"error_type": type(exc).__name__}
+        if refund_case is not None:
+            refund_case = finalize_refund_case(
+                refund_case,
+                model_eligibility_confirmed=confirmed,
+                order_confirmation_required=sufficient.order_confirmation_required,
+            )
+        return refund_case, confirmed, review, usage
+
     async def knowledge_evidence_gate(
         self, state: ConversationState
     ) -> dict[str, Any]:
@@ -1168,7 +1180,7 @@ class WorkflowNodes:
             confidence = compute_evidence_confidence(candidates, getattr(self.knowledge, "rerank_min_score", .05))
             confidence_trace = {"score": confidence.score, "threshold": threshold, **confidence.signals}
             passed = bool(candidates) and confidence.score >= threshold
-            decision = EvidenceGateDecision(passed, json.dumps(confidence_trace, ensure_ascii=False), None if passed else "knowledge_weak_evidence", tuple({**item, "eligible": True} for item in candidates if float(item.get("score", 0)) >= max(.02, confidence.signals["top1_score"]*.1)) if passed else (), "ch09 calibrated confidence")
+            decision = EvidenceGateDecision(passed, json.dumps(confidence_trace, ensure_ascii=False), None if passed else "knowledge_weak_evidence", tuple({**item, "eligible": True} for item in candidates if float(item.get("score", 0)) >= relative_score_floor(confidence.signals["top1_score"])) if passed else (), "ch09 calibrated confidence")
         # 组合分未过线但单条证据达到检索下限时，只允许自评确认的部分回答。
         partial_probe = (not decision.passed and score_gate.passed
                          and decision.stop_reason == "knowledge_weak_evidence"
@@ -1189,7 +1201,7 @@ class WorkflowNodes:
                 customer_id=state.get("customer_id"),
             )
         if (decision.passed or partial_probe) and getattr(self.settings, "evidence_selfcheck", False):
-            from ..flywheel.selfcheck import check_sufficient, review_refund_claims, verified_refund_eligibility
+            from ..flywheel.selfcheck import check_sufficient
             try:
                 refund_inputs = (
                     {
@@ -1216,43 +1228,10 @@ class WorkflowNodes:
                     entry_point = "self_check"
                     decision = EvidenceGateDecision(True, sufficient.reason, None,
                         tuple(item for item in check_candidates if item.get("id") in ids), decision.criterion)
-                if refund_case is not None and decision.passed:
-                    refund_case = build_refund_case(
-                        order_id=str(state["order_id"]),
-                        order_data=state.get("order_data"),
-                        messages=list(state.get("messages") or []),
-                        sources=list(decision.candidates),
-                        question=state.get("resolved_query") or state["user_message"],
-                        previous=refund_case,
-                        customer_id=state.get("customer_id"),
-                    )
-                eligibility_confirmed = (verified_refund_eligibility(sufficient, list(decision.candidates))
-                                         if state.get("route") == ExitRoute.REFUND.value else False)
-                if partial_probe:
-                    eligibility_confirmed = False
-                eligibility_review = None
-                if eligibility_confirmed:
-                    try:
-                        eligibility_sources = [item for item in decision.candidates
-                                               if item.get("id") == sufficient.eligibility_source_id]
-                        checked, review_raw = await asyncio.wait_for(review_refund_claims(
-                            self.model, self.structured_output_method, "本笔订单符合退款资格。",
-                            state.get("resolved_query") or state["user_message"],
-                            state.get("order_data"), eligibility_sources, self._context_dialogue(state),
-                            refund_case=prompt_refund_case(refund_case),
-                        ), timeout=self.retrieval_timeout_seconds)
-                        usage = accumulate_token_usage(usage, review_raw)
-                        eligibility_review = [item.model_dump() for item in checked.unsupported]
-                        eligibility_confirmed = not eligibility_review
-                    except Exception as exc:
-                        eligibility_confirmed = False
-                        eligibility_review = {"error_type": type(exc).__name__}
+                refund_case, eligibility_confirmed, eligibility_review, usage = await self._check_refund_eligibility(
+                    state, decision, sufficient, refund_case, partial_probe, usage,
+                )
                 if refund_case is not None:
-                    refund_case = finalize_refund_case(
-                        refund_case,
-                        model_eligibility_confirmed=eligibility_confirmed,
-                        order_confirmation_required=sufficient.order_confirmation_required,
-                    )
                     refund_cases[str(state["order_id"])] = refund_case
                 selfcheck_trace = {"outcome": sufficient.outcome, "reason": sufficient.reason,
                                    "partial_probe": partial_probe,
@@ -1311,24 +1290,7 @@ class WorkflowNodes:
         }
         trace = _merge_trace(state, evidence_gate=gate_trace)
         if (not decision.passed and not selfcheck_error) or (decision.passed and "knowledge" in partial_missing):
-            conversation_id = state["conversation_id"]
-            await asyncio.to_thread(
-                ensure_conversation, self.database, conversation_id
-            )
-            await asyncio.to_thread(
-                record_low_confidence,
-                self.database,
-                state["user_message"],
-                conversation_id,
-                entry_point,
-                decision.reason,
-                list(state.get("retrieval_candidates") or [])[:getattr(self.settings, "retrieved_snapshot_size", 3)],
-                state.get("turn_id"),
-            )
-            trace["low_confidence"] = {
-                "entry_point": entry_point,
-                "reason": decision.reason,
-            }
+            trace["low_confidence"] = await self._record_low_confidence(state, entry_point, decision.reason)
         if not decision.passed:
             if refund_case is not None and not (refund_case.get("decision") or {}).get("model_eligibility_confirmed"):
                 refund_case = finalize_refund_case(
@@ -1493,7 +1455,6 @@ class WorkflowNodes:
             retrieval_scores=retrieval.get("candidate_scores", []),
             retrieval_best_score=retrieval.get("best_score"),
             evidence_gate=evidence_gate,
-            gate=evidence_gate,
             agent_steps=agent_steps,
             agent_tools=agent_tools,
             token_usage=token_usage,
@@ -1543,7 +1504,6 @@ class WorkflowNodes:
             "retrieval_scores": trace["retrieval_scores"],
             "retrieval_best_score": trace["retrieval_best_score"],
             "evidence_gate": evidence_gate,
-            "gate": trace["gate"],
             "agent_steps": agent_steps,
             "agent_tools": agent_tools,
             "token_usage": token_usage,

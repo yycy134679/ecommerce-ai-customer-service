@@ -197,7 +197,7 @@ def main(argv=None):
     jev_settings = Settings(_env_file=None, **{**settings.model_dump(), 'intent_backend': 'jev'})
     chat_settings = settings.model_copy(update={'intent_backend': 'chat'})
     chat_model = build_chat_model(chat_settings)
-    workflows = {key: WorkflowNodes(model=chat_model, intent_model=build_intent_model(value, chat_model),
+    workflows = {key: WorkflowNodes(settings=value, model=chat_model, intent_model=build_intent_model(value, chat_model),
                                    knowledge=None, database=None, structured_output_method=settings.structured_output_method)
                  for key, value in [('chat', chat_settings), ('jev', jev_settings)]}
     output = args.output_dir

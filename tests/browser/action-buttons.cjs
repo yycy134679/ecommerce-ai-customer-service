@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 
 const projectRoot = path.resolve(__dirname, '../..');
 const webRoot = path.join(projectRoot, 'app/web');
-const screenshots = path.join(projectRoot, '.scratch/ch05-actions/acceptance');
+const screenshots = path.join(projectRoot, '.tmp/browser-screenshots/actions');
 
 function readBody(request) {
   return new Promise((resolve, reject) => {

@@ -81,7 +81,7 @@ def backfill(manager):
         for run in runs:
             if not eligible(run, **context):
                 skipped.append(run["id"])
-            elif persist(manager.database, manager.storage, run, **context):
+            elif persist(manager.database, manager.storage, manager.storage.get_run(run["id"]), **context):
                 inserted.append(run["id"])
             else:
                 skipped.append(run["id"])

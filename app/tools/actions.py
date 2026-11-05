@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 ActionType = Literal["refund_form", "transfer_human", "create_ticket"]
-AGENT_CONTROL_TOOL_NAMES = frozenset({"suggest_actions"})
 
 
 class SuggestActionsArgs(BaseModel):

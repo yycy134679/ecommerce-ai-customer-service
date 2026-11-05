@@ -369,16 +369,74 @@
     body.className = "bubble-text markdown";
     body.append(renderMarkdown(text, () => null));
     bubble.append(body);
-    if(turnId){
-      const feedback=document.createElement("div");feedback.className="answer-feedback";
-      const status=document.createElement("span");status.setAttribute("aria-live","polite");
-      for(const [rating,label] of [["up","满意"],["down","不满意"]]){
-        const button=document.createElement("button");button.type="button";button.setAttribute("aria-label",label);button.append(feedbackIcon(rating));
-        button.onclick=async()=>{feedback.querySelectorAll("button").forEach(b=>b.disabled=true);try{const r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversation_id:feedbackSessionId,turn_id:turnId,rating})});if(!r.ok)throw Error();status.textContent="已反馈";}catch{status.textContent="提交失败，请重试";feedback.querySelectorAll("button").forEach(b=>b.disabled=false);}};feedback.append(button);
-      }feedback.append(status);bubble.append(feedback);
-    }
+    if (turnId) bubble.append(createFeedbackPanel(turnId, feedbackSessionId));
     article.append(head, bubble);
     elements.messages.append(article);
+  }
+
+  function createFeedbackPanel(turnId, feedbackSessionId) {
+    const feedback = document.createElement("div");
+    feedback.className = "answer-feedback";
+    feedback.setAttribute("aria-label", "回答满意度");
+    const status = document.createElement("span");
+    status.setAttribute("aria-live", "polite");
+    const answerId =
+      typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    let locked = false;
+    for (const [value, label] of [
+      ["up", "满意"],
+      ["down", "不满意"],
+    ]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.append(feedbackIcon(value));
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", async () => {
+        if (locked) return;
+        locked = true;
+        button.setAttribute("aria-pressed", "true");
+        feedback.querySelectorAll("button").forEach((item) => {
+          item.disabled = true;
+        });
+        status.textContent = "正在提交…";
+        try {
+          const response = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({conversation_id:feedbackSessionId, turn_id:turnId, rating:value})});
+          if(!response.ok) throw new Error("反馈提交失败");
+          status.textContent = "已反馈";
+        } catch {
+          locked = false;
+          feedback.querySelectorAll("button").forEach(item=>{item.disabled=false;item.setAttribute("aria-pressed","false");});
+          status.textContent = "提交失败，请重试";
+          return;
+        }
+        const signal = {
+          answer_id: answerId,
+          session_id: feedbackSessionId,
+          value,
+          created_at: new Date().toISOString(),
+        };
+        try {
+          const saved = JSON.parse(
+            localStorage.getItem("mewhelp-feedback") || "[]",
+          );
+          localStorage.setItem(
+            "mewhelp-feedback",
+            JSON.stringify([...saved, signal].slice(-200)),
+          );
+        } catch {
+          /* 浏览器禁用存储时仍保留本次选中状态。 */
+        }
+        window.dispatchEvent(
+          new CustomEvent("mewhelp:feedback", { detail: signal }),
+        );
+      });
+      feedback.append(button);
+    }
+    feedback.append(status);
+    return feedback;
   }
 
   function appendAssistantMessage() {
@@ -563,68 +621,7 @@
           article.classList.add("message--with-actions");
           bubble.append(createActionPanel(actions));
         }
-        const feedback = document.createElement("div");
-        feedback.className = "answer-feedback";
-        feedback.setAttribute("aria-label", "回答满意度");
-        const status = document.createElement("span");
-        status.setAttribute("aria-live", "polite");
-        const answerId =
-          typeof crypto.randomUUID === "function"
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-        let locked = false;
-        for (const [value, label] of [
-          ["up", "满意"],
-          ["down", "不满意"],
-        ]) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.append(feedbackIcon(value));
-          button.setAttribute("aria-label", label);
-          button.setAttribute("aria-pressed", "false");
-          button.addEventListener("click", async () => {
-            if (locked) return;
-            locked = true;
-            button.setAttribute("aria-pressed", "true");
-            feedback.querySelectorAll("button").forEach((item) => {
-              item.disabled = true;
-            });
-            status.textContent = "正在提交…";
-            try {
-              const response = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({conversation_id:feedbackSessionId, turn_id:turnId, rating:value})});
-              if(!response.ok) throw new Error("反馈提交失败");
-              status.textContent = "已反馈";
-            } catch {
-              locked = false;
-              feedback.querySelectorAll("button").forEach(item=>{item.disabled=false;item.setAttribute("aria-pressed","false");});
-              status.textContent = "提交失败，请重试";
-              return;
-            }
-            const signal = {
-              answer_id: answerId,
-              session_id: sessionId,
-              value,
-              created_at: new Date().toISOString(),
-            };
-            try {
-              const saved = JSON.parse(
-                localStorage.getItem("mewhelp-feedback") || "[]",
-              );
-              localStorage.setItem(
-                "mewhelp-feedback",
-                JSON.stringify([...saved, signal].slice(-200)),
-              );
-            } catch {
-              /* 浏览器禁用存储时仍保留本次选中状态。 */
-            }
-            window.dispatchEvent(
-              new CustomEvent("mewhelp:feedback", { detail: signal }),
-            );
-          });
-          feedback.append(button);
-        }
-        feedback.append(status);
-        bubble.append(feedback);
+        bubble.append(createFeedbackPanel(turnId, feedbackSessionId));
       },
       showError(message) {
         bubble.classList.add("bubble--error");
@@ -1514,7 +1511,7 @@
 
       const meta = document.createElement("span");
       meta.className = "conversation-meta";
-      const createdAt = new Date(item.created_at);
+      const createdAt = new Date(/[Zz]|[+-]\d\d:\d\d$/.test(item.created_at) ? item.created_at : `${item.created_at}Z`);
       if (!Number.isNaN(createdAt.getTime())) {
         const time = document.createElement("time");
         time.dateTime = createdAt.toISOString();
@@ -1585,6 +1582,11 @@
       if (validMessages.length) elements.emptyState.hidden = true;
       let feedbackTurns = [];
       try { const feedbackResponse = await fetch(`/api/feedback/turns/${encodeURIComponent(id)}`); if(feedbackResponse.ok) feedbackTurns = await feedbackResponse.json(); } catch {}
+      if (
+        requestSequence !== conversationHistoryRequestSequence ||
+        busy ||
+        conversationHistoryController !== controller
+      ) return;
       for (const message of validMessages) {
         if (message.role === "user")
           appendUserMessage(message.content, { historical: true });

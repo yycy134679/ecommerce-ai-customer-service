@@ -22,15 +22,6 @@ def ensure_conversation(database: Database, conversation_id: str) -> str:
         return conversation.status
 
 
-def set_status(database: Database, conversation_id: str, status: str) -> None:
-    with database.session() as session:
-        conversation = session.get(Conversation, conversation_id)
-        if conversation is None:
-            raise ValueError("会话不存在")
-        conversation.status = status
-        session.commit()
-
-
 def read_context(database: Database, conversation_id: str) -> dict[str, str | int | None]:
     """读取会话的摘要投影和三层上下文锚点。"""
 

@@ -7,6 +7,7 @@ from app.db.models import Conversation, KnowledgeChunk, Message, Ticket
 from app.knowledge.text import content_hash
 from app.knowledge.vectorize import vectorize_pending
 from app.repositories import knowledge as knowledge_repo
+from app.sse import decode_sse_event
 
 
 def parse_sse(body: str) -> list[tuple[str | None, dict]]:
@@ -14,13 +15,8 @@ def parse_sse(body: str) -> list[tuple[str | None, dict]]:
     for block in body.replace("\r\n", "\n").strip().split("\n\n"):
         if not block.strip():
             continue
-        name: str | None = None
-        data: dict = {}
-        for line in block.split("\n"):
-            if line.startswith("event:"):
-                name = line[len("event:") :].strip()
-            elif line.startswith("data:"):
-                data = json.loads(line[len("data:") :].strip())
+        name, payload = decode_sse_event(block.splitlines())
+        data = json.loads(payload) if payload else {}
         events.append((name, data))
     return events
 
