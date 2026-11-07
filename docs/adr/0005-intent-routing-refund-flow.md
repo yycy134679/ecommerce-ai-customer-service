@@ -48,13 +48,13 @@ prepare_turn → coreference → classify_intent
 
 意图分类由 `INTENT_BACKEND` 选择，默认 `chat`。聊天后端由 `INTENT_MODEL` 配置模型名，默认复用聊天模型。`INTENT_SMALL_MODEL`、`INTENT_MODE`、`INTENT_CONF_THRESHOLD` 只作为成本降级的配置种子：`INTENT_MODE` 只接受 `accuracy`，填 `cost` 时启动报错，因为“小模型判、低置信度再用大模型重判一次”还没有实现。
 
-2026-10-25 的 [Jev 接入决策（#20）](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/20) 扩展分类模型接入方式：`jev` 后端通过 OpenRouter Decisions 接口接收完整问题和受限近期对话，用一个 `Choice` 问题在八类中单选。两种后端复用相同分类边界、统一分类结果和 Workflow 节点；原有聊天模型注入继续可用，模型仍只在集中工厂构造。
+2026-10-25 的 [Jev 接入决策（#20）](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/20) 扩展分类模型接入方式：`jev` 后端通过 OpenRouter Decisions 接口接收完整问题和受限近期对话，用一个 `Choice` 问题在八类中单选。两种后端复用相同分类边界、统一分类结果和 Workflow 节点；原有聊天模型注入继续可用，模型仍只在集中工厂构造。
 
 Jev 使用独立的 `JEV_API_KEY`、`JEV_BASE_URL` 和固定版本 `JEV_MODEL`，不接管指代消解、扩写或主力 Agent。程序校验类别、置信度和概率分布，再按原映射确定出口。五秒超时、调用或解析失败沿用“其他”兜底，不增加重试或模型复判。Jev 置信度来自概率计算，与聊天模型自报分数分开解读；首版仍只记录，不按阈值改判。trace 保存分类后端、模型、概率、耗时和可获得的费用，返回的 token 用量累加一次。离线验收覆盖协议与聊天行为，中文效果需另行授权真实模型评估。
 
 ### Jev 独立范围判断
 
-2026-10-25 的 [正式接入（#23）](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/23) 增加 `jev_scope`，沿用 [32 题实验](../../dev-notes/jev-guards.md) 中已经验证的问题定义和 0.3/0.7 门槛。一次请求同时提交八类 Choice 和范围 Noul：范围内概率不高于 0.3 时进入“其他”，不低于 0.7 时使用八类结果；其余区间或 Jev 失败时，由 `INTENT_MODEL` 指定的原意图聊天模型复判一次。原有 `chat`、`jev` 行为保持原样，只有新模式允许复判。
+2026-10-25 的 [正式接入（#23）](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/23) 增加 `jev_scope`，沿用 [32 题实验](../../dev-notes/jev-guards.md) 中已经验证的问题定义和 0.3/0.7 门槛。一次请求同时提交八类 Choice 和范围 Noul：范围内概率不高于 0.3 时进入“其他”，不低于 0.7 时使用八类结果；其余区间或 Jev 失败时，由 `INTENT_MODEL` 指定的原意图聊天模型复判一次。原有 `chat`、`jev` 行为保持原样，只有新模式允许复判。
 
 每阶段最多五秒，新模式总分类预算为十秒。最终失败仍按“其他”兜底，用户取消向上传播。trace 保留原候选、范围概率、决策来源、主判失败和复判模型，两次可取得的用量合并一次。范围拦截的最终置信度取范围外概率，原八类概率保留为候选诊断；放行使用 Choice 置信度，复判使用聊天模型分数。指代消解、查询扩写、主力 Agent 和五个出口保持原路径。
 

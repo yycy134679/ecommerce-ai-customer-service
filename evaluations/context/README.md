@@ -41,4 +41,4 @@ uv run python -m scripts.context_acceptance --live --only-id expansion-context-0
 uv run pytest --noconftest --basetemp=data/context-pytest-new -q tests/test_context_acceptance.py
 ```
 
-本次实施和真实验收结果见[提示词与工具定义记录](../../dev-notes/context-engineering.md)，任务见 [yycy134679/MewHelp-ai-customer-service#40](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/40)。
+本次实施和真实验收结果见[提示词与工具定义记录](../../dev-notes/context-engineering.md)，任务见 [yycy134679/ecommerce-ai-customer-service#40](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/40)。

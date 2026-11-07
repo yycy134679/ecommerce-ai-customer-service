@@ -1,6 +1,6 @@
 # 编造误报修正与生成约束
 
-关联任务：[GitHub Issue #6](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/6)。问题依据见 [82 条陈述审查](rag-judge-audit-20261024.md)。
+关联任务：[GitHub Issue #6](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/6)。问题依据见 [82 条陈述审查](rag-judge-audit-20261024.md)。
 
 ## 先读清候选与确认数量
 

@@ -1,6 +1,6 @@
 # Jev 低置信度复判与服务范围判断
 
-关联任务：[GitHub #22](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/22)。本实验只比较方案，不修改生产分流或默认模型。
+关联任务：[GitHub #22](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/22)。本实验只比较方案，不修改生产分流或默认模型。
 
 ## 固定方案
 

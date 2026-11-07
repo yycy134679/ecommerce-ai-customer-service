@@ -1,6 +1,6 @@
 # 混合重排生成质量评估
 
-关联任务：[GitHub Issue #2](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/2)。
+关联任务：[GitHub Issue #2](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/2)。
 
 ## 使用
 
@@ -73,7 +73,7 @@ NODE_PATH=/path/to/node_modules node --test tests/browser/rag-generation.cjs
 
 ## 逐题并行与共享并发
 
-关联任务：[GitHub Issue #3](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/3)。
+关联任务：[GitHub Issue #3](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/3)。
 
 - 端到端运行优先检索混合重排，保存结果后将题目放入就绪队列，再继续其他策略。生成工作协程立即消费队列，不等待全部检索结束。
 - 查询计划、答案生成与裁判共用同一个信号量，默认最多 10 个模型请求同时执行。查询计划包括查询改写及随后的嵌入；重排与知识库检索另行执行。

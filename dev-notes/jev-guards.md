@@ -1,6 +1,6 @@
 # Jev 复判与范围判断验证
 
-关联任务：[GitHub #22](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/22)。
+关联任务：[GitHub #22](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/22)。
 
 ## 结论
 

@@ -1,6 +1,6 @@
 # Jev 意图分类接入
 
-关联任务：[GitHub #20](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/20)。
+关联任务：[GitHub #20](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/20)。
 
 ## 分类切换
 

@@ -12,5 +12,5 @@
     return value == null ? "—" : `${(value * 100).toFixed(digits)}%`;
   }
 
-  window.MewHelpCommon = Object.freeze({ element, percent });
+  window.ServiceCommon = Object.freeze({ element, percent });
 })();

@@ -1,6 +1,6 @@
 # 24 题真实复评：误报修正有效，仍有 3 处分类漏查
 
-关联任务：[Issue #7](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/7)。实现与离线验收见 [误报修正记录](rag-judge-fix.md)，旧 82 条陈述的人工审查见 [审查记录](rag-judge-audit-20261024.md)。
+关联任务：[Issue #7](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/7)。实现与离线验收见 [误报修正记录](rag-judge-fix.md)，旧 82 条陈述的人工审查见 [审查记录](rag-judge-audit-20261024.md)。
 
 ## 结论
 

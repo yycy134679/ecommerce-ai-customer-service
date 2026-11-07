@@ -51,5 +51,5 @@ test('聊天步骤随真实事件更新，并显示失败', async (t) => {
   assert.deepEqual(await page.locator('.tool-badge').allTextContents(), [
     '已完成查找相关知识', '已完成分析并决定下一步', '查订单 · 执行超时',
   ]);
-  await page.screenshot({ path: '.tmp/browser-screenshots/mewhelp-progress.png' });
+  await page.screenshot({ path: '.tmp/browser-screenshots/customer-service-progress.png' });
 });

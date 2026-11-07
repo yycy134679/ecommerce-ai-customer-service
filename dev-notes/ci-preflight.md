@@ -1,6 +1,6 @@
 # 浏览器自动回归与真实评估前置探测
 
-关联任务：[GitHub #19](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/19)。
+关联任务：[GitHub #19](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/19)。
 
 ## 已实现
 
@@ -23,4 +23,4 @@
 
 ## GitHub Actions
 
-2026-10-25 推送 `40705eb` 后，[check 运行 40167618686](https://github.com/yycy134679/MewHelp-ai-customer-service/actions/runs/40167618686) 在 Ubuntu 24.04、Node.js 22 上通过：pytest 417 passed，六项浏览器场景 6 passed，编译与语法检查通过。验收完成，关闭 #19。
+2026-10-25 推送 `40705eb` 后，[check 运行 40167618686](https://github.com/yycy134679/ecommerce-ai-customer-service/actions/runs/40167618686) 在 Ubuntu 24.04、Node.js 22 上通过：pytest 417 passed，六项浏览器场景 6 passed，编译与语法检查通过。验收完成，关闭 #19。

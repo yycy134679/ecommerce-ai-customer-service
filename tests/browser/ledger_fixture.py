@@ -14,7 +14,7 @@ from app.rag_eval.manager import EvaluationManager
 from tests.test_claim_ledger import result_record, run_record
 from tests.test_rag_eval import small_case
 
-root = Path(tempfile.mkdtemp(prefix="mewhelp-ledger-browser-"))
+root = Path(tempfile.mkdtemp(prefix="customer-service-ledger-browser-"))
 settings = Settings(_env_file=None, llm_base_url="http://upstream.invalid/v1", llm_api_key="test-key",
                     llm_model="test-model", embedding_api_key="test-key", database_url="sqlite+pysqlite:///:memory:",
                     rag_eval_dir=root)

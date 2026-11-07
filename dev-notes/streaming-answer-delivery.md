@@ -1,6 +1,6 @@
 # 聊天回答生成中直接发送
 
-关联 [Issue #39](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/39)，决策见 [ADR 0010](../docs/adr/0010-streaming-answer-delivery.md)。
+关联 [Issue #39](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/39)，决策见 [ADR 0010](../docs/adr/0010-streaming-answer-delivery.md)。
 
 主力 Agent 的模型正文在生成过程中发送，工具回合前言进入正文；生成后的引用校验、退款正文规则、重复追问检查和售后正文事实核对已经删除。生成前的证据闸、证据自评、退款资格核对、退款条件状态和动作过滤保持不变。
 
@@ -75,5 +75,5 @@
 
 ## 未完成项
 
-- [Issue #39](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/39#issuecomment-6524508450) 已写入验收结果并关闭。
+- [Issue #39](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/39#issuecomment-6524508450) 已写入验收结果并关闭。
 - 真实模型用量与等待时间的变化仍只在单次运行中记录，后续模型或提示词变化后需要重新运行。

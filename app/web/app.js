@@ -358,10 +358,10 @@
     const mark = document.createElement("span");
     mark.className = "mini-mark";
     mark.setAttribute("aria-hidden", "true");
-    mark.textContent = "M";
+    mark.textContent = "AI";
     const author = document.createElement("span");
     author.className = "author";
-    author.textContent = "MewHelp";
+    author.textContent = "电商智能客服系统";
     head.append(mark, author);
     const bubble = document.createElement("div");
     bubble.className = "bubble bubble--assistant";
@@ -420,17 +420,17 @@
         };
         try {
           const saved = JSON.parse(
-            localStorage.getItem("mewhelp-feedback") || "[]",
+            localStorage.getItem("customer-service-feedback") || "[]",
           );
           localStorage.setItem(
-            "mewhelp-feedback",
+            "customer-service-feedback",
             JSON.stringify([...saved, signal].slice(-200)),
           );
         } catch {
           /* 浏览器禁用存储时仍保留本次选中状态。 */
         }
         window.dispatchEvent(
-          new CustomEvent("mewhelp:feedback", { detail: signal }),
+          new CustomEvent("customer-service:feedback", { detail: signal }),
         );
       });
       feedback.append(button);
@@ -448,10 +448,10 @@
     const mark = document.createElement("span");
     mark.className = "mini-mark";
     mark.setAttribute("aria-hidden", "true");
-    mark.textContent = "M";
+    mark.textContent = "AI";
     const author = document.createElement("span");
     author.className = "author";
-    author.textContent = "MewHelp";
+    author.textContent = "电商智能客服系统";
     const time = document.createElement("time");
     time.textContent = timeFormatter.format(new Date());
     head.append(mark, author, time);

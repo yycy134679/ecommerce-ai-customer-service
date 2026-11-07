@@ -1,6 +1,6 @@
 # 多轮对话与售后体验
 
-关联 [Issue #38](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/38)。
+关联 [Issue #38](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/38)。
 
 退款售后证据自评接收受限近期对话、当前订单和检索证据。近期客服答复用于理解上下文，与当前订单或知识冲突时以本轮数据为准。自评和 Agent 提示词按订单阶段判断待补信息：待发货或明确尚未签收时，不追问尚未发生的签收日期和收货后的拆封、使用情况；运输中退款或拦截规则没有依据时说明未知。已签收时按政策询问必要条件。指代消解继续检查订单号来源，明确不把一单的状态套给另一单。
 

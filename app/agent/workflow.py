@@ -107,9 +107,9 @@ COMPLAINT_ACTIONS = (
     {"type": "transfer_human", "label": "转人工演示"},
     {"type": "create_ticket", "label": "建工单"},
 )
-GREETING_REPLY = "你好！我是 MewHelp 售后客服，可以帮你查询订单、物流和售后问题。"
+GREETING_REPLY = "你好！我是电商智能客服系统的售后客服，可以帮你查询订单、物流和售后问题。"
 THANKS_REPLY = "不客气，有其他订单或售后问题可以继续问我。"
-SMALL_TALK_REPLY = "我是 MewHelp 售后客服，可以帮你查询订单、物流和售后问题。"
+SMALL_TALK_REPLY = "我是电商智能客服系统的售后客服，可以帮你查询订单、物流和售后问题。"
 OTHER_REPLY = "请说具体一些：你想查询订单、物流，还是办理退款或售后？"
 EVIDENCE_FALLBACK = (
     "当前没有足够可靠的依据回答这个问题，我无法确认。"

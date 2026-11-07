@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="app/web/favicon.svg" width="72" height="72" alt="MewHelp 小猫图标">
+  <img src="app/web/favicon.svg" width="72" height="72" alt="电商智能客服系统的小猫图标">
 </p>
 
-# MewHelp AI 智能客服
+# 电商智能客服系统
 
 面向电商售后的智能客服工程示例：查订单、查政策、回答有依据的内容，并在需要时让顾客确认订单或提交工单。未解决的问题经过人工审核后，可以补成新的知识。
 
@@ -33,8 +33,8 @@
 | MySQL 与 Milvus | 保存业务数据、知识原文和检索副本 | 使用仓库提供的 `compose.yaml` |
 
 ```bash
-git clone https://github.com/yycy134679/MewHelp-ai-customer-service.git
-cd MewHelp-ai-customer-service
+git clone https://github.com/yycy134679/ecommerce-ai-customer-service.git
+cd ecommerce-ai-customer-service
 uv sync --python 3.12
 cp .env.example .env
 ```
@@ -149,7 +149,7 @@ uv run python -m compileall -q app mcp_servers scripts evaluations
 git diff --check
 ```
 
-浏览器测试使用 Node.js、Playwright 与 Chrome。安装方法、真实模型验收脚本及评估命令见[评估与验收](docs/评估与验收.md)。推送 `main` 或提交 PR 时，[GitHub Actions](https://github.com/yycy134679/MewHelp-ai-customer-service/actions) 会运行离线自动检查。
+浏览器测试使用 Node.js、Playwright 与 Chrome。安装方法、真实模型验收脚本及评估命令见[评估与验收](docs/评估与验收.md)。推送 `main` 或提交 PR 时，[GitHub Actions](https://github.com/yycy134679/ecommerce-ai-customer-service/actions) 会运行离线自动检查。
 
 真实模型评估需先获得授权；知识、标注、模型或相关实现变化后新建运行，保留历史报告与快照。测试数量、各批验收报告、遗留问题和历史验收记录见[状态记录](dev-notes/status.md)。
 
@@ -203,4 +203,4 @@ dev-notes/        开发与验收记录
 | 模型思考配置与动态工具边界 | [ADR 0009](docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md) |
 | 生成中发送正文与删除生成后检查 | [ADR 0010](docs/adr/0010-streaming-answer-delivery.md) |
 
-历史章节与验收入口见[历史文档索引](docs/运行指南.md#历史文档索引)，任务状态以 [GitHub Issues](https://github.com/yycy134679/MewHelp-ai-customer-service/issues) 为准。
+历史章节与验收入口见[历史文档索引](docs/运行指南.md#历史文档索引)，任务状态以 [GitHub Issues](https://github.com/yycy134679/ecommerce-ai-customer-service/issues) 为准。

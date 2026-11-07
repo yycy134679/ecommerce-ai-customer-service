@@ -474,7 +474,7 @@ def run_offline_acceptance() -> AcceptanceReport:
             {"text": "订单 1001 正在运输中，物流单号已按订单结果查询。"},
         ],
     )
-    with tempfile.TemporaryDirectory(prefix="mewhelp-ch05-") as directory:
+    with tempfile.TemporaryDirectory(prefix="customer-service-ch05-") as directory:
         root = Path(directory)
         settings = Settings(
             _env_file=None,

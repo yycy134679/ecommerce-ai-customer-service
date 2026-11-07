@@ -6,7 +6,7 @@
   const drafts = new Map();
   let page = 1, version = 0, selectedRun = '', listData = null, saving = 0;
 
-  const el = window.MewHelpCommon.element;
+  const el = window.ServiceCommon.element;
   async function api(path, options) {
     const response = await fetch('/api/rag-eval' + path, options);
     const data = await response.json();

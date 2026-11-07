@@ -13,7 +13,7 @@ def test_chat_page_is_served_at_root(make_app):
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "MewHelp 售后对话" in response.text
+    assert "电商智能客服系统 · 售后对话" in response.text
     assert "/app.js" in response.text
     assert "订单 1001 的物流到哪了" in response.text
     assert "可以查订单、物流和常见问题" in response.text
@@ -58,7 +58,7 @@ def test_knowledge_page_and_assets_are_served(make_app):
 
     assert page.status_code == 200
     assert page.headers["content-type"].startswith("text/html")
-    assert "MewHelp 知识库" in page.text
+    assert "电商智能客服系统 · 知识库" in page.text
     assert "材料清单" in page.text
     assert "检索自测" in page.text
     assert styles.status_code == 200

@@ -1,6 +1,6 @@
 # 轮次证据独立保存，飞轮批处理保留审核终态
 
-第九章按 [Issue #30](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/30) 引入自部署 Langfuse、三入口问题池、待审队列和评估趋势。唯一聊天图及 MySQL／Milvus 分工不变；Langfuse 用于排障，问题池和审核关系仍以 MySQL 为准。
+第九章按 [Issue #30](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/30) 引入自部署 Langfuse、三入口问题池、待审队列和评估趋势。唯一聊天图及 MySQL／Milvus 分工不变；Langfuse 用于排障，问题池和审核关系仍以 MySQL 为准。
 
 顾客可能在继续聊天或重启应用后对旧回答点 👎，因此每个成功轮保存稳定 `turn_id` 和检索快照，反馈按该轮回捞。只读最近检查点会拿错轮次或丢失证据；只依赖 Langfuse 会让反馈功能依赖观测服务。代价是 MySQL 多保存一份有限数量的当时知识块原文，但这份历史依据不会随知识修改而变化，也不替代当前知识块的权威原文。
 

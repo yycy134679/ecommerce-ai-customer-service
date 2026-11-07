@@ -78,7 +78,7 @@ def create_app(
         finally:
             await application.state.agent_runtime.close()
 
-    app = FastAPI(title="MewHelp 售后客服", lifespan=lifespan)
+    app = FastAPI(title="电商智能客服系统", lifespan=lifespan)
     app.state.settings = settings
     app.state.chat_model = chat_model or build_chat_model(settings)
     app.state.coreference_model = (

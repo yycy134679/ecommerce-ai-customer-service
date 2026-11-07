@@ -9,8 +9,8 @@ const { chromium } = require('playwright');
 const projectRoot = path.resolve(__dirname, '../..');
 const webRoot = path.join(projectRoot, 'app/web');
 const screenshots = {
-  desktop: '.tmp/browser-screenshots/mewhelp-ch07-conversations-desktop.png',
-  mobile: '.tmp/browser-screenshots/mewhelp-ch07-conversations-mobile.png',
+  desktop: '.tmp/browser-screenshots/customer-service-ch07-conversations-desktop.png',
+  mobile: '.tmp/browser-screenshots/customer-service-ch07-conversations-mobile.png',
 };
 
 function readBody(request) {

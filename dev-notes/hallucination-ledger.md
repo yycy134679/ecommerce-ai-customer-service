@@ -1,6 +1,6 @@
 # 编造个案台账
 
-关联任务：[GitHub Issue #4](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/4)。
+关联任务：[GitHub Issue #4](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/4)。
 
 ## 审阅当前运行的个案
 

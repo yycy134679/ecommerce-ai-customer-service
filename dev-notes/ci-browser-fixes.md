@@ -1,6 +1,6 @@
 # 第九章 CI 浏览器验收修复
 
-任务：[Issue #31](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/31)。原失败运行：[Actions 40297685660](https://github.com/yycy134679/MewHelp-ai-customer-service/actions/runs/40297685660)。
+任务：[Issue #31](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/31)。原失败运行：[Actions 40297685660](https://github.com/yycy134679/ecommerce-ai-customer-service/actions/runs/40297685660)。
 
 ## 反馈提交
 

@@ -1,6 +1,6 @@
 # 原意图分类与 Jev 对比测评
 
-关联任务：[GitHub #21](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/21)。
+关联任务：[GitHub #21](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/21)。
 
 ## 题目和标准答案
 

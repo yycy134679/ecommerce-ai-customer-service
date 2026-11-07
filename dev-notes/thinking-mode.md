@@ -1,6 +1,6 @@
 # 思考模式配置
 
-任务：[Issue #32](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/32)。
+任务：[Issue #32](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/32)。
 
 在 `.env` 设置 `LLM_REASONING_EFFORT=none`，重启应用即可关闭思考。聊天、意图聊天模型和后台摘要共用此项，独立 Jev 分类器不受影响。关闭参数按实际模型名选择：Qwen 系列用 `enable_thinking=false`，其他上游沿用 DeepSeek 的 `thinking.type=disabled`。
 

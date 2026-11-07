@@ -1,6 +1,6 @@
 # 对话页引用来源浮层
 
-关联任务：[GitHub Issue #1](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/1)。
+关联任务：[GitHub Issue #1](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/1)。
 
 ## 使用方式
 

@@ -1,7 +1,7 @@
 [project]
-name = "mewhelp-ai-customer-service"
+name = "ecommerce-ai-customer-service"
 version = "0.1.0"
-description = "MewHelp 电商售后智能客服"
+description = "电商智能客服系统"
 requires-python = ">=3.11"
 dependencies = [
     "aiosqlite==0.22.1",

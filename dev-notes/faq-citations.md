@@ -1,6 +1,6 @@
 # 业务数据路径的 FAQ 引用
 
-任务：[Issue #34](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/34)。
+任务：[Issue #34](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/34)。
 
 ## 问题与修复
 

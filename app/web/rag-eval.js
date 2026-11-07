@@ -13,7 +13,7 @@
   let cases = [], runs = [], report = null, pendingIds = [], pendingFull = false, pendingMode = 'end_to_end', currentConfig = {}, metric = 'mrr', timer = null;
   let requestSequence = 0;
 
-  const {element: el, percent} = window.MewHelpCommon;
+  const {element: el, percent} = window.ServiceCommon;
   async function api(url, options = {}) {
     const response = await fetch('/api/rag-eval' + url, options);
     const data = await response.json();

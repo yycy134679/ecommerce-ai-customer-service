@@ -21,7 +21,7 @@ from langchain_core.tools import BaseTool
 DEFAULT_MAX_STEPS = 6
 READ_ONLY_TOOL_NAMES = frozenset({"query_order", "query_product", "query_logistics"})
 
-SYSTEM_PROMPT = """你是 MewHelp 售后客服的只读演示 Agent。
+SYSTEM_PROMPT = """你是电商智能客服系统的只读演示 Agent。
 只使用已绑定的查订单、查商品、查物流工具。
 查询物流必须先调用 query_order 取得 tracking_no，再把该单号交给 query_logistics；
 订单号不能代替物流单号。缺少订单号、商品编号或物流单号时，直接向顾客追问并结束本轮。

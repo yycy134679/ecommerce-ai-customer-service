@@ -1,6 +1,6 @@
 # 环境配置分组
 
-任务：[Issue #33](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/33)。
+任务：[Issue #33](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/33)。
 
 `.env.example` 和本机 `.env` 按聊天模型、意图分流、存储、嵌入与向量库、知识检索、工具、上下文与摘要、评估、观测、历史挖掘、兼容项分组。
 

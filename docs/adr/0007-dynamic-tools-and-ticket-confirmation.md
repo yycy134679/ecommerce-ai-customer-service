@@ -1,6 +1,6 @@
 # 动态工具统一执行，建工单由顾客确认
 
-第八章按 [Issue #29](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/29) 将固定业务工具名单改为进程内注册中心。内置工具启动时扫描登记，MCP 工具在模型绑定与执行前分别发现；不缓存工具清单、不建立注册表数据库，也不定制 LangGraph ToolNode。统一执行引擎负责 JSON Schema 校验、本地权限、超时重试、结果格式化及独立审计。
+第八章按 [Issue #29](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/29) 将固定业务工具名单改为进程内注册中心。内置工具启动时扫描登记，MCP 工具在模型绑定与执行前分别发现；不缓存工具清单、不建立注册表数据库，也不定制 LangGraph ToolNode。统一执行引擎负责 JSON Schema 校验、本地权限、超时重试、结果格式化及独立审计。
 
 本决策替代 ADR 0004 的固定工具名单和主力 Agent 不绑定 create_ticket 的规定。建单资格来自顾客明确诉求；参数齐全后，工具节点在任何副作用之前 interrupt，顾客使用服务端为本次预览生成的唯一 confirmation_id 确认后，才由引擎执行。取消、无确认和不匹配确认不能写入工单。投诉按钮建单与退款表单继续使用原路径。
 

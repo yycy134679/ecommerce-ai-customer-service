@@ -1,6 +1,6 @@
 # 证据检查与部分回答
 
-已完成 [Issue #35](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/35)。证据自评支持部分回答，工具保持注册中心动态发现与绑定；决策见 [ADR 0009](../docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
+已完成 [Issue #35](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/35)。证据自评支持部分回答，工具保持注册中心动态发现与绑定；决策见 [ADR 0009](../docs/adr/0009-qwen-flash-reasoning-and-tool-boundaries.md)。
 
 ## 当前实现与验收
 

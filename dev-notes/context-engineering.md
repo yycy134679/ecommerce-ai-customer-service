@@ -1,6 +1,6 @@
 # 提示词与工具定义
 
-任务：[yycy134679/MewHelp-ai-customer-service#40](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/40)。
+任务：[yycy134679/ecommerce-ai-customer-service#40](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/40)。
 
 ## 处理流程
 

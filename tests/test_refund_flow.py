@@ -161,7 +161,7 @@ def test_selector_pauses_then_resumes_original_turn_and_creates_refund(make_app)
 
 def test_refund_preparation_uses_form_knowledge_and_selected_order_in_selfcheck(make_app):
     question = "我想申请退款，需要准备哪些信息？"
-    draft = parse_document(Path("tests/fixtures/mewhelp-refund-form.md"))[0]
+    draft = parse_document(Path("tests/fixtures/refund-form.md"))[0]
     model = refund_model(question, turns=[
         {"text": "订单号已自动填写，请选择退款原因，补充说明可选。[1]"},
     ])

@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     structured_output_method: Literal[
         "function_calling", "json_schema", "json_mode"
     ] = "function_calling"
-    shop_name: str = "MewHelp"
+    shop_name: str = "电商智能客服系统"
 
     @model_validator(mode="after")
     def validate_jev_settings(self):

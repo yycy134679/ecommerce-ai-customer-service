@@ -1,6 +1,6 @@
 # Jev 独立范围判断正式接入
 
-关联任务：[GitHub #23](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/23)。
+关联任务：[GitHub #23](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/23)。
 
 ## 当前配置
 

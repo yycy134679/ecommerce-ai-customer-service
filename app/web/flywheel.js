@@ -1,6 +1,6 @@
 (async()=>{
  const $=s=>document.querySelector(s),root=$('#content');let page=1,selected;
- const node=window.MewHelpCommon.element;
+ const node=window.ServiceCommon.element;
  async function api(url,body){const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(Array.isArray(v.detail)?v.detail.map(d=>d.msg).join('；'):v.detail||'请求失败');return v;}
  function btn(text,action){const b=node('button',text);b.type='button';b.onclick=async()=>{b.disabled=true;try{await action();}catch(e){alert(e.message);}finally{b.disabled=false;}};return b;}
  function stamp(v){if(!v)return '—';return new Date(/[Zz]|[+-]\d\d:\d\d$/.test(v)?v:v+'Z').toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});}

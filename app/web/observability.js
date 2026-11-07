@@ -21,7 +21,7 @@
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return n;
   };
-  const pct = window.MewHelpCommon.percent;
+  const pct = window.ServiceCommon.percent;
   const stamp = (v) => {
     if (!v) return '—';
     const d = new Date(/[Zz]|[+-]\d\d:\d\d$/.test(v) ? v : `${v}Z`);

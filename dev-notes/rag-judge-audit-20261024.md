@@ -1,6 +1,6 @@
 # 82 条无依据陈述：裁判误报与生成越界并存
 
-关联任务：[GitHub Issue #5](https://github.com/yycy134679/MewHelp-ai-customer-service/issues/5)。
+关联任务：[GitHub Issue #5](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/5)。
 
 ## 结论与数量
 

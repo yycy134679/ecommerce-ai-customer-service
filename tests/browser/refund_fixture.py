@@ -15,7 +15,7 @@ from app.knowledge.vector_store import InMemoryVectorStore
 from tests.fakes import FakeChatModel, FakeEmbeddings
 from tests.helpers import index_chunks
 
-root = Path(tempfile.mkdtemp(prefix='mewhelp-refund-browser-'))
+root = Path(tempfile.mkdtemp(prefix='customer-service-refund-browser-'))
 settings = Settings(
     _env_file=None, llm_base_url='http://upstream.invalid/v1', llm_api_key='test-key',
     llm_model='test-model', model_context_window=128000, embedding_api_key='test-key',

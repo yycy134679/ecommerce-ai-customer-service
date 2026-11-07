@@ -2,7 +2,7 @@
 
 新需求和 spec 以 GitHub issue 的形式保存，使用 `gh` CLI 读写。实现计划和任务可以保存在本地文件或 GitHub issue 中。
 
-目标仓库：[`yycy134679/MewHelp-ai-customer-service`](https://github.com/yycy134679/MewHelp-ai-customer-service/issues)。在本仓库目录外操作时，加上 `--repo yycy134679/MewHelp-ai-customer-service`。
+目标仓库：[`yycy134679/ecommerce-ai-customer-service`](https://github.com/yycy134679/ecommerce-ai-customer-service/issues)。在本仓库目录外操作时，加上 `--repo yycy134679/ecommerce-ai-customer-service`。
 
 ## 历史资料
 
