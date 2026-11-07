@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 VERSION = "ch09-linear-v2"
 # 四项信号的权重；改权重时必须同时改 VERSION，旧校准报告会因此标记为过期。
+# 阈值选择规则单独记在报告的 selection 字段，不影响信号公式版本。
 WEIGHTS = {"top1": 0.5, "valid_count": 0.2, "margin": 0.2, "key_clause": 0.1}
 
 
@@ -46,7 +47,13 @@ def compute_evidence_confidence(
     )
 
 
-def calibrate(samples: list[dict]) -> dict:
+# 可答题误拒的上限。误放靠阈值压不下去时（应拒题检索到相近条款、得分与可答题重叠），
+# 再压误放只会成片误拒；先保住能答的问题，剩余误放交给生成前自评拦截。
+MAX_FALSE_REFUSAL_RATE = 0.05
+
+
+def calibrate(samples: list[dict], max_false_refusal_rate: float = MAX_FALSE_REFUSAL_RATE) -> dict:
+    """在可答题误拒率不超过上限的阈值中取应拒题误放率最低者；误放相同时取放行率更高者。"""
     positives = [x for x in samples if not x["should_refuse"]]
     negatives = [x for x in samples if x["should_refuse"]]
     if not positives or not negatives:
@@ -70,11 +77,15 @@ def calibrate(samples: list[dict]) -> dict:
                 "youden_j": tpr - fpr,
             }
         )
-    best = max(
-        curve, key=lambda x: (x["youden_j"], -x["false_positive_rate"], x["threshold"])
-    )
+    # 阈值 0 放行全部可答题，误拒为 0，因此候选集合不会为空；容差避免 1 - 19/20 这类浮点误差卡掉恰好在上限上的阈值。
+    allowed = [x for x in curve if 1 - x["true_positive_rate"] <= max_false_refusal_rate + 1e-9]
+    best = min(allowed, key=lambda x: (x["false_positive_rate"], -x["true_positive_rate"], -x["threshold"]))
     return {
         "version": VERSION,
+        "selection": "min_fpr_under_frr_cap",
+        "max_false_refusal_rate": max_false_refusal_rate,
+        "training_false_refusal_rate": 1 - best["true_positive_rate"],
+        "training_false_positive_rate": best["false_positive_rate"],
         "recommended_threshold": best["threshold"],
         "curve": curve,
         "samples": samples,

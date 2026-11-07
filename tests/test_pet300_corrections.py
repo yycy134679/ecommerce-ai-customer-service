@@ -104,7 +104,7 @@ def test_dataset_api_exposes_current_version_and_resolution_inventory(make_app):
         response = client.get('/api/rag-eval/dataset')
     assert response.status_code == 200
     payload = response.json()
-    assert payload['version'] == 'mewhelp-shipping-20261029'
+    assert payload['version'] == 'mewhelp-20261107'
     assert payload['total'] == 300 and payload['resolved_count'] == 0
 
 

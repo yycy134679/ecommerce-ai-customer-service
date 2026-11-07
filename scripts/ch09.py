@@ -5,7 +5,7 @@ import asyncio
 import hashlib
 import itertools
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -122,7 +122,7 @@ def cost(settings, days):
 
 def verified_calibration_cases(cases, review_path=Path("evaluations/original/calibration-review.json")):
     """原项目题集仅使用人工确认的标注；冲突题不参与阈值计算。"""
-    if not any(case.get("dataset_version") in {"python-original-20261029", "mewhelp-shipping-20261029"} for case in cases):
+    if not any(case.get("dataset_version") in {"python-original-20261029", "mewhelp-shipping-20261029", "mewhelp-20261107"} for case in cases):
         return cases
     if not review_path.exists():
         raise ValueError("原项目题集尚无人工确认的阈值标注；请先建立 evaluations/original/calibration-review.json")
@@ -143,12 +143,86 @@ def verified_calibration_cases(cases, review_path=Path("evaluations/original/cal
     return selected
 
 
+# 校准必须复现线上证据闸的输入：先经意图分类决定出口，知识出口走单查询检索，
+# 退款售后出口走扩写后的多查询检索；只在原话上做单查询会得到另一组候选与分数。
+CALIBRATION_PATH_VERSION = "online-route-v1"
+# 只有这两个出口经过证据闸；其他出口的题阈值管不到，计入校准只会稀释误放率。
+GATED_ROUTES = ("知识类", "退款售后")
+
+
+def online_workflow(app, settings):
+    from app.agent.workflow import WorkflowNodes
+
+    return WorkflowNodes(
+        model=app.state.chat_model,
+        settings=settings,
+        intent_model=app.state.intent_model,
+        registry=app.state.tool_registry,
+        knowledge=app.state.knowledge,
+        database=app.state.database,
+        structured_output_method=settings.structured_output_method,
+        retrieval_timeout_seconds=settings.retrieval_timeout_seconds,
+    )
+
+
+def calibration_state(case):
+    from langchain_core.messages import HumanMessage
+
+    from app.agent.state import reset_turn_fields
+
+    return {
+        **reset_turn_fields(),
+        "messages": [HumanMessage(content=case["query"])],
+        "conversation_id": f"calibration:{case['id']}",
+        "customer_id": "calibration",
+        "user_message": case["query"],
+        "resolved_query": case["query"],
+        "summary": None,
+        "summary_upto_msg_id": None,
+        "layer1_from_msg_id": None,
+        "ticket_requested": False,
+        "about_specific_order": False,
+    }
+
+
+async def online_sample(workflow, case, settings):
+    """单轮、无订单上下文下复现线上路由与检索；不调用 Agent、不写会话与问题池。"""
+    from app.agent.workflow import ExitRoute
+
+    state = calibration_state(case)
+    state.update(await workflow.classify_intent(state))
+    trace = state.get("trace") or {}
+    if trace.get("intent_status") == "fallback":
+        # 分类超时或失败会落到固定话术；记成 0 分会把服务抖动当成路由结果，交给外层重试。
+        raise RuntimeError(f"校准意图分类失败：{trace.get('intent_error')}")
+    route = state.get("route")
+    if route == ExitRoute.KNOWLEDGE.value:
+        retrieved = await workflow.force_knowledge_retrieval(state)
+    elif route == ExitRoute.REFUND.value:
+        retrieved = await workflow.retrieve_policy(state)
+    else:
+        retrieved = None
+    candidates = list((retrieved or {}).get("retrieval_candidates") or [])
+    diagnostics = (retrieved or {}).get("retrieval_diagnostics") or {}
+    if diagnostics.get("error"):
+        raise RuntimeError(f"校准检索失败：{diagnostics['error']}")
+    # 未进入知识出口的题线上不经过证据闸，记 0 分留档；calibrate_run 按出口把它们排除。
+    confidence = compute_evidence_confidence(candidates, settings.rerank_min_score)
+    score = confidence.score if retrieved is not None and candidates else 0.0
+    return {
+        "id": case["id"],
+        "should_refuse": bool(case.get("should_refuse")),
+        "score": score,
+        "signals": confidence.signals,
+        "route": route,
+        "intent": state.get("intent"),
+        "queries": (retrieved or {}).get("expanded_queries") or [],
+    }
+
+
 def calibrate_run(settings):
     from app.factory import create_app
     from app.rag_eval.data import load_dataset
-
-    import threading
-    from concurrent.futures import ThreadPoolExecutor
 
     cases = verified_calibration_cases(load_dataset())
     app = create_app(settings)
@@ -166,6 +240,8 @@ def calibrate_run(settings):
                 "reranker": settings.rerank_model,
                 "knowledge": knowledge,
                 "formula_version": __import__("app.flywheel.confidence", fromlist=["VERSION"]).VERSION,
+                "path_version": CALIBRATION_PATH_VERSION,
+                "intent_backend": settings.intent_backend,
             },
             sort_keys=True,
         ).encode()
@@ -173,54 +249,64 @@ def calibrate_run(settings):
     if cache.get("signature") != signature:
         cache = {"signature": signature, "samples": {}}
     counter = [0]
-    lock = threading.Lock()
 
-    def one(case):
-        with lock:
-            existing = cache["samples"].get(case["id"])
+    workflow = online_workflow(app, settings)
+
+    async def one(case, semaphore):
+        existing = cache["samples"].get(case["id"])
         if existing:
             return existing
         for attempt in range(3):
             try:
-                found = app.state.knowledge.search_with_diagnostics(
-                    case["query"], strategy="hybrid_rerank"
-                )
+                async with semaphore:
+                    sample = await online_sample(workflow, case, settings)
                 break
             except Exception:
                 if attempt == 2:
                     raise
-        confidence = compute_evidence_confidence(
-            found["results"], settings.rerank_min_score
-        )
-        sample = {
-            "id": case["id"],
-            "should_refuse": bool(case.get("should_refuse")),
-            "score": confidence.score,
-            "signals": confidence.signals,
-        }
-        with lock:
-            counter[0] += 1
-            cache["samples"][case["id"]] = sample
-            temporary = cache_path.with_suffix(".tmp")
-            temporary.write_text(json.dumps(cache, ensure_ascii=False))
-            temporary.replace(cache_path)
-            print(f"校准检索 {len(cache['samples'])}/{len(cases)}", flush=True)
+                await asyncio.sleep(2)
+        counter[0] += 1
+        cache["samples"][case["id"]] = sample
+        temporary = cache_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(cache, ensure_ascii=False))
+        temporary.replace(cache_path)
+        print(f"校准检索 {len(cache['samples'])}/{len(cases)}", flush=True)
         return sample
 
-    with ThreadPoolExecutor(max_workers=min(settings.rag_eval_concurrency, 5)) as pool:
-        samples = list(pool.map(one, cases))
+    async def collect():
+        # 模型客户端的连接池绑定事件循环，全部样本在同一个循环里并发。
+        semaphore = asyncio.Semaphore(min(settings.rag_eval_concurrency, 5))
+        return await asyncio.gather(*(one(case, semaphore) for case in cases))
+
+    all_samples = list(asyncio.run(collect()))
+    samples = [x for x in all_samples if x.get("route") in GATED_ROUTES]
     # 每五题留一题验证，避免在同一批数据上选阈值又宣称验证。
     training = [x for i, x in enumerate(samples) if i % 5]
     validation = [x for i, x in enumerate(samples) if not i % 5]
     result = calibrate(training)
     threshold = result["recommended_threshold"]
-    result["validation"] = {
-        "samples": validation,
-        "correct": sum(
-            (x["score"] >= threshold) != x["should_refuse"] for x in validation
-        ),
-        "total": len(validation),
-    }
+
+    def errors(items):
+        answerable = [x for x in items if not x["should_refuse"]]
+        refusable = [x for x in items if x["should_refuse"]]
+        return {
+            "correct": sum((x["score"] >= threshold) != x["should_refuse"] for x in items),
+            "total": len(items),
+            "false_refusal_rate": sum(x["score"] < threshold for x in answerable) / len(answerable) if answerable else None,
+            "false_positive_rate": sum(x["score"] >= threshold for x in refusable) / len(refusable) if refusable else None,
+            "false_positive_ids": [x["id"] for x in refusable if x["score"] >= threshold],
+            "answerable": len(answerable),
+            "refusable": len(refusable),
+        }
+
+    result["validation"] = {"samples": validation, **errors(validation)}
+    result["gated_overall"] = errors(samples)
+    result["excluded"] = [
+        {"id": x["id"], "route": x.get("route"), "should_refuse": x["should_refuse"]}
+        for x in all_samples if x.get("route") not in GATED_ROUTES
+    ]
+    result["path_version"] = CALIBRATION_PATH_VERSION
+    result["routes"] = dict(sorted(Counter(x.get("route") for x in all_samples).items(), key=lambda kv: str(kv[0])))
     result["model"] = settings.rerank_model
     result["collection"] = settings.milvus_collection
     result["dataset_version"] = cases[0].get("dataset_version")

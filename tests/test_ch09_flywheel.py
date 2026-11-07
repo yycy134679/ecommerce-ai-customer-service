@@ -196,8 +196,8 @@ def test_observability_empty_and_job_allowlist(make_app):
     with TestClient(app) as client:
         data = client.get("/api/observability/overview").json()
         assert data["evaluation"]["runs"] == []
-        assert data["confidence"]["dataset_version"] == "mewhelp-shipping-20261029"
-        assert data["evaluation"]["dataset_version"] == "mewhelp-shipping-20261029"
+        assert data["confidence"]["dataset_version"] == "mewhelp-20261107"
+        assert data["evaluation"]["dataset_version"] == "mewhelp-20261107"
         assert data["confidence"]["collection"] == app.state.settings.milvus_collection
         assert (
             client.post("/api/observability/jobs/unknown-job", json={}).status_code
@@ -390,3 +390,76 @@ def test_refresh_rewrites_only_unstarted_pending_gaps(make_app, tmp_path):
     assert model.payloads[0]["current_knowledge"][0]["question"] == "运费标准"
     with app.state.database.session() as db:
         assert [db.get(ReviewQueue, i).ai_suggested_answer for i in ids] == ["新答案", "旧", "旧"]
+
+
+def test_calibration_caps_false_refusal_rate_then_minimizes_false_positive():
+    # 20 道可答题、5% 误拒上限允许挡掉 1 道；0.55 只挡掉 0.5 那一道，同时把 0.52 的应拒题拦下。
+    samples = [{"score": 0.9, "should_refuse": False} for _ in range(19)] + [{"score": 0.5, "should_refuse": False}]
+    samples += [{"score": s, "should_refuse": True} for s in (0.95, 0.52, 0.1, 0.1)]
+    report = calibrate(samples, max_false_refusal_rate=0.05)
+    assert report["selection"] == "min_fpr_under_frr_cap"
+    assert 0.52 < report["recommended_threshold"] <= 0.9
+    assert abs(report["training_false_refusal_rate"] - 0.05) < 1e-9
+    # 0.95 的应拒题与可答题重叠，误拒上限内拦不住，留给自评。
+    assert report["training_false_positive_rate"] == 0.25
+    strict = calibrate(samples, max_false_refusal_rate=0.0)
+    assert strict["recommended_threshold"] <= 0.5 and strict["training_false_refusal_rate"] == 0
+
+
+def test_calibration_only_uses_gated_routes():
+    from app.agent.workflow import ExitRoute
+    from scripts.ch09 import GATED_ROUTES
+
+    assert GATED_ROUTES == (ExitRoute.KNOWLEDGE.value, ExitRoute.REFUND.value)
+
+
+def test_calibration_sample_follows_online_route():
+    from types import SimpleNamespace
+
+    from scripts.ch09 import online_sample
+
+    class Workflow:
+        def __init__(self, route, error=None):
+            self.route, self.error, self.calls = route, error, []
+
+        async def classify_intent(self, state):
+            assert state["user_message"] == "问" and state["resolved_query"] == "问"
+            return {"route": self.route, "intent": "测试"}
+
+        async def force_knowledge_retrieval(self, state):
+            self.calls.append("single")
+            return {"retrieval_candidates": [{"score": 0.9, "is_key_clause": True}],
+                    "retrieval_diagnostics": {"error": self.error}}
+
+        async def retrieve_policy(self, state):
+            self.calls.append("multi")
+            return {"retrieval_candidates": [{"score": 0.9}], "retrieval_diagnostics": {},
+                    "expanded_queries": ["扩写"]}
+
+    settings = SimpleNamespace(rerank_min_score=0.05)
+    case = {"id": "T", "query": "问", "should_refuse": False}
+    knowledge = Workflow("知识类")
+    assert asyncio.run(online_sample(knowledge, case, settings))["score"] > 0 and knowledge.calls == ["single"]
+    refund = Workflow("退款售后")
+    sample = asyncio.run(online_sample(refund, case, settings))
+    assert refund.calls == ["multi"] and sample["queries"] == ["扩写"]
+    script = Workflow("固定话术")
+    assert asyncio.run(online_sample(script, case, settings))["score"] == 0 and script.calls == []
+    try:
+        asyncio.run(online_sample(Workflow("知识类", error="超时"), case, settings))
+    except RuntimeError as exc:
+        assert "超时" in str(exc)
+    else:
+        raise AssertionError("检索失败不能记成零分样本")
+
+    class FallbackWorkflow(Workflow):
+        async def classify_intent(self, state):
+            return {"route": "固定话术", "intent": "其他",
+                    "trace": {"intent_status": "fallback", "intent_error": "意图分类超时"}}
+
+    try:
+        asyncio.run(online_sample(FallbackWorkflow("固定话术"), case, settings))
+    except RuntimeError as exc:
+        assert "意图分类超时" in str(exc)
+    else:
+        raise AssertionError("意图分类回退不能记成固定话术零分")

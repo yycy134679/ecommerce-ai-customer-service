@@ -60,7 +60,7 @@ def test_dataset_has_exact_300_ids_and_all_buckets():
     assert not d30['should_refuse'] and d30['expect_points'] == '港澳台及海外暂不支持'
     a47 = next(c for c in cases if c['id']=='A47')
     assert a47['should_refuse'] and a47['points'] == []
-    assert all(c['dataset_version'] == 'mewhelp-shipping-20261029' for c in cases)
+    assert all(c['dataset_version'] == 'mewhelp-20261107' for c in cases)
     assert next(c for c in cases if c['id'] == 'A27')['expect_points'] == '2000 积分兑上门更换一次滤芯的服务 | 上门服务无需配送,不收取配送运费'
     assert next(c for c in cases if c['id'] == 'A28')['expect_points'] == '猫零食小样 | 单独配送时需支付 10 元基础运费 | 随商品订单配送时按订单商品实付金额计算基础运费'
     # 2026-11-07 复核订正的要点：原要点与知识库冲突（到账天数、纸质专票账户、退货运费区分、预售时效等）。
@@ -273,3 +273,21 @@ def test_policy_overlay_rejects_changed_original_refusal_label(tmp_path, monkeyp
     monkeypatch.setattr(data, "CURRENT_POLICY", policy)
     with pytest.raises(ValueError, match="原始拒答标签"):
         data.load_dataset(root)
+
+
+# 覆盖层内容的指纹与版本号绑定：改了标注却没改版本号时，旧校准报告和旧运行会被当成最新。
+# 修改 evaluations/current-shipping-20261029.json 的 cases 后，必须同时更新 version 和这里的指纹。
+POLICY_FINGERPRINTS = {
+    "mewhelp-20261107": "5342f1bc6db7538319c38faca1cf9f66c907536cdf8aabd010f370e6a8760cc5",
+}
+
+
+def test_policy_overlay_version_changes_with_content():
+    import hashlib
+    import json
+    from app.rag_eval.data import CURRENT_POLICY
+    policy = json.loads(CURRENT_POLICY.read_text(encoding="utf-8"))
+    fingerprint = hashlib.sha256(
+        json.dumps(policy["cases"], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    assert policy["version"] in POLICY_FINGERPRINTS, "新版本号需要登记指纹"
+    assert POLICY_FINGERPRINTS[policy["version"]] == fingerprint, "标注内容已变化，请更新 version 并登记新指纹"

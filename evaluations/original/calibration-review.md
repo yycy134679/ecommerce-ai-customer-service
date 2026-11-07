@@ -1,6 +1,6 @@
 # 原项目题集阈值标注复核说明
 
-`calibration-review.json` 是置信度校准唯一接受的标注来源。校准脚本读到当前题集版本（`mewhelp-shipping-20261029`）时，只统计 `status` 为 `verified` 的题目，其余题目一律不参与阈值计算。没有这份文件，`make calibrate-confidence` 会在加载题集后直接报错。
+`calibration-review.json` 是置信度校准唯一接受的标注来源。校准脚本读到当前题集版本（`mewhelp-20261107`）时，只统计 `status` 为 `verified` 的题目，其余题目一律不参与阈值计算。没有这份文件，`make calibrate-confidence` 会在加载题集后直接报错。
 
 ## 文件结构
 
@@ -88,5 +88,13 @@ make calibrate-confidence
 ```
 
 脚本按每五题留一题做验证，当前 300 题 `verified` 对应 60 题验证集。该命令会调用真实模型并产生费用，运行前需取得授权。输出推荐阈值后，回填 `EVIDENCE_CONFIDENCE_THRESHOLD` 并重启才生效。
+
+校准取样复现线上路径（`path_version` 为 `online-route-v1`）：每题先经意图分类决定出口，知识出口走单查询检索，退款售后出口走扩写后的多查询检索，再按同一四信号公式打分。分到其他出口的题线上不经证据闸，阈值管不到，记入报告的 `excluded` 后不参与校准。单轮、无订单上下文，不调用 Agent，不写会话与问题池。
+
+阈值选择不再用 Youden J 等价看待两类错误：在训练集可答题误拒率不超过 5% 的阈值中，取应拒题误放率最低者（`selection` 为 `min_fpr_under_frr_cap`）。曾试过反过来限制误放不超过 5%，但 D2、D6、D13、D19 检索到了相近条款，得分 0.79–0.97，与大量可答题重叠，压住误放要误拒约三成可答题，因此改为先保住可答题，剩余误放交给生成前自评。报告给出验证集和全部过闸题的误拒率、误放率及误放题号。
+
+## 标注版本
+
+题集版本取自 `evaluations/current-shipping-20261029.json` 的 `version`。覆盖层内容（`cases`）一改，必须同时改 `version`，并在 `tests/test_rag_eval.py` 的 `POLICY_FINGERPRINTS` 登记新指纹，否则测试失败。观测页靠版本号判断校准报告是否过期，版本不变时按旧标签做的校准会显示为最新。
 
 本文件此后由人工维护，不再由脚本生成。
