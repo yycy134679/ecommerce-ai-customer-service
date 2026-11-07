@@ -879,7 +879,7 @@ def test_same_conversation_runs_serial_and_second_turn_sees_first_answer(make_ap
 def test_different_conversations_run_in_parallel(make_app):
     model = FakeChatModel(
         structured_args={"intent": "物流", "confidence": 0.95},
-        turns=[{"text": "A 回答", "delay": 0.2}, {"text": "B 回答", "delay": 0.2}],
+        turns=[{"text": "A 回答", "delay": 0.6}, {"text": "B 回答", "delay": 0.6}],
     )
     app = make_app(model)
 
@@ -894,7 +894,8 @@ def test_different_conversations_run_in_parallel(make_app):
 
         elapsed = client.portal.call(run_both)
 
-    assert 0.15 <= elapsed < 0.38
+    # 串行至少 1.2 秒；上限留 0.4 秒给 CI 机器的图调度开销（曾实测约 0.23 秒）。
+    assert 0.55 <= elapsed < 1.0
 
 
 def test_step_limit_fallback_appends_after_streamed_preamble_without_dangling_call(make_app):
