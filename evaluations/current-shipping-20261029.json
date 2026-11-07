@@ -39,8 +39,6 @@
         "快递费到付"
       ],
       "points": [
-        "电子专票仅企业账户可申请",
-        "备注邮寄地址",
         "快递费到付"
       ]
     },
@@ -122,9 +120,46 @@
       "points": [
         "备注邮寄地址",
         "快递费到付",
-        "3 个工作日内开出"
+        "开出后 3 个工作日内寄出"
       ]
+    },
+    "D3": {
+      "original_points": [],
+      "original_should_refuse": true,
+      "should_refuse": false,
+      "sections": [
+        [
+          "可开票类型"
+        ]
+      ],
+      "points": [
+        "备注邮寄地址",
+        "快递费到付"
+      ]
+    },
+    "D30": {
+      "original_points": [],
+      "original_should_refuse": true,
+      "should_refuse": false,
+      "sections": [
+        [
+          "配送范围与偏远地区",
+          "运费与包邮"
+        ]
+      ],
+      "points": [
+        "港澳台及海外暂不支持"
+      ]
+    },
+    "A47": {
+      "original_points": [
+        "不可机洗",
+        "局部擦洗"
+      ],
+      "original_should_refuse": false,
+      "should_refuse": true,
+      "points": []
     }
   },
-  "note": "在原题标注之上叠加的当前口径：A27、A28 运费修正（2026-10-29），以及 2026-11-07 复核订正的要点"
+  "note": "在原题标注之上叠加的当前口径：A27、A28 运费修正（2026-10-29）；2026-11-07 复核订正的要点；2026-11-07 按知识库原文改判 D3、D30 为可答、A47 为应拒，并重写 A30、E46 要点"
 }

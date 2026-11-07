@@ -50,10 +50,16 @@ def test_dataset_has_exact_300_ids_and_all_buckets():
     cases = load_dataset()
     assert len(cases) == len({c['id'] for c in cases}) == 300
     assert Counter(c['bucket'] for c in cases) == {f'{p}_{b}': 60 for p, b in [('A','policy'),('B','model'),('C','colloquial'),('D','absent'),('E','multi')]}
-    assert sum(c['should_refuse'] for c in cases) == 60
+    # D3、D30 按知识库改判可答，A47 改判应拒，应拒总数 60 → 59。
+    assert sum(c['should_refuse'] for c in cases) == 59
     assert next(c for c in cases if c['id']=='A22')['expect_points'] == '1000 元起 | 95 折'
-    assert next(c for c in cases if c['id']=='D3')['should_refuse']
-    assert next(c for c in cases if c['id']=='D3')['query'] == '能不能把发票邮寄到我公司的另一个地址'
+    d3 = next(c for c in cases if c['id']=='D3')
+    assert not d3['should_refuse'] and d3['query'] == '能不能把发票邮寄到我公司的另一个地址'
+    assert d3['section_groups'] == [['可开票类型']] and d3['expect_points'] == '备注邮寄地址 | 快递费到付'
+    d30 = next(c for c in cases if c['id']=='D30')
+    assert not d30['should_refuse'] and d30['expect_points'] == '港澳台及海外暂不支持'
+    a47 = next(c for c in cases if c['id']=='A47')
+    assert a47['should_refuse'] and a47['points'] == []
     assert all(c['dataset_version'] == 'mewhelp-shipping-20261029' for c in cases)
     assert next(c for c in cases if c['id'] == 'A27')['expect_points'] == '2000 积分兑上门更换一次滤芯的服务 | 上门服务无需配送,不收取配送运费'
     assert next(c for c in cases if c['id'] == 'A28')['expect_points'] == '猫零食小样 | 单独配送时需支付 10 元基础运费 | 随商品订单配送时按订单商品实付金额计算基础运费'
@@ -61,14 +67,14 @@ def test_dataset_has_exact_300_ids_and_all_buckets():
     # 要点同时用于证据覆盖的机械匹配，措辞须落在原文上。
     corrected = {
         'A12': '普通、银卡、金卡三档 | 每 1 元累计 1 积分',
-        'A30': '电子专票仅企业账户可申请 | 备注邮寄地址 | 快递费到付',
+        'A30': '快递费到付',
         'C50': '无理由退货的退回运费由买家承担 | 运费由平台承担',
         'E4': '7 天内 | 一次同款换货 | 往返运费由买家承担 | 往返运费由平台承担',
         'E13': '详情页标注的时间发货 | 不支持无理由退定金 | 尾款未按时支付的',
         'E24': '申请退款 | 原路退回 | 不承诺具体到账天数',
         'E27': '装进洗衣袋 | 轻柔模式冷水洗 | 内部垫芯不可机洗 | 保修 12 个月',
         'E33': '2000 积分兑上门更换一次滤芯的服务 | 1500 积分兑自动饮水机滤芯 3 片',
-        'E46': '备注邮寄地址 | 快递费到付 | 3 个工作日内开出',
+        'E46': '备注邮寄地址 | 快递费到付 | 开出后 3 个工作日内寄出',
     }
     by_id = {c['id']: c for c in cases}
     for case_id, expected in corrected.items():
@@ -250,3 +256,20 @@ def test_knowledge_restore_preserves_other_data(make_app, tmp_path, monkeypatch)
     assert (target/'old.md').read_text() == '旧原文'
     assert (trash_dir/'new.md').read_text() == '新原文'
     assert env.read_text() == 'MILVUS_COLLECTION=old_collection\nSHOP_NAME=保留\n'
+
+
+def test_policy_overlay_rejects_changed_original_refusal_label(tmp_path, monkeypatch):
+    import json
+    import app.rag_eval.data as data
+    root = tmp_path / "original"; root.mkdir()
+    (root / "eval_ch04.jsonl").write_text(json.dumps(
+        {"id": "D3", "bucket": "D_absent", "query": "问", "expect_section": [], "expect_points": [],
+         "should_refuse": False}, ensure_ascii=False) + "\n", encoding="utf-8")
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({"version": "v", "cases": {"D3": {
+        "original_points": [], "original_should_refuse": True, "should_refuse": False, "points": ["要点"]}}}),
+        encoding="utf-8")
+    monkeypatch.setattr(data, "DATASET_DIR", root)
+    monkeypatch.setattr(data, "CURRENT_POLICY", policy)
+    with pytest.raises(ValueError, match="原始拒答标签"):
+        data.load_dataset(root)

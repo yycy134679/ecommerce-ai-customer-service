@@ -26,6 +26,13 @@ def load_dataset(root: Path = DATASET_DIR) -> list[dict]:
                 if item.get("expect_points") != change["original_points"]:
                     raise ValueError(f"题目 {item['id']} 的原始标注发生变化")
                 item = {**item, "expect_points": change["points"]}
+                # 拒答标签与章节组可选覆盖；同样先核对原值，防止原题被改后覆盖层静默生效。
+                if "should_refuse" in change:
+                    if item["should_refuse"] != change["original_should_refuse"]:
+                        raise ValueError(f"题目 {item['id']} 的原始拒答标签发生变化")
+                    item["should_refuse"] = change["should_refuse"]
+                if "sections" in change:
+                    item["expect_sections_all"] = change["sections"]
             groups = item.get("expect_sections_all") or [item["expect_section"]]
             groups = [group if isinstance(group, list) else [group] for group in groups]
             points = item.get("expect_points", [])

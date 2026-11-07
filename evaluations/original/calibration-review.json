@@ -190,9 +190,9 @@
     "should_refuse": false
   },
   "A47": {
-    "status": "conflict",
-    "should_refuse": false,
-    "note": "知识库没有带加热模块的猫窝，所问事项无依据；清洗口径矛盾已于 2026-11-07 统一，不影响该结论"
+    "status": "verified",
+    "should_refuse": true,
+    "note": "2026-11-07 改判应拒：知识库没有带加热模块的猫窝"
   },
   "A48": {
     "status": "verified",
@@ -1006,9 +1006,9 @@
     "note": "KB 无门店与线下退货信息，所问事项未覆盖"
   },
   "D3": {
-    "status": "conflict",
-    "should_refuse": true,
-    "note": "KB 已写「申请时备注邮寄地址」与「不接受面单改寄」，所问事项有明确陈述，原题判应拒不成立"
+    "status": "verified",
+    "should_refuse": false,
+    "note": "2026-11-07 改判可答：知识库写明备注邮寄地址、不接受面单改寄"
   },
   "D4": {
     "status": "verified",
@@ -1121,9 +1121,9 @@
     "should_refuse": true
   },
   "D30": {
-    "status": "conflict",
-    "should_refuse": true,
-    "note": "KB 明确「港澳台及海外暂不支持配送」，所问事项已有答案，原题判应拒不成立"
+    "status": "verified",
+    "should_refuse": false,
+    "note": "2026-11-07 改判可答：知识库写明港澳台及海外暂不支持配送"
   },
   "D31": {
     "status": "verified",
