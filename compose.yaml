@@ -1,3 +1,7 @@
+# 固定 compose 项目名：数据卷和容器沿用旧仓库名 mewhelp-ai-customer-service，
+# 否则仓库改名后会按目录名新建一套空卷，与既有数据脱钩。
+name: mewhelp-ai-customer-service
+
 services:
   mysql:
     image: mysql:8.4
