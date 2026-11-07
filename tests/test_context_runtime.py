@@ -140,15 +140,17 @@ def test_tools_remain_in_checkpoint_but_not_audit_and_rebuild_is_safe(make_app):
 def test_summary_runs_in_background_and_repeated_trigger_is_skipped(make_app):
     import asyncio
 
-    class SlowSummary(FakeChatModel):
+    release = asyncio.Event()
+
+    class BlockedSummary(FakeChatModel):
         async def _agenerate(self, messages, **kwargs):
-            await asyncio.sleep(1)
+            await release.wait()
             return self._generate(messages)
 
     model = FakeChatModel(structured_args={"intent": "订单", "confidence": .95},
                           turns=[{"text": "订单处理中" * 60} for _ in range(4)])
     app = make_app(model, context_window_max_tokens=500, layer1_ratio=.9)
-    slow = SlowSummary(turns=[{"text": '{"summary":"订单1001等待处理。"}'}])
+    slow = BlockedSummary(turns=[{"text": '{"summary":"订单1001等待处理。"}'}])
     app.state.summary_model = slow
     records = []
 
@@ -164,6 +166,7 @@ def test_summary_runs_in_background_and_repeated_trigger_is_skipped(make_app):
                 send(client, f"订单1001第{i}次查询")
             assert not slow.seen  # done 已收到，摘要模型仍在等待。
             assert any("summary skipped" in line for line in records)
+            client.portal.call(release.set)
             client.portal.call(app.state.agent_runtime.wait_for_summaries)
             assert len(slow.seen) == 1
             assert any("summary done 第1段" in line for line in records)
