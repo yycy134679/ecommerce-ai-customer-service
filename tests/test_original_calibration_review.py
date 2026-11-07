@@ -12,7 +12,7 @@ def test_original_calibration_requires_review_and_excludes_conflicts(tmp_path):
         {"id": "A2", "dataset_version": "python-original-20261029", "should_refuse": False},
     ]
     review = tmp_path / "review.json"
-    with pytest.raises(ValueError, match="尚无人工确认"):
+    with pytest.raises(ValueError, match="尚无阈值复核标注"):
         verified_calibration_cases(cases, review)
     review.write_text(json.dumps({"A1": {"status": "verified", "should_refuse": False},
                                   "D1": {"status": "verified", "should_refuse": True},

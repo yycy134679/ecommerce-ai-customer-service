@@ -121,11 +121,14 @@ def cost(settings, days):
 
 
 def verified_calibration_cases(cases, review_path=Path("evaluations/original/calibration-review.json")):
-    """原项目题集仅使用人工确认的标注；冲突题不参与阈值计算。"""
+    """原项目题集只采信复核文件中标为 verified 的题目；冲突题和待复核题不参与阈值计算。
+
+    verified 只表示已对照当前知识库复核，可能来自模型复核，不等于人工逐题确认。
+    """
     if not any(case.get("dataset_version") in {"python-original-20261029", "mewhelp-shipping-20261029", "mewhelp-20261107"} for case in cases):
         return cases
     if not review_path.exists():
-        raise ValueError("原项目题集尚无人工确认的阈值标注；请先建立 evaluations/original/calibration-review.json")
+        raise ValueError("原项目题集尚无阈值复核标注；请先建立 evaluations/original/calibration-review.json")
     reviews = json.loads(review_path.read_text(encoding="utf-8"))
     if not isinstance(reviews, dict):
         raise ValueError("阈值标注必须是以题号为键的对象")
@@ -136,10 +139,10 @@ def verified_calibration_cases(cases, review_path=Path("evaluations/original/cal
             continue
         label = review.get('should_refuse')
         if not isinstance(label, bool) or label != bool(case['should_refuse']):
-            raise ValueError(f"题目 {case['id']} 的已确认标注与原题不一致")
+            raise ValueError(f"题目 {case['id']} 的复核标注与原题不一致")
         selected.append(case)
     if not any(item['should_refuse'] for item in selected) or not any(not item['should_refuse'] for item in selected):
-        raise ValueError("已确认的阈值标注须同时包含可答题和应拒答题")
+        raise ValueError("verified 的阈值标注须同时包含可答题和应拒答题")
     return selected
 
 
