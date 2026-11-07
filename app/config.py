@@ -167,7 +167,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
     """读取配置；缺少必填项时给出可以直接照做的错误信息。"""
 
     try:
-        return Settings(_env_file=env_file)
+        return Settings(_env_file=env_file)  # pyright: ignore[reportCallIssue]
     except ValidationError as exc:
         # 模型级校验没有字段位置；只展示自定义说明，避免输出整份配置。
         root_errors = [item["msg"] for item in exc.errors() if not item["loc"]]
@@ -206,7 +206,7 @@ class DatabaseSettings(BaseSettings):
 
 def load_database_url(env_file: str | None = ".env") -> str:
     try:
-        return DatabaseSettings(_env_file=env_file).database_url
+        return DatabaseSettings(_env_file=env_file).database_url  # pyright: ignore[reportCallIssue]
     except ValidationError:
         raise RuntimeError(
             "缺少必填配置或值为空：DATABASE_URL。"

@@ -1,0 +1,8 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "include": ["app", "tests", "scripts", "evaluations", "mcp_servers", "migrations"],
+  "exclude": [".venv", ".tmp", "data", "knowledge", "log", "dev-notes", "docs"],
+  "ignore": ["scripts/acceptance_dialogue.py"]
+}
