@@ -2,6 +2,8 @@
 
 > Issue #39 起，回答发送与生成后的引用校验、退款正文规则、售后正文事实核对与重写以 [ADR 0010](0010-streaming-answer-delivery.md) 为准；生成前的证据自评、退款资格核对、退款条件状态和动作过滤仍有效。本文其余决策仍有效，历史正文保留。
 
+> 2026-11-07 更新：意图分类超时改由 `INTENT_TIMEOUT_SECONDS` 配置，默认每阶段 5 秒；指代消解仍使用独立配置。下文关于意图分类超时不变的描述保留当时决定。
+
 2026-10-28，[Issue #35](https://github.com/yycy134679/ecommerce-ai-customer-service/issues/35) 的退款与换码验收中，本项目的 `qwen3.8-flash` 在 `LLM_REASONING_EFFORT=none` 时多次编造不存在的工具，包括 `query_refund_eligibility`、`query_refund_policy`、`query_refund_status` 和 `lookup_policy`。它还在只问退款材料或所选商品待确认时查询保修，并在退款资格未确认、按钮未显示时要求顾客点击“申请退款”，提及未实现的系统校验。明确工具名单和补充提示词后仍出现这些行为，见[真实验收记录](../../dev-notes/evidence-check.md)。
 
 2026-10-28 验收时，本机使用 `qwen3.8-flash`，思考强度采用 `medium`。模型工厂发送 `reasoning_effort=medium`；关闭思考时发送 `enable_thinking=false`。[千问思考模式](https://platform.qianwenai.com/docs/developer-guides/text-generation/thinking)和 [Chat API 参数](https://platform.qianwenai.com/docs/api-reference/chat/openai-chat)说明了对应开关与强度。
