@@ -94,6 +94,8 @@ class Settings(BaseSettings):
     rerank_min_score: float = Field(default=0.05, ge=0, le=1)
     retrieval_timeout_seconds: float = Field(default=60, gt=0)
     coreference_timeout_seconds: float = Field(default=5, gt=0)
+    # 意图分类每阶段的等待上限；超时落到“其他”固定话术，高峰期上游变慢时可调大。
+    intent_timeout_seconds: float = Field(default=5, gt=0)
     mining_batch_size: int = Field(default=20, gt=0)
     dedupe_threshold: float = Field(default=0.92, ge=-1, le=1)
     tool_timeout_seconds: float = Field(default=5.0, gt=0)

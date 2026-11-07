@@ -191,6 +191,8 @@ def build_intent_model(settings: Settings, chat_model):
                         if settings.intent_model.strip() else chat_model)
             return ScopedIntentClassifier(
                 primary, ChatIntentClassifier(fallback, settings.structured_output_method),
+                primary_timeout_seconds=settings.intent_timeout_seconds,
+                fallback_timeout_seconds=settings.intent_timeout_seconds,
             )
         return primary
     if not settings.intent_model.strip():

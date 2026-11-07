@@ -373,7 +373,7 @@ def _sum_usage(*items: TokenUsage | None) -> TokenUsage | None:
 
 
 class ScopedIntentClassifier:
-    """范围不明确或主判失败时复判一次；每阶段最多五秒。"""
+    """范围不明确或主判失败时复判一次；每阶段等待上限由 INTENT_TIMEOUT_SECONDS 设置。"""
 
     def __init__(self, primary: JevIntentClassifier, fallback: ChatIntentClassifier,
                  *, primary_timeout_seconds: float = 5.0, fallback_timeout_seconds: float = 5.0):

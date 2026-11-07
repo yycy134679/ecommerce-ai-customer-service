@@ -757,3 +757,25 @@ def test_failed_turn_does_not_write_any_message_audit(make_app):
     assert message_rows(app, "workflow-session") == []
     assert update["trace"]["audit"]["written"] is False
     assert "failed" in update["trace"]["audit"]["reason"]
+
+
+def test_intent_timeout_reads_settings(make_app):
+    from app.agent.intent import ScopedIntentClassifier
+    from app.model import build_intent_model
+
+    model = FakeChatModel()
+    app = make_app(model)
+    settings = app.state.settings.model_copy(update={"intent_timeout_seconds": 12.5})
+    nodes = WorkflowNodes(model=model, settings=settings, knowledge=app.state.knowledge,
+                          database=app.state.database)
+    assert nodes.intent_timeout_seconds == 12.5
+    # 显式参数仍优先，供测试压短等待。
+    assert WorkflowNodes(model=model, settings=settings, knowledge=app.state.knowledge,
+                         database=app.state.database, intent_timeout_seconds=1).intent_timeout_seconds == 1
+    scoped = build_intent_model(
+        app.state.settings.model_copy(update={"intent_backend": "jev_scope", "jev_model": "jev-test",
+                                              "intent_timeout_seconds": 7}),
+        model,
+    )
+    assert isinstance(scoped, ScopedIntentClassifier)
+    assert scoped.primary_timeout_seconds == scoped.fallback_timeout_seconds == 7

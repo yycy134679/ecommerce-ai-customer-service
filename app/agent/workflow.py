@@ -457,7 +457,7 @@ class WorkflowNodes:
         tool_max_retries: int | None = None,
         database: Database,
         structured_output_method: str | None = None,
-        intent_timeout_seconds: float = 5.0,
+        intent_timeout_seconds: float | None = None,
         retrieval_timeout_seconds: float | None = None,
         recent_message_limit: int = 6,
         settings: Settings,
@@ -480,7 +480,9 @@ class WorkflowNodes:
         self.understanding = QueryUnderstanding(model, self.structured_output_method)
         self.knowledge = knowledge
         self.database = database
-        self.intent_timeout_seconds = intent_timeout_seconds
+        self.intent_timeout_seconds = (
+            intent_timeout_seconds if intent_timeout_seconds is not None else settings.intent_timeout_seconds
+        )
         self.retrieval_timeout_seconds = (
             retrieval_timeout_seconds if retrieval_timeout_seconds is not None else settings.retrieval_timeout_seconds
         )
