@@ -55,8 +55,24 @@ def test_dataset_has_exact_300_ids_and_all_buckets():
     assert next(c for c in cases if c['id']=='D3')['should_refuse']
     assert next(c for c in cases if c['id']=='D3')['query'] == '能不能把发票邮寄到我公司的另一个地址'
     assert all(c['dataset_version'] == 'mewhelp-shipping-20261029' for c in cases)
-    assert next(c for c in cases if c['id'] == 'A27')['expect_points'] == '猫零食小样 | 自动饮水机滤芯 3 片 | 上门更换一次滤芯 | 兑换实物单独配送时需支付 10 元基础运费 | 上门服务无需配送,不收取配送运费'
+    assert next(c for c in cases if c['id'] == 'A27')['expect_points'] == '2000 积分兑上门更换一次滤芯的服务 | 上门服务无需配送,不收取配送运费'
     assert next(c for c in cases if c['id'] == 'A28')['expect_points'] == '猫零食小样 | 单独配送时需支付 10 元基础运费 | 随商品订单配送时按订单商品实付金额计算基础运费'
+    # 2026-11-07 复核订正的要点：原要点与知识库冲突（到账天数、纸质专票账户、退货运费区分、预售时效等）。
+    corrected = {
+        'A12': '普通、银卡、金卡三档 | 实付每 1 元累计 1 积分',
+        'A30': '电子专票仅企业账户可申请 | 纸质发票申请时备注邮寄地址 | 快递费到付',
+        'C50': '无理由退货的退回运费由买家承担 | 质量问题、发错货、少发漏发的运费由平台承担',
+        'E4': '收到商品 7 天内可申请一次同款换货 | 非质量问题的换货往返运费由买家承担 | 质量问题或发错货的换货往返运费由平台承担',
+        'E13': '按商品详情页标注的发货时间 | 定金不支持无理由退 | 尾款未按时支付按活动规则处理',
+        'E24': '在「我的订单」申请退款 | 审核通过后原路退回 | 不承诺具体到账天数',
+        'E27': '拆下内部垫芯装洗衣袋轻柔冷水洗 | 内部垫芯不可机洗 | 保修 12 个月',
+        'E33': '2000 积分兑上门更换一次滤芯的服务 | 1500 积分兑自动饮水机滤芯 3 片',
+        'E46': '纸质发票申请时备注邮寄地址 | 快递费到付 | 3 个工作日内开出',
+    }
+    by_id = {c['id']: c for c in cases}
+    for case_id, expected in corrected.items():
+        assert by_id[case_id]['expect_points'] == expected
+        assert [p['text'] for p in by_id[case_id]['points']] == expected.split(' | ')
     b54 = next(c for c in cases if c['id']=='B54')
     assert b54['section_groups'] == [['MH-W20', 'MH-W60']]
 
