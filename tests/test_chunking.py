@@ -217,7 +217,11 @@ def test_original_documents_keep_knowledge_with_confirmed_shipping_and_warranty_
         "商品规格手册 / 自动喂食器 摄像头版(型号 MH-FD30)",
         "商品规格手册 / 全景看护摄像头(型号 MH-CAM1)",
     }
-    changed = shipping | warranty_specs | {"售后手册 / 保修说明"}
+    # 会员折扣倒挂按常识修正：原为银卡 9 折、金卡 95 折，现为银卡 95 折、金卡 9 折。
+    member_discount = {"会员权益 / 会员等级"}
+    # 猫窝清洗口径统一到 FAQ：外套可机洗，原规格手册写的是可手洗。
+    cat_nest = {"商品规格手册 / 四季保暖猫窝(型号 MH-NEST20)"}
+    changed = shipping | warranty_specs | member_discount | cat_nest | {"售后手册 / 保修说明"}
     assert {item[3] for item in original - current} == changed
     assert {item[3] for item in current - original} == changed
     assert all("10 元" in item[2] for item in current if item[3] in shipping)

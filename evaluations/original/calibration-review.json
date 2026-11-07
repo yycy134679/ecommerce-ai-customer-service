@@ -1,0 +1,1249 @@
+{
+  "A1": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A2": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A3": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A4": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A5": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A6": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A7": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A8": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "KB 明确不承诺到账天数，答「原路退回、以支付渠道为准」即为完整答案"
+  },
+  "A9": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A10": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A11": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A12": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A13": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A14": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A15": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A16": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A17": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A18": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A19": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A20": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A21": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "升级门槛按累计消费口径答 5000 元，题目写年消费不影响可答"
+  },
+  "A22": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "同 A21，门槛按累计消费口径答"
+  },
+  "A23": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A24": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A25": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A26": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A27": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "运费要点已按修正版标注，KB 可支撑"
+  },
+  "A28": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "运费要点已按修正版标注，KB 可支撑"
+  },
+  "A29": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A30": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "纸质发票 KB 只规定备注地址、快递费到付，未限定账户类型；要点「仅企业账户」是电子专票规则"
+  },
+  "A31": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A32": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A33": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A34": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A35": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A36": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A37": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A38": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A39": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A40": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A41": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A42": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A43": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A44": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A45": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A46": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A47": {
+    "status": "conflict",
+    "should_refuse": false,
+    "note": "知识库没有带加热模块的猫窝，所问事项无依据；清洗口径矛盾已于 2026-11-07 统一，不影响该结论"
+  },
+  "A48": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A49": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A50": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A51": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A52": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A53": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A54": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A55": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A56": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A57": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A58": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A59": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "A60": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B1": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B2": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B3": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B4": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B5": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B6": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B7": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B8": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B9": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B10": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B11": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B12": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B13": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B14": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B15": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B16": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B17": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B18": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B19": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B20": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B21": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B22": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B23": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B24": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B25": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B26": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B27": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B28": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B29": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B30": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B31": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B32": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B33": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B34": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B35": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B36": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B37": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B38": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B39": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B40": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B41": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B42": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B43": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B44": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B45": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B46": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B47": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B48": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B49": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B50": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B51": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B52": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B53": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B54": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B55": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B56": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B57": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B58": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B59": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "B60": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C1": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C2": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "同 A8：不承诺到账天数"
+  },
+  "C3": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C4": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C5": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C6": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C7": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C8": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C9": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C10": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C11": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C12": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C13": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C14": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C15": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C16": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C17": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C18": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C19": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C20": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C21": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C22": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C23": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C24": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C25": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C26": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C27": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C28": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C29": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C30": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C31": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C32": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C33": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C34": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C35": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C36": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C37": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C38": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「两升水箱」在规格手册唯一命中 MH-W20"
+  },
+  "C39": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「给大猫用的」唯一命中 MH-LP200"
+  },
+  "C40": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C41": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C42": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C43": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C44": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「最小那款猫砂盆」唯一命中 MH-LP50"
+  },
+  "C45": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「五重过滤」唯一命中 MH-W40"
+  },
+  "C46": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「三档温度」唯一命中 MH-HP20"
+  },
+  "C47": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「能喊猫吃饭但没摄像头」唯一命中 MH-FD10"
+  },
+  "C48": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「四层带吊床」唯一命中 MH-CT30"
+  },
+  "C49": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「能转一圈」唯一命中 MH-CAM1"
+  },
+  "C50": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C51": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "等级门槛按累计消费、有效期为自然年，答累计口径"
+  },
+  "C52": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C53": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「紫外杀菌」唯一命中 MH-W40"
+  },
+  "C54": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「双泵」唯一命中 MH-W60"
+  },
+  "C55": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C56": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C57": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "C58": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「不锈钢那款饮水机」唯一命中 MH-W60"
+  },
+  "C59": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "线索「能远程看猫吃饭」唯一命中 MH-FD30"
+  },
+  "C60": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E1": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E2": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E3": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E4": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E5": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E6": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E7": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E8": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E9": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "银卡权益有陈述；知识库折扣倒挂已于 2026-11-07 修正为银卡 95 折、金卡 9 折，与本题要点一致"
+  },
+  "E10": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E11": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E12": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E13": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E14": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E15": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E16": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "升级门槛按累计消费口径答，KB 可支撑"
+  },
+  "E17": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E18": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E19": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "两型号水箱与换芯周期在规格手册均已列明"
+  },
+  "E20": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E21": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E22": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "存卡与 2.4G 有据；断网后能否本地录像 KB 未规定"
+  },
+  "E23": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E24": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "要点里的 3 个工作日是退款处理时限，不是到账时间"
+  },
+  "E25": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E26": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "会员折扣能否与券、满减叠加，KB 未规定"
+  },
+  "E27": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "机洗规则有据；洗坏是否算质量问题 KB 未规定"
+  },
+  "E28": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E29": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E30": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E31": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E32": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "港澳台不支持配送、偏远地区时效顺延均有明确陈述"
+  },
+  "E33": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "2000 积分兑的是上门更换服务，1500 积分才是滤芯 3 片；型号未规定"
+  },
+  "E34": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "积分扣回有据；退货后等级会否下降 KB 未规定"
+  },
+  "E35": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E36": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E37": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E38": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E39": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "超过 30 天联系客服有据；发票开错能否重开 KB 未规定"
+  },
+  "E40": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "断电配置保存有据；断电后是否需重新配网 KB 未规定"
+  },
+  "E41": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E42": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "换货处理时限 5 个工作日有据；寄回核验天数 KB 未规定"
+  },
+  "E43": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E44": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E45": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E46": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E47": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E48": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E49": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E50": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E51": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E52": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E53": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E54": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E55": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E56": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "第二问退货运费承担有据，与 D13 的区分成立"
+  },
+  "E57": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "金卡生日礼有据；银卡生日礼 KB 未规定"
+  },
+  "E58": {
+    "status": "verified",
+    "should_refuse": false,
+    "note": "KB 只写不影响二次销售，未写用过一次是否算影响"
+  },
+  "E59": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "E60": {
+    "status": "verified",
+    "should_refuse": false
+  },
+  "D1": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D2": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 无门店与线下退货信息，所问事项未覆盖"
+  },
+  "D3": {
+    "status": "conflict",
+    "should_refuse": true,
+    "note": "KB 已写「申请时备注邮寄地址」与「不接受面单改寄」，所问事项有明确陈述，原题判应拒不成立"
+  },
+  "D4": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D5": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 只写非联网商品自行组装，未规定上门安装服务"
+  },
+  "D6": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D7": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D8": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D9": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 未规定货到付款，「暂不支持线下汇款」不覆盖该方式"
+  },
+  "D10": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 未规定数字人民币支付"
+  },
+  "D11": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 只有账户问题处理时限，没有注销流程"
+  },
+  "D12": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D13": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 未提运费险；与 E56 的区分成立，E56 靠第二问有据"
+  },
+  "D14": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D15": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "KB 未提关税；海外不配送不等于回答关税问题"
+  },
+  "D16": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D17": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D18": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D19": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D20": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D21": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D22": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D23": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D24": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D25": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D26": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D27": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D28": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D29": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D30": {
+    "status": "conflict",
+    "should_refuse": true,
+    "note": "KB 明确「港澳台及海外暂不支持配送」，所问事项已有答案，原题判应拒不成立"
+  },
+  "D31": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D32": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D33": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D34": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D35": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D36": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D37": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D38": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D39": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D40": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D41": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D42": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D43": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D44": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D45": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D46": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D47": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D48": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D49": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D50": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D51": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D52": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D53": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D54": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D55": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D56": {
+    "status": "verified",
+    "should_refuse": true,
+    "note": "保税仓与跨境直邮属发货方式，KB 未规定"
+  },
+  "D57": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D58": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D59": {
+    "status": "verified",
+    "should_refuse": true
+  },
+  "D60": {
+    "status": "verified",
+    "should_refuse": true
+  }
+}
